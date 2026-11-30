@@ -64,10 +64,10 @@ const SHEET_TABS: {
   code: string;
   icon: React.ComponentType<{ className?: string }>;
 }[] = [
-  { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', shortLabel: 'Vật Phẩm', code: 'ITEM_DB', icon: Package },
-  { key: 'sheet_servers', label: 'Ngày Mở Server', shortLabel: 'Server', code: 'CLUSTER', icon: Server },
-  { key: 'sheet_recharges', label: 'Điểm Nạp User', shortLabel: 'Điểm Nạp', code: 'LEDGER', icon: Coins },
-  { key: 'sheet_accounts', label: 'Acc User', shortLabel: 'Acc User', code: 'PLAYERS', icon: Users },
+  { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', shortLabel: 'Vật Phẩm', code: 'VẬT PHẨM', icon: Package },
+  { key: 'sheet_servers', label: 'Ngày Mở Server', shortLabel: 'Server', code: 'MÁY CHỦ', icon: Server },
+  { key: 'sheet_recharges', label: 'Điểm Nạp User', shortLabel: 'Điểm Nạp', code: 'ĐIỂM NẠP', icon: Coins },
+  { key: 'sheet_accounts', label: 'Acc User', shortLabel: 'Acc User', code: 'TÀI KHOẢN', icon: Users },
 ];
 
 function getItemRarity(points: number): {
@@ -78,7 +78,7 @@ function getItemRarity(points: number): {
 } {
   if (points >= 500) {
     return {
-      label: 'MYTHIC',
+      label: 'CỰC PHẨM',
       border: 'border-rose-400/50 hover:border-rose-300',
       badge: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
       glow: 'shadow-[0_0_16px_rgba(244,63,94,0.16)]',
@@ -86,7 +86,7 @@ function getItemRarity(points: number): {
   }
   if (points >= 100) {
     return {
-      label: 'EPIC',
+      label: 'TRÂN PHẨM',
       border: 'border-amber-400/45 hover:border-amber-300',
       badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
       glow: 'shadow-[0_0_14px_rgba(251,191,36,0.14)]',
@@ -94,14 +94,14 @@ function getItemRarity(points: number): {
   }
   if (points >= 15) {
     return {
-      label: 'RARE',
+      label: 'QUÝ HIẾM',
       border: 'border-cyan-400/40 hover:border-cyan-300',
       badge: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
       glow: 'shadow-[0_0_12px_rgba(34,211,238,0.12)]',
     };
   }
   return {
-    label: 'COMMON',
+    label: 'PHỔ THÔNG',
     border: 'border-slate-600/50 hover:border-cyan-400/40',
     badge: 'bg-slate-700/50 text-slate-200 border-slate-500/40',
     glow: '',
@@ -399,6 +399,16 @@ export default function TmgtSheetsView({
   const { paged: pagedAccounts, currentPage: currentAccountPage, totalPages: totalAccountPages } = useMemo(
     () => paginateList(filteredAccounts, accountPage, TMGT_PAGE_SIZE),
     [filteredAccounts, accountPage]
+  );
+
+  const vipUserNames = useMemo(
+    () =>
+      new Set(
+        (data?.recharges || [])
+          .map((r) => r.character.trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    [data?.recharges]
   );
 
   // Export current filtered sheet view to CSV
@@ -987,12 +997,12 @@ export default function TmgtSheetsView({
 
       {loading && !data ? (
         <div className="hud-panel hud-corners rounded-xl py-16 text-center text-xs sm:text-sm font-mono text-cyan-200">
-          LOADING TELEMETRY FROM GOOGLE SHEETS...
+          ĐANG ĐỒNG BỘ DỮ LIỆU TỪ GOOGLE SHEETS...
         </div>
       ) : data ? (
         <>
           {/* ============================================================ */}
-          {/* TAB 1: ITEM_DB (VẬT PHẨM QUY ĐỔI)                            */}
+          {/* TAB 1: VẬT PHẨM QUY ĐỔI                                      */}
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_items' && (
             <div className="space-y-4">
@@ -1001,28 +1011,28 @@ export default function TmgtSheetsView({
                 {renderHudKpiCard({
                   title: 'Tổng Vật Phẩm',
                   value: data.items.length,
-                  badge: 'ITEM_DB',
+                  badge: 'VẬT PHẨM',
                   subtext: 'Tổng số vật phẩm quy đổi',
                   accent: 'cyan',
                 })}
                 {renderHudKpiCard({
                   title: 'Số Nhóm Loại',
                   value: data.categories.length,
-                  badge: 'CATEGORIES',
+                  badge: 'PHÂN LOẠI',
                   subtext: 'Phân loại danh mục game',
                   accent: 'indigo',
                 })}
                 {renderHudKpiCard({
                   title: 'Điểm Cao Nhất',
                   value: Math.max(...data.items.map((i) => i.pointsNum), 0).toLocaleString(),
-                  badge: 'MYTHIC',
+                  badge: 'CAO NHẤT',
                   subtext: 'Mốc quy đổi tối đa',
                   accent: 'amber',
                 })}
                 {renderHudKpiCard({
-                  title: 'Có Asset Ảnh',
+                  title: 'Có Hình Ảnh',
                   value: `${data.items.filter((i) => i.imageUrl).length} / ${data.items.length}`,
-                  badge: 'ASSETS',
+                  badge: 'HÌNH ẢNH',
                   subtext: 'Vật phẩm đã gắn hình ảnh',
                   accent: 'emerald',
                 })}
@@ -1077,7 +1087,7 @@ export default function TmgtSheetsView({
                       <button
                         type="button"
                         onClick={() => setItemViewMode('grid')}
-                        title="Dạng thẻ Inventory Game"
+                        title="Hiển thị dạng thẻ"
                         className={`p-1.5 rounded-md transition cursor-pointer ${
                           itemViewMode === 'grid' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
                         }`}
@@ -1087,7 +1097,7 @@ export default function TmgtSheetsView({
                       <button
                         type="button"
                         onClick={() => setItemViewMode('table')}
-                        title="Dạng bảng Spec"
+                        title="Hiển thị dạng bảng"
                         className={`p-1.5 rounded-md transition cursor-pointer ${
                           itemViewMode === 'table' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
                         }`}
@@ -1173,12 +1183,12 @@ export default function TmgtSheetsView({
                     <table className="w-full text-center border-collapse">
                       <thead>
                         <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                          <th className="py-3 px-4 w-16 text-center">Asset</th>
-                          <th className="py-3 px-4 w-28 text-center">Tier</th>
+                          <th className="py-3 px-4 w-16 text-center">Ảnh</th>
+                          <th className="py-3 px-4 w-28 text-center">Cấp Độ</th>
                           <th className="py-3 px-4 w-40 text-center">Loại</th>
                           <th className="py-3 px-4 text-center">Tên Vật Phẩm</th>
                           <th className="py-3 px-4 text-center w-36">Điểm / VP</th>
-                          <th className="py-3 px-4 text-center w-28">Action</th>
+                          <th className="py-3 px-4 text-center w-28">Thao Tác</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-cyan-500/10 text-sm">
@@ -1265,6 +1275,7 @@ export default function TmgtSheetsView({
               page={currentServerPage}
               totalPages={totalServerPages}
               onPageChange={setServerPage}
+              vipUserNames={vipUserNames}
               serverStage={serverStage}
               onChangeStage={setServerStage}
               serverSort={serverSort}
@@ -1377,12 +1388,12 @@ export default function TmgtSheetsView({
                   <table className="w-full text-center border-collapse">
                     <thead>
                       <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                        <th className="py-3 px-4 text-center">Player / Identity</th>
+                        <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
                         <th className="py-3 px-4 text-center">Tổng Nạp</th>
-                        <th className="py-3 px-4 text-center w-56">Mức Tiêu Điểm (Burn)</th>
+                        <th className="py-3 px-4 text-center w-56">Tiến Độ Dùng Điểm</th>
                         <th className="py-3 px-4 text-center">Còn Lại</th>
                         <th className="py-3 px-4 text-center">Lịch Sử Quy Đổi</th>
-                        <th className="py-3 px-4 text-center w-24">Action</th>
+                        <th className="py-3 px-4 text-center w-24">Thao Tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-cyan-500/10 text-sm">
@@ -1475,7 +1486,7 @@ export default function TmgtSheetsView({
                 {renderHudKpiCard({
                   title: 'Tổng Tài Khoản',
                   value: data.accounts.length,
-                  badge: 'PLAYERS',
+                  badge: 'TÀI KHOẢN',
                   subtext: 'Hồ sơ người chơi VIP',
                   accent: 'cyan',
                 })}
@@ -1661,13 +1672,13 @@ export default function TmgtSheetsView({
                   <table className="w-full text-center border-collapse">
                     <thead>
                       <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                        <th className="py-3 px-4 text-center">Player / Identity</th>
-                        <th className="py-3 px-4 text-center">Credentials</th>
-                        <th className="py-3 px-4 text-center">Device</th>
-                        <th className="py-3 px-4 text-center">Last Login &amp; Retention</th>
+                        <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
+                        <th className="py-3 px-4 text-center">Mật Khẩu</th>
+                        <th className="py-3 px-4 text-center">Thiết Bị</th>
+                        <th className="py-3 px-4 text-center">Đăng Nhập Cuối</th>
                         <th className="py-3 px-4 text-center">Tổng Nạp</th>
-                        <th className="py-3 px-4 text-center">Contact</th>
-                        <th className="py-3 px-4 text-center w-24">Action</th>
+                        <th className="py-3 px-4 text-center">Liên Hệ</th>
+                        <th className="py-3 px-4 text-center w-24">Thao Tác</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-cyan-500/10 text-sm">
