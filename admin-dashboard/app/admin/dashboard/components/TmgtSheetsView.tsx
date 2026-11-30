@@ -12,11 +12,8 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  ChevronLeft,
-  ChevronRight,
   Image as ImageIcon,
   Smartphone,
-  Clock,
   Copy,
   Check,
   LayoutGrid,
@@ -30,8 +27,6 @@ import {
   Pencil,
   Trash2,
   KeyRound,
-  CheckCircle2,
-  X,
   StickyNote,
 } from 'lucide-react';
 import type {
@@ -50,6 +45,9 @@ import {
   TmgtAddRedemptionModal,
   type CrudTargetRecord,
 } from './TmgtSheetModals';
+import { TmgtServersTab, type ServerStageFilter } from './TmgtServersTab';
+import { TmgtPaginationBar, paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
+import { TmgtToast, type TmgtToastData } from './TmgtToast';
 
 export type TmgtSheetTabKey = 'sheet_items' | 'sheet_servers' | 'sheet_recharges' | 'sheet_accounts';
 
@@ -136,18 +134,20 @@ export default function TmgtSheetsView({
   const [itemViewMode, setItemViewMode] = useState<'grid' | 'table'>('grid');
   const [itemSort, setItemSort] = useState<'default' | 'pts_desc' | 'pts_asc'>('default');
   const [itemPage, setItemPage] = useState(1);
-  const itemPageSize = 16;
 
   // Tab 2: Servers state
-  const [serverStage, setServerStage] = useState<'all' | 'launch' | 'growth' | 'mature'>('all');
+  const [serverStage, setServerStage] = useState<ServerStageFilter>('all');
   const [serverSort, setServerSort] = useState<'newest' | 'oldest'>('newest');
+  const [serverPage, setServerPage] = useState(1);
 
   // Tab 3: Recharges state
-  const [rechargeSort, setRechargeSort] = useState<'default' | 'topup_desc' | 'remain_desc'>('topup_desc');
+  const [rechargeSort, setRechargeSort] = useState<'default' | 'newest' | 'topup_desc' | 'remain_desc'>('topup_desc');
+  const [rechargePage, setRechargePage] = useState(1);
 
   // Tab 4: Accounts state
   const [accountFilter, setAccountFilter] = useState<'all' | 'lt10' | 'gte10' | 'gte15'>('all');
-  const [accountSort, setAccountSort] = useState<'default' | 'topup_desc' | 'inactive_desc' | 'inactive_asc'>('default');
+  const [accountSort, setAccountSort] = useState<'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc'>('default');
+  const [accountPage, setAccountPage] = useState(1);
   const [showPasswords, setShowPasswords] = useState(false);
 
   // CRUD Modal & Write State
@@ -166,18 +166,13 @@ export default function TmgtSheetsView({
   const [cleaningSheet, setCleaningSheet] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const [toast, setToast] = useState<{
-    id: number;
-    title: string;
-    detail?: string;
-    variant: 'add' | 'edit' | 'delete';
-  } | null>(null);
+  const [toast, setToast] = useState<TmgtToastData | null>(null);
 
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => {
       setToast((prev) => (prev?.id === toast.id ? null : prev));
-    }, 3800);
+    }, 4200);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
@@ -235,11 +230,26 @@ export default function TmgtSheetsView({
   useEffect(() => {
     setSearch('');
     setItemPage(1);
+    setServerPage(1);
+    setRechargePage(1);
+    setAccountPage(1);
   }, [activeSheetTab]);
 
   useEffect(() => {
     setItemPage(1);
   }, [search, selectedCategory, itemSort]);
+
+  useEffect(() => {
+    setServerPage(1);
+  }, [search, serverStage, serverSort]);
+
+  useEffect(() => {
+    setRechargePage(1);
+  }, [search, rechargeSort]);
+
+  useEffect(() => {
+    setAccountPage(1);
+  }, [search, accountFilter, accountSort]);
 
   const handleCopy = async (text: string, key: string) => {
     if (!text) return;
@@ -277,11 +287,10 @@ export default function TmgtSheetsView({
     return list;
   }, [data?.items, selectedCategory, search, itemSort]);
 
-  const totalItemPages = Math.max(1, Math.ceil(filteredItems.length / itemPageSize));
-  const pagedItems = useMemo(() => {
-    const start = (itemPage - 1) * itemPageSize;
-    return filteredItems.slice(start, start + itemPageSize);
-  }, [filteredItems, itemPage]);
+  const { paged: pagedItems, currentPage: currentItemPage, totalPages: totalItemPages } = useMemo(
+    () => paginateList(filteredItems, itemPage, TMGT_PAGE_SIZE),
+    [filteredItems, itemPage]
+  );
 
   // Filtered & sorted servers
   const serverStats = useMemo(() => {
@@ -289,8 +298,10 @@ export default function TmgtSheetsView({
     const launch = list.filter((s) => s.daysRunning <= 7).length;
     const growth = list.filter((s) => s.daysRunning > 7 && s.daysRunning <= 30).length;
     const mature = list.filter((s) => s.daysRunning > 30).length;
+    const withUsers = list.filter((s) => s.users.length > 0).length;
+    const totalUsers = list.reduce((sum, s) => sum + s.users.length, 0);
     const maxDays = Math.max(...list.map((s) => s.daysRunning), 1);
-    return { launch, growth, mature, maxDays };
+    return { launch, growth, mature, withUsers, totalUsers, maxDays };
   }, [data?.servers]);
 
   const filteredServers = useMemo(() => {
@@ -300,7 +311,15 @@ export default function TmgtSheetsView({
       if (serverStage === 'launch' && sv.daysRunning > 7) return false;
       if (serverStage === 'growth' && (sv.daysRunning <= 7 || sv.daysRunning > 30)) return false;
       if (serverStage === 'mature' && sv.daysRunning <= 30) return false;
-      if (q && !sv.name.toLowerCase().includes(q) && !sv.openDate.toLowerCase().includes(q)) return false;
+      if (serverStage === 'has_users' && sv.users.length === 0) return false;
+      if (
+        q &&
+        !sv.name.toLowerCase().includes(q) &&
+        !sv.openDate.toLowerCase().includes(q) &&
+        !sv.users.some((u) => u.toLowerCase().includes(q))
+      ) {
+        return false;
+      }
       return true;
     });
     return serverSort === 'oldest'
@@ -321,6 +340,7 @@ export default function TmgtSheetsView({
         u.redemptions.some((r) => (r.note || '').toLowerCase().includes(q))
       );
     });
+    if (rechargeSort === 'newest') return [...list].sort((a, b) => b.rowIndex - a.rowIndex);
     if (rechargeSort === 'topup_desc') return [...list].sort((a, b) => b.totalTopupNum - a.totalTopupNum);
     if (rechargeSort === 'remain_desc') return [...list].sort((a, b) => b.remainingPointsNum - a.remainingPointsNum);
     return list;
@@ -355,6 +375,7 @@ export default function TmgtSheetsView({
       }
       return true;
     });
+    if (accountSort === 'newest') return [...list].sort((a, b) => b.rowIndex - a.rowIndex);
     if (accountSort === 'topup_desc') return [...list].sort((a, b) => b.totalTopupNum - a.totalTopupNum);
     if (accountSort === 'inactive_desc') {
       return [...list].sort((a, b) => (b.daysInactiveNum ?? -1) - (a.daysInactiveNum ?? -1));
@@ -364,6 +385,21 @@ export default function TmgtSheetsView({
     }
     return list;
   }, [data?.accounts, accountFilter, accountSort, search]);
+
+  const { paged: pagedServers, currentPage: currentServerPage, totalPages: totalServerPages } = useMemo(
+    () => paginateList(filteredServers, serverPage, TMGT_PAGE_SIZE),
+    [filteredServers, serverPage]
+  );
+
+  const { paged: pagedRecharges, currentPage: currentRechargePage, totalPages: totalRechargePages } = useMemo(
+    () => paginateList(filteredRecharges, rechargePage, TMGT_PAGE_SIZE),
+    [filteredRecharges, rechargePage]
+  );
+
+  const { paged: pagedAccounts, currentPage: currentAccountPage, totalPages: totalAccountPages } = useMemo(
+    () => paginateList(filteredAccounts, accountPage, TMGT_PAGE_SIZE),
+    [filteredAccounts, accountPage]
+  );
 
   // Export current filtered sheet view to CSV
   const handleExportCurrentCsv = () => {
@@ -378,8 +414,15 @@ export default function TmgtSheetsView({
       rows = filteredItems.map((i) => [i.category, i.name, i.points, i.imageUrl]);
     } else if (activeSheetTab === 'sheet_servers') {
       name = 'tmgt-servers';
-      headers = ['Tên Server', 'Ngày Mở', 'Số Ngày Hoạt Động'];
-      rows = filteredServers.map((s) => [s.name, s.openDate, s.daysRunning]);
+      const maxUsers = Math.max(1, ...filteredServers.map((s) => s.users.length));
+      const userHeaders = Array.from({ length: maxUsers }, (_, idx) => `User ${idx + 1}`);
+      headers = ['Tên Server', 'Ngày Mở', 'Số Ngày Hoạt Động', ...userHeaders];
+      rows = filteredServers.map((s) => [
+        s.name,
+        s.openDate,
+        s.daysRunning,
+        ...Array.from({ length: maxUsers }, (_, idx) => s.users[idx] || ''),
+      ]);
     } else if (activeSheetTab === 'sheet_recharges') {
       name = 'tmgt-diem-nap';
       const dynHeaders = data.rechargeRedemptionHeaders || [];
@@ -470,7 +513,13 @@ export default function TmgtSheetsView({
     setDeleteTarget({ sheet, rowIndex, label, characterId });
   };
 
-  const confirmDelete = async (syncDeleteAccUser: boolean) => {
+  const confirmDelete = async ({
+    syncDeleteAccUser,
+    syncDeleteServerUser,
+  }: {
+    syncDeleteAccUser: boolean;
+    syncDeleteServerUser: boolean;
+  }) => {
     if (!deleteTarget) return;
     const { sheet, rowIndex, label, characterId } = deleteTarget;
     const dKey = `${sheet}-${rowIndex}`;
@@ -481,11 +530,21 @@ export default function TmgtSheetsView({
         syncDeleteAccUser && sheet === 'recharges' && characterId?.trim()
           ? { sheet: 'accounts' as TmgtSheetKey, matchColIndex: 2, matchValue: characterId.trim() }
           : undefined;
+      const serverUserDelete =
+        syncDeleteServerUser && (sheet === 'recharges' || sheet === 'accounts') && label.trim()
+          ? { userName: label.trim() }
+          : undefined;
 
       const res = await fetch('/api/admin/tmgt-sheets', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'delete', sheet, rowIndex, secondaryDelete }),
+        body: JSON.stringify({
+          action: 'delete',
+          sheet,
+          rowIndex,
+          secondaryDelete,
+          serverUserDelete,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -505,7 +564,12 @@ export default function TmgtSheetsView({
         await fetchSheets(true);
       }
       setDeleteTarget(null);
-      const syncMsg = secondaryDelete ? ' và Acc User' : '';
+      const syncParts: string[] = [];
+      if (secondaryDelete) syncParts.push('Acc User');
+      if (Array.isArray(json?.removedFromServers) && json.removedFromServers.length > 0) {
+        syncParts.push(`Server ${json.removedFromServers.join(', ')}`);
+      }
+      const syncMsg = syncParts.length ? ` (đã gỡ khỏi ${syncParts.join(' & ')})` : '';
       showSuccessToast(
         'delete',
         'Đã xóa khỏi Google Sheet',
@@ -824,8 +888,8 @@ export default function TmgtSheetsView({
         </div>
       </div>
 
-      {/* Navigation Tabs + Global Search */}
-      <section className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
+      {/* Navigation Tabs + Global Search (Sticky below TopNav on tablet/desktop, normal flow on mobile) */}
+      <section className="hud-panel hud-corners rounded-xl p-3 sm:p-3.5 md:sticky md:top-16 md:z-20 bg-[#051026]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(2,6,23,0.65)]">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
           <div className="flex items-center p-1 bg-[#040c1f] rounded-lg border border-cyan-500/25 gap-1 overflow-x-auto no-scrollbar">
             {SHEET_TABS.map((tab) => {
@@ -878,7 +942,7 @@ export default function TmgtSheetsView({
                 activeSheetTab === 'sheet_items'
                   ? 'Tìm tên vật phẩm, loại...'
                   : activeSheetTab === 'sheet_servers'
-                  ? 'Tìm mã server (S202) hoặc ngày...'
+                  ? 'Tìm mã server (S202), ngày hoặc tên User...'
                   : 'Tìm nhân vật, tài khoản, ID, ghi chú...'
               }
               className="w-full pl-8 pr-3 py-2 bg-[#040c1f]/95 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
@@ -1176,32 +1240,14 @@ export default function TmgtSheetsView({
                   </div>
                 )}
 
-                {/* Pagination */}
-                <div className="px-4 py-3 border-t border-cyan-500/20 bg-[#040c1f]/80 flex items-center justify-between text-xs font-mono">
-                  <span className="text-slate-300">
-                    Hiển thị <strong className="text-white">{pagedItems.length}</strong> /{' '}
-                    <strong className="text-cyan-300">{filteredItems.length}</strong> • Trang{' '}
-                    <strong className="text-white">{itemPage}</strong>/{totalItemPages}
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      onClick={() => setItemPage((p) => Math.max(1, p - 1))}
-                      disabled={itemPage === 1}
-                      className="p-1.5 rounded-lg border border-cyan-500/25 text-slate-300 hover:text-white disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronLeft className="w-4 h-4" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setItemPage((p) => Math.min(totalItemPages, p + 1))}
-                      disabled={itemPage === totalItemPages}
-                      className="p-1.5 rounded-lg border border-cyan-500/25 text-slate-300 hover:text-white disabled:opacity-30 cursor-pointer"
-                    >
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
+                {/* Pagination (10 dòng / trang) */}
+                <TmgtPaginationBar
+                  currentCount={pagedItems.length}
+                  totalCount={filteredItems.length}
+                  page={currentItemPage}
+                  totalPages={totalItemPages}
+                  onPageChange={setItemPage}
+                />
               </div>
             </div>
           )}
@@ -1210,130 +1256,26 @@ export default function TmgtSheetsView({
           {/* TAB 2: SERVER CLUSTER (NGÀY MỞ SERVER)                       */}
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_servers' && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                {renderHudKpiCard({
-                  title: 'Tổng Cluster',
-                  value: data.summary.totalServers,
-                  badge: 'ONLINE',
-                  subtext: `Mới nhất: ${data.summary.newestServer}`,
-                  accent: 'cyan',
-                })}
-                {renderHudKpiCard({
-                  title: 'Mới Mở (≤ 7d)',
-                  value: serverStats.launch,
-                  badge: 'LAUNCH',
-                  subtext: 'Máy chủ mới ra mắt',
-                  accent: 'emerald',
-                })}
-                {renderHudKpiCard({
-                  title: 'Tăng Trưởng (8–30d)',
-                  value: serverStats.growth,
-                  badge: 'GROWTH',
-                  subtext: 'Giai đoạn mở rộng',
-                  accent: 'indigo',
-                })}
-                {renderHudKpiCard({
-                  title: 'Ổn Định (> 30d)',
-                  value: serverStats.mature,
-                  badge: 'MATURE',
-                  subtext: 'Vận hành dài hạn',
-                  accent: 'amber',
-                })}
-              </div>
-
-              <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-                <div className="p-3.5 sm:p-4 border-b border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {[
-                      { key: 'all', label: `Tất cả (${data.servers.length})` },
-                      { key: 'launch', label: `Mới mở ≤ 7d (${serverStats.launch})` },
-                      { key: 'growth', label: `8–30 ngày (${serverStats.growth})` },
-                      { key: 'mature', label: `> 30 ngày (${serverStats.mature})` },
-                    ].map((st) => (
-                      <button
-                        key={st.key}
-                        type="button"
-                        onClick={() => setServerStage(st.key as 'all' | 'launch' | 'growth' | 'mature')}
-                        className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
-                          serverStage === st.key
-                            ? 'bg-cyan-500 text-slate-950'
-                            : 'bg-[#040c1f] text-slate-300 border border-cyan-500/25 hover:text-white'
-                        }`}
-                      >
-                        {st.label}
-                      </button>
-                    ))}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setServerSort((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#040c1f] border border-cyan-500/25 text-xs font-bold text-cyan-200 cursor-pointer"
-                  >
-                    <ArrowUpDown className="w-3.5 h-3.5" />
-                    <span>{serverSort === 'newest' ? 'Mới nhất trước' : 'Lâu đời nhất trước'}</span>
-                  </button>
-                </div>
-
-                <div className="p-3.5 sm:p-5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3">
-                  {filteredServers.map((sv) => {
-                    const isNew = sv.daysRunning <= 7;
-                    const agePct = Math.min(100, Math.max(4, Math.round((sv.daysRunning / serverStats.maxDays) * 100)));
-                    return (
-                      <div
-                        key={sv.name}
-                        className={`p-3 rounded-xl border transition space-y-2 ${
-                          isNew
-                            ? 'bg-emerald-500/10 border-emerald-400/45 shadow-[0_0_14px_rgba(16,185,129,0.16)]'
-                            : 'bg-[#040c1f]/85 border-cyan-500/20 hover:border-cyan-400/45'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-1">
-                          <div className="flex items-center gap-1.5">
-                            <span
-                              className={`w-2 h-2 rounded-full ${
-                                isNew ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]' : 'bg-cyan-400/70'
-                              }`}
-                            />
-                            <span className="text-sm sm:text-base font-black font-mono text-white">{sv.name}</span>
-                          </div>
-                          <div className="flex items-center gap-1">
-                            {renderCopyBtn(sv.name, `sv-${sv.name}`)}
-                            {renderCrudButtons('servers', sv.rowIndex, sv.name, () =>
-                              openEditModal({ sheet: 'servers', data: sv }),
-                              true
-                            )}
-                          </div>
-                        </div>
-
-                        <div className="text-xs text-slate-300 font-mono">Open: {sv.openDate}</div>
-
-                        <div className="space-y-1">
-                          <div className="flex items-center justify-between text-[11px] font-mono">
-                            <span className="text-cyan-300 font-bold flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              Day {sv.daysRunning}
-                            </span>
-                            {isNew && (
-                              <span className="text-[9.5px] font-black px-1.5 py-0.2 rounded bg-emerald-400 text-slate-950">
-                                LAUNCH
-                              </span>
-                            )}
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden">
-                            <div
-                              className={`h-full rounded-full ${isNew ? 'bg-emerald-400' : 'bg-cyan-400/70'}`}
-                              style={{ width: `${agePct}%` }}
-                            />
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
+            <TmgtServersTab
+              totalServers={data.summary.totalServers}
+              newestServer={data.summary.newestServer}
+              serverStats={serverStats}
+              filteredServers={pagedServers}
+              totalFilteredServers={filteredServers.length}
+              page={currentServerPage}
+              totalPages={totalServerPages}
+              onPageChange={setServerPage}
+              serverStage={serverStage}
+              onChangeStage={setServerStage}
+              serverSort={serverSort}
+              onToggleSort={() => setServerSort((s) => (s === 'newest' ? 'oldest' : 'newest'))}
+              copiedKey={copiedKey}
+              onCopyText={handleCopy}
+              renderHudKpiCard={renderHudKpiCard}
+              renderCopyBtn={renderCopyBtn}
+              renderCrudButtons={renderCrudButtons}
+              onEditServer={(sv) => openEditModal({ sheet: 'servers', data: sv })}
+            />
           )}
 
           {/* ============================================================ */}
@@ -1358,10 +1300,11 @@ export default function TmgtSheetsView({
                     <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
                     <select
                       value={rechargeSort}
-                      onChange={(e) => setRechargeSort(e.target.value as 'default' | 'topup_desc' | 'remain_desc')}
+                      onChange={(e) => setRechargeSort(e.target.value as 'default' | 'newest' | 'topup_desc' | 'remain_desc')}
                       className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
                     >
                       <option value="topup_desc" className="bg-[#06132b]">Nạp nhiều nhất</option>
+                      <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
                       <option value="remain_desc" className="bg-[#06132b]">Điểm tồn nhiều nhất</option>
                       <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
                     </select>
@@ -1370,7 +1313,7 @@ export default function TmgtSheetsView({
 
                 {/* Mobile Cards */}
                 <div className="block md:hidden divide-y divide-cyan-500/15">
-                  {filteredRecharges.map((u, idx) => {
+                  {pagedRecharges.map((u, idx) => {
                     const spent = Math.max(0, u.totalPointsNum - u.remainingPointsNum);
                     const spentPct = u.totalPointsNum > 0 ? Math.round((spent / u.totalPointsNum) * 100) : 0;
                     const { server } = extractServerTag(u.character);
@@ -1443,7 +1386,7 @@ export default function TmgtSheetsView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-cyan-500/10 text-sm">
-                      {filteredRecharges.map((u, idx) => {
+                      {pagedRecharges.map((u, idx) => {
                         const spent = Math.max(0, u.totalPointsNum - u.remainingPointsNum);
                         const spentPct = u.totalPointsNum > 0 ? Math.round((spent / u.totalPointsNum) * 100) : 0;
                         const { server } = extractServerTag(u.character);
@@ -1510,6 +1453,14 @@ export default function TmgtSheetsView({
                     </tbody>
                   </table>
                 </div>
+
+                <TmgtPaginationBar
+                  currentCount={pagedRecharges.length}
+                  totalCount={filteredRecharges.length}
+                  page={currentRechargePage}
+                  totalPages={totalRechargePages}
+                  onPageChange={setRechargePage}
+                />
               </div>
             </div>
           )}
@@ -1583,11 +1534,12 @@ export default function TmgtSheetsView({
                     <select
                       value={accountSort}
                       onChange={(e) =>
-                        setAccountSort(e.target.value as 'default' | 'topup_desc' | 'inactive_desc' | 'inactive_asc')
+                        setAccountSort(e.target.value as 'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc')
                       }
                       className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
                     >
                       <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
+                      <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
                       <option value="topup_desc" className="bg-[#06132b]">Nạp cao nhất</option>
                       <option value="inactive_asc" className="bg-[#06132b]">Mới đăng nhập gần đây</option>
                       <option value="inactive_desc" className="bg-[#06132b]">Lâu chưa vào nhất</option>
@@ -1619,7 +1571,7 @@ export default function TmgtSheetsView({
               <div className="hud-panel hud-corners rounded-xl overflow-hidden">
                 {/* Mobile Cards */}
                 <div className="block md:hidden divide-y divide-cyan-500/15">
-                  {filteredAccounts.map((a, idx) => {
+                  {pagedAccounts.map((a, idx) => {
                     const { server } = extractServerTag(a.character);
                     return (
                       <div key={`${a.account}-${idx}`} className="p-3.5 space-y-2.5">
@@ -1719,7 +1671,7 @@ export default function TmgtSheetsView({
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-cyan-500/10 text-sm">
-                      {filteredAccounts.map((a, idx) => {
+                      {pagedAccounts.map((a, idx) => {
                         const { server } = extractServerTag(a.character);
                         return (
                           <tr key={`${a.account}-${idx}`} className="hover:bg-cyan-500/10 transition">
@@ -1815,6 +1767,14 @@ export default function TmgtSheetsView({
                     </tbody>
                   </table>
                 </div>
+
+                <TmgtPaginationBar
+                  currentCount={pagedAccounts.length}
+                  totalCount={filteredAccounts.length}
+                  page={currentAccountPage}
+                  totalPages={totalAccountPages}
+                  onPageChange={setAccountPage}
+                />
               </div>
             </div>
           )}
@@ -1828,6 +1788,12 @@ export default function TmgtSheetsView({
         categories={data?.categories || []}
         redemptionHeaders={data?.rechargeRedemptionHeaders || []}
         existingCharacterIds={(data?.accounts || []).map((a) => a.characterId).filter(Boolean)}
+        serverSuggestedUsers={Array.from(
+          new Set([
+            ...(data?.recharges || []).map((r) => r.character).filter(Boolean),
+            ...(data?.accounts || []).map((a) => a.character).filter(Boolean),
+          ])
+        )}
         canWrite={data?.canWrite ?? false}
         onClose={() => setCrudOpen(false)}
         onSuccess={async (freshData, savedLabel, extra) => {
@@ -1839,7 +1805,10 @@ export default function TmgtSheetsView({
           }
           const targetDesc = savedLabel ? `"${savedLabel}"` : 'bản ghi';
           if (crudMode === 'add') {
-            const syncMsg = extra?.syncedAccUser ? ' và đồng bộ sang Acc User' : '';
+            const parts: string[] = [];
+            if (extra?.syncedAccUser) parts.push('Acc User');
+            if (extra?.syncedServer) parts.push(`Server ${extra.syncedServer}`);
+            const syncMsg = parts.length ? ` (đã đồng bộ sang ${parts.join(' & ')})` : '';
             showSuccessToast('add', 'Thêm mới thành công', `Đã thêm ${targetDesc} vào ${activeMeta.label}${syncMsg}.`);
           } else {
             showSuccessToast('edit', 'Cập nhật thành công', `Đã lưu thay đổi cho ${targetDesc} trong ${activeMeta.label}.`);
@@ -1872,6 +1841,15 @@ export default function TmgtSheetsView({
                 };
               })()
             : null
+        }
+        matchedServerNames={
+          deleteTarget && (deleteTarget.sheet === 'recharges' || deleteTarget.sheet === 'accounts')
+            ? (data?.servers || [])
+                .filter((sv) =>
+                  sv.users.some((u) => u.trim().toLowerCase() === deleteTarget.label.trim().toLowerCase())
+                )
+                .map((sv) => sv.name)
+            : []
         }
         deleting={Boolean(deleteTarget && deletingKey === `${deleteTarget.sheet}-${deleteTarget.rowIndex}`)}
         onCancel={() => setDeleteTarget(null)}
@@ -1918,54 +1896,8 @@ export default function TmgtSheetsView({
         onOpenSetupGuide={() => setSetupOpen(true)}
       />
 
-      {/* Top-right Toast Notification */}
-      {toast && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="fixed top-4 right-4 z-[60] max-w-sm w-[calc(100vw-2rem)] pointer-events-auto"
-        >
-          <div
-            className={`hud-panel rounded-xl px-4 py-3 border backdrop-blur-md shadow-[0_12px_36px_rgba(0,0,0,0.65)] flex items-start gap-3 ${
-              toast.variant === 'delete'
-                ? 'border-amber-400/60 bg-[#061128]/95'
-                : toast.variant === 'edit'
-                ? 'border-cyan-400/60 bg-[#061128]/95'
-                : 'border-emerald-400/65 bg-[#061128]/95'
-            }`}
-          >
-            <div
-              className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 border ${
-                toast.variant === 'delete'
-                  ? 'bg-amber-500/15 border-amber-400/40 text-amber-300'
-                  : toast.variant === 'edit'
-                  ? 'bg-cyan-500/15 border-cyan-400/40 text-cyan-300'
-                  : 'bg-emerald-500/15 border-emerald-400/40 text-emerald-300'
-              }`}
-            >
-              <CheckCircle2 className="w-4 h-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="text-xs sm:text-sm font-black text-white tracking-wide">
-                {toast.title}
-              </div>
-              {toast.detail && (
-                <p className="text-xs text-slate-300 mt-0.5 leading-snug break-words">
-                  {toast.detail}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={() => setToast(null)}
-              aria-label="Đóng thông báo"
-              className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition cursor-pointer flex-shrink-0"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Center -> Top Toast Notification */}
+      <TmgtToast toast={toast} onClose={() => setToast(null)} />
     </div>
   );
 }

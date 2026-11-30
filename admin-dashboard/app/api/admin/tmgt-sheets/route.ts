@@ -54,6 +54,8 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       notes: body.notes,
       secondaryAdd: body.secondaryAdd,
       secondaryDelete: body.secondaryDelete,
+      serverUserSync: body.serverUserSync,
+      serverUserDelete: body.serverUserDelete,
     });
 
     let freshData = result.data;
@@ -69,6 +71,8 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       ok: result.ok,
       mode: result.mode,
       deletedRows: result.deletedRows,
+      syncedServer: result.syncedServer,
+      removedFromServers: result.removedFromServers,
       data: freshData,
     });
   } catch (error: unknown) {

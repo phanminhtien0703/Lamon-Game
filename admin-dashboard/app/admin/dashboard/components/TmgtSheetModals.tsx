@@ -10,6 +10,7 @@ import type {
   TmgtSheetKey,
   TmgtSheetsPayload,
 } from '@/lib/tmgtSheets';
+import { TmgtServerUsersFields } from './TmgtServerUsersFields';
 
 export const APPS_SCRIPT_SNIPPET = `function doPost(e) {
   try {
@@ -68,12 +69,13 @@ interface TmgtCrudModalProps {
   categories: string[];
   redemptionHeaders?: string[];
   existingCharacterIds?: string[];
+  serverSuggestedUsers?: string[];
   canWrite: boolean;
   onClose: () => void;
   onSuccess: (
     freshData?: TmgtSheetsPayload,
     savedLabel?: string,
-    extra?: { syncedAccUser?: boolean }
+    extra?: { syncedAccUser?: boolean; syncedServer?: string }
   ) => void | Promise<void>;
   onOpenSetupGuide: () => void;
 }
@@ -85,6 +87,7 @@ export function TmgtCrudModal({
   categories,
   redemptionHeaders = [],
   existingCharacterIds = [],
+  serverSuggestedUsers = [],
   canWrite,
   onClose,
   onSuccess,
@@ -102,6 +105,7 @@ export function TmgtCrudModal({
   // Server fields
   const [serverName, setServerName] = useState('');
   const [serverDate, setServerDate] = useState('');
+  const [serverUsers, setServerUsers] = useState<string[]>([]);
 
   // Recharge fields
   const [rcChar, setRcChar] = useState('');
@@ -110,6 +114,7 @@ export function TmgtCrudModal({
   const [rcTopup, setRcTopup] = useState('');
   const [rcEntries, setRcEntries] = useState<{ value: string; note: string }[]>([{ value: '', note: '' }]);
   const [syncToAccUser, setSyncToAccUser] = useState(true);
+  const [syncToServerSheet, setSyncToServerSheet] = useState(true);
 
   // Account fields
   const [accChar, setAccChar] = useState('');
@@ -135,6 +140,7 @@ export function TmgtCrudModal({
       const d = target.data;
       setServerName(d?.name || '');
       setServerDate(d?.openDate || '');
+      setServerUsers(d?.users?.length ? d.users : []);
     } else if (target.sheet === 'recharges') {
       const d = target.data;
       setRcChar(d?.character || '');
@@ -147,6 +153,7 @@ export function TmgtCrudModal({
           : [{ value: '', note: '' }]
       );
       setSyncToAccUser(mode === 'add');
+      setSyncToServerSheet(mode === 'add');
       setAccPass('');
       setAccDevice('Android');
       setAccLastLogin('');
@@ -174,10 +181,15 @@ export function TmgtCrudModal({
       return [itemCategory.trim(), itemName.trim(), itemPoints.trim(), itemImage.trim(), itemImage.trim()];
     }
     if (target.sheet === 'servers') {
+      const cleanedUsers = serverUsers.map((u) => u.trim()).filter(Boolean);
+      const prevUserCount = mode === 'edit' && target.data ? target.data.users.length : 0;
+      const userSlotCount = Math.max(4, prevUserCount, cleanedUsers.length);
+      const paddedUsers = Array.from({ length: userSlotCount }, (_, idx) => cleanedUsers[idx] || '');
       return [
         serverName.trim(),
         serverDate.trim(),
         null, // Server đang ngày bao nhiêu: công thức =TODAY()-B+1 trên Google Sheet
+        ...paddedUsers,
       ];
     }
     if (target.sheet === 'recharges') {
@@ -220,6 +232,16 @@ export function TmgtCrudModal({
   };
 
   const willSyncAccUser = mode === 'add' && target.sheet === 'recharges' && syncToAccUser;
+  const detectedServerCode =
+    target.sheet === 'recharges'
+      ? rcChar.match(/\b(S\d+)\b/i)?.[1]?.toUpperCase() || ''
+      : '';
+  const willSyncServer =
+    mode === 'add' &&
+    target.sheet === 'recharges' &&
+    syncToServerSheet &&
+    detectedServerCode !== '' &&
+    rcChar.trim() !== '';
   const charIdAlreadyExists =
     willSyncAccUser &&
     rcId.trim() !== '' &&
@@ -259,10 +281,17 @@ export function TmgtCrudModal({
           values: buildValues(),
           notes: buildNotes(),
           secondaryAdd,
+          serverUserSync: willSyncServer
+            ? { serverName: detectedServerCode, userName: rcChar.trim() }
+            : undefined,
         }),
       });
 
-      const json = (await res.json()) as { error?: string; data?: TmgtSheetsPayload };
+      const json = (await res.json()) as {
+        error?: string;
+        syncedServer?: string;
+        data?: TmgtSheetsPayload;
+      };
       if (!res.ok) {
         throw new Error(json.error || 'Không thể lưu dữ liệu');
       }
@@ -276,7 +305,10 @@ export function TmgtCrudModal({
           ? rcChar.trim() || rcAcc.trim()
           : accChar.trim() || accName.trim();
 
-      await onSuccess(json.data, savedLabel, { syncedAccUser: willSyncAccUser });
+      await onSuccess(json.data, savedLabel, {
+        syncedAccUser: willSyncAccUser,
+        syncedServer: json.syncedServer,
+      });
       onClose();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Lỗi không xác định');
@@ -416,37 +448,45 @@ export function TmgtCrudModal({
           )}
 
           {target.sheet === 'servers' && (
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <label className={labelCls}>Tên Server</label>
-                <input
-                  type="text"
-                  required
-                  value={serverName}
-                  onChange={(e) => setServerName(e.target.value)}
-                  placeholder="VD: S203"
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className={labelCls}>Ngày Ra Server</label>
-                <input
-                  type="text"
-                  required
-                  value={serverDate}
-                  onChange={(e) => setServerDate(e.target.value)}
-                  placeholder="30/11/2026"
-                  className={inputCls}
-                />
-              </div>
-              <div className="p-2.5 rounded-lg bg-[#040c1f]/90 border border-cyan-500/20">
-                <div className="text-[10px] font-mono font-bold text-slate-400 uppercase">
-                  Đang Ngày Thứ (Công thức)
+            <div className="space-y-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className={labelCls}>Tên Server</label>
+                  <input
+                    type="text"
+                    required
+                    value={serverName}
+                    onChange={(e) => setServerName(e.target.value)}
+                    placeholder="VD: S203"
+                    className={inputCls}
+                  />
                 </div>
-                <div className="text-xs sm:text-sm font-mono font-bold text-cyan-300 mt-0.5">
-                  {mode === 'edit' && target.data ? `Day ${target.data.daysRunning} (Tự tính)` : 'Tự tính theo ngày mở'}
+                <div>
+                  <label className={labelCls}>Ngày Ra Server</label>
+                  <input
+                    type="text"
+                    required
+                    value={serverDate}
+                    onChange={(e) => setServerDate(e.target.value)}
+                    placeholder="30/11/2026"
+                    className={inputCls}
+                  />
+                </div>
+                <div className="p-2.5 rounded-lg bg-[#040c1f]/90 border border-cyan-500/20">
+                  <div className="text-[10px] font-mono font-bold text-slate-400 uppercase">
+                    Đang Ngày Thứ (Công thức)
+                  </div>
+                  <div className="text-xs sm:text-sm font-mono font-bold text-cyan-300 mt-0.5">
+                    {mode === 'edit' && target.data ? `Day ${target.data.daysRunning} (Tự tính)` : 'Tự tính theo ngày mở'}
+                  </div>
                 </div>
               </div>
+              <TmgtServerUsersFields
+                users={serverUsers}
+                onChange={setServerUsers}
+                suggestedUsers={serverSuggestedUsers}
+                inputCls={inputCls}
+              />
             </div>
           )}
 
@@ -662,6 +702,29 @@ export function TmgtCrudModal({
                       </div>
                     </div>
                   )}
+                  <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between gap-2">
+                    <div className="text-[11px] text-slate-300">
+                      <span className="font-bold text-cyan-200">Gắn User vào sheet Ngày Mở Server:</span>{' '}
+                      {detectedServerCode ? (
+                        <span className="font-mono text-emerald-300 font-bold">→ Server {detectedServerCode}</span>
+                      ) : (
+                        <span className="text-slate-400">Nhập tên dạng &ldquo;Tên - S203 - TMGT&rdquo; để tự nhận server</span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={syncToServerSheet}
+                      onClick={() => setSyncToServerSheet((v) => !v)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-black transition cursor-pointer flex-shrink-0 border ${
+                        syncToServerSheet
+                          ? 'bg-cyan-500 text-slate-950 border-cyan-400'
+                          : 'bg-[#030816] text-slate-400 border-cyan-500/25'
+                      }`}
+                    >
+                      {syncToServerSheet ? 'TỰ GẮN' : 'BỎ QUA'}
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -847,9 +910,10 @@ interface TmgtDeleteConfirmModalProps {
   rowIndex?: number;
   characterId?: string;
   matchedAccPreview?: { character: string; account: string; count: number } | null;
+  matchedServerNames?: string[];
   deleting: boolean;
   onCancel: () => void;
-  onConfirm: (syncDeleteAccUser: boolean) => void;
+  onConfirm: (opts: { syncDeleteAccUser: boolean; syncDeleteServerUser: boolean }) => void;
 }
 
 export function TmgtDeleteConfirmModal({
@@ -860,15 +924,18 @@ export function TmgtDeleteConfirmModal({
   rowIndex,
   characterId,
   matchedAccPreview,
+  matchedServerNames = [],
   deleting,
   onCancel,
   onConfirm,
 }: TmgtDeleteConfirmModalProps) {
   const [syncDeleteAcc, setSyncDeleteAcc] = useState(true);
+  const [syncDeleteServer, setSyncDeleteServer] = useState(true);
 
   useEffect(() => {
     if (open) {
       setSyncDeleteAcc(true);
+      setSyncDeleteServer(true);
     }
   }, [open, rowIndex, characterId]);
 
@@ -879,6 +946,10 @@ export function TmgtDeleteConfirmModal({
     Boolean(characterId?.trim()) &&
     Boolean(matchedAccPreview && matchedAccPreview.count > 0);
   const willSyncDeleteAcc = canSyncDeleteAcc && syncDeleteAcc;
+  const canSyncDeleteServer =
+    (sheetKey === 'recharges' || sheetKey === 'accounts') && matchedServerNames.length > 0;
+  const willSyncDeleteServer = canSyncDeleteServer && syncDeleteServer;
+  const syncCount = 1 + (willSyncDeleteAcc ? 1 : 0) + (willSyncDeleteServer ? 1 : 0);
 
   return (
     <div
@@ -977,6 +1048,33 @@ export function TmgtDeleteConfirmModal({
           </div>
         )}
 
+        {canSyncDeleteServer && (
+          <div className="rounded-xl border border-cyan-500/25 bg-[#040c1f]/85 p-3">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="min-w-0">
+                <div className="text-xs font-bold text-white">Gỡ tên khỏi sheet Ngày Mở Server</div>
+                <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
+                  Đang gắn ở: <strong className="text-amber-300 font-mono">{matchedServerNames.join(', ')}</strong>
+                </div>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={syncDeleteServer}
+                disabled={deleting}
+                onClick={() => setSyncDeleteServer((v) => !v)}
+                className={`px-2.5 py-1.5 rounded-lg text-[11px] font-black transition cursor-pointer flex-shrink-0 border disabled:opacity-50 ${
+                  syncDeleteServer
+                    ? 'bg-rose-500 text-white border-rose-400 shadow-[0_0_12px_rgba(244,63,94,0.35)]'
+                    : 'bg-[#030816] text-slate-300 border-cyan-500/25 hover:border-cyan-400/50'
+                }`}
+              >
+                {syncDeleteServer ? 'GỠ CHUNG' : 'GIỮ LẠI'}
+              </button>
+            </div>
+          </div>
+        )}
+
         <div className="pt-2 flex items-center justify-end gap-2.5">
           <button
             type="button"
@@ -989,11 +1087,16 @@ export function TmgtDeleteConfirmModal({
           <button
             type="button"
             disabled={deleting}
-            onClick={() => onConfirm(willSyncDeleteAcc)}
+            onClick={() =>
+              onConfirm({
+                syncDeleteAccUser: willSyncDeleteAcc,
+                syncDeleteServerUser: willSyncDeleteServer,
+              })
+            }
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black shadow-[0_0_16px_rgba(244,63,94,0.35)] transition cursor-pointer disabled:opacity-60"
           >
             {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            <span>{deleting ? 'Đang xóa...' : willSyncDeleteAcc ? 'Xóa cả 2 sheet' : 'Xác nhận xóa'}</span>
+            <span>{deleting ? 'Đang xóa...' : syncCount > 1 ? `Xóa cả ${syncCount} sheet` : 'Xác nhận xóa'}</span>
           </button>
         </div>
       </div>
