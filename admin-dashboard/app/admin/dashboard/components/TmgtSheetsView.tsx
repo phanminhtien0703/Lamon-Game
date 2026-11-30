@@ -669,34 +669,104 @@ export default function TmgtSheetsView({
     );
   };
 
+  const renderHudKpiCard = ({
+    title,
+    value,
+    badge,
+    subtext,
+    accent = 'cyan',
+    icon,
+  }: {
+    title: string;
+    value: string | number;
+    badge: string;
+    subtext: string;
+    accent?: 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
+    icon?: React.ReactNode;
+  }) => {
+    const palette = {
+      cyan: {
+        title: 'text-cyan-200',
+        val: 'text-white',
+        badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35',
+        line: 'from-cyan-400/70 via-sky-400/30 to-transparent',
+      },
+      emerald: {
+        title: 'text-emerald-200',
+        val: 'text-emerald-300',
+        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
+        line: 'from-emerald-400/70 via-teal-400/30 to-transparent',
+      },
+      amber: {
+        title: 'text-amber-200',
+        val: 'text-amber-300',
+        badge: 'bg-amber-500/15 text-amber-300 border-amber-400/35',
+        line: 'from-amber-400/70 via-orange-400/30 to-transparent',
+      },
+      rose: {
+        title: 'text-rose-200',
+        val: 'text-rose-300',
+        badge: 'bg-rose-500/15 text-rose-300 border-rose-400/35',
+        line: 'from-rose-400/70 via-pink-400/30 to-transparent',
+      },
+      indigo: {
+        title: 'text-indigo-200',
+        val: 'text-indigo-300',
+        badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/35',
+        line: 'from-indigo-400/70 via-blue-400/30 to-transparent',
+      },
+    }[accent];
+
+    return (
+      <div className="hud-panel hud-corners rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-200">
+        <div className="p-3 sm:p-4 text-left">
+          <div className="flex items-center justify-between gap-1.5 mb-1.5">
+            <span className={`text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider truncate flex items-center gap-1 ${palette.title}`}>
+              {icon}
+              <span className="truncate">{title}</span>
+            </span>
+            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${palette.badge}`}>
+              {badge}
+            </span>
+          </div>
+          <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums ${palette.val}`}>
+            {value}
+          </div>
+          <div className="text-[11px] sm:text-xs text-slate-300 mt-1 truncate">{subtext}</div>
+        </div>
+        <div className={`h-0.5 w-full bg-gradient-to-r ${palette.line}`} />
+      </div>
+    );
+  };
+
   return (
     <div className="space-y-4">
-      {/* LiveOps Console Header */}
+      {/* LiveOps Console Header (Aligned with Main Dashboard HUD) */}
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/40 shadow-[0_0_18px_rgba(16,185,129,0.2)] flex items-center justify-center flex-shrink-0">
-            <Terminal className="w-5 h-5 text-emerald-300" />
+          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/40 shadow-[0_0_18px_rgba(34,211,238,0.22)] flex items-center justify-center flex-shrink-0">
+            <Terminal className="w-5 h-5 text-cyan-300" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base sm:text-xl font-black text-white tracking-wide uppercase">
-                TMGT // LIVEOPS CONSOLE
+              <h1 className="text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans">
+                TMGT // LiveOps Console
               </h1>
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
+              <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
                 {activeMeta.code}
               </span>
             </div>
-            <p className="text-xs text-slate-300 mt-0.5 font-mono">
-              SHEET_ID: 16QEo...k0dE • {activeMeta.label} • Sync {data?.lastUpdated || '--:--:--'}
+            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
+              {activeMeta.label} • Đồng bộ trực tiếp Google Sheets lúc <span className="font-mono text-cyan-200">{data?.lastUpdated || '--:--:--'}</span>
             </p>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs shadow-[0_0_14px_rgba(16,185,129,0.35)] transition cursor-pointer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Thêm Mới</span>
@@ -707,7 +777,7 @@ export default function TmgtSheetsView({
               type="button"
               onClick={() => setSetupOpen(true)}
               title="Cấu hình Apps Script hoặc Service Account để lưu Thêm/Sửa/Xóa vào Google Sheet"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-xs font-bold text-amber-200 transition cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-xs font-bold text-amber-200 transition cursor-pointer"
             >
               <KeyRound className="w-3.5 h-3.5 text-amber-300" />
               <span>Kết nối Ghi Sheet</span>
@@ -718,27 +788,27 @@ export default function TmgtSheetsView({
             type="button"
             onClick={() => fetchSheets(true)}
             disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#040c1f] hover:bg-cyan-500/15 border border-cyan-500/30 text-xs font-bold text-cyan-200 transition cursor-pointer disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer disabled:opacity-50"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>Sync</span>
+            <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
+            <span>Đồng bộ</span>
           </button>
 
           <button
             type="button"
             onClick={handleExportCurrentCsv}
             disabled={!data}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition cursor-pointer disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.14)] transition cursor-pointer disabled:opacity-40"
           >
             <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
-            <span>CSV</span>
+            <span>Xuất CSV</span>
           </button>
 
           <a
             href={`https://docs.google.com/spreadsheets/d/${data?.sheetId || '16QEoVxN0rJ5SOIbn9GXI7O9n7Fsy1r_RGOornO-k0dE'}/edit`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-xs font-bold text-emerald-200 transition"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-cyan-200 hover:text-white transition"
           >
             <span>Google Sheet</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -747,7 +817,7 @@ export default function TmgtSheetsView({
           <button
             type="button"
             onClick={onBackToDashboard}
-            className="px-3 py-1.5 rounded-lg bg-[#040c1f] hover:bg-cyan-500/15 border border-cyan-500/30 text-xs font-bold text-slate-200 hover:text-white transition cursor-pointer"
+            className="px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
           >
             ← Dashboard
           </button>
@@ -757,7 +827,7 @@ export default function TmgtSheetsView({
       {/* Navigation Tabs + Global Search */}
       <section className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 no-scrollbar">
+          <div className="flex items-center p-1 bg-[#040c1f] rounded-lg border border-cyan-500/25 gap-1 overflow-x-auto no-scrollbar">
             {SHEET_TABS.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeSheetTab === tab.key;
@@ -775,10 +845,10 @@ export default function TmgtSheetsView({
                   key={tab.key}
                   type="button"
                   onClick={() => onSelectSheetTab(tab.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-bold transition cursor-pointer flex-shrink-0 border ${
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition cursor-pointer flex-shrink-0 ${
                     isActive
-                      ? 'bg-emerald-400 text-slate-950 border-emerald-300 shadow-[0_0_14px_rgba(16,185,129,0.35)]'
-                      : 'bg-[#040c1f]/90 text-slate-200 border-cyan-500/25 hover:border-cyan-400/50 hover:text-white'
+                      ? 'bg-cyan-500 text-slate-950 font-black shadow-[0_0_12px_rgba(34,211,238,0.4)]'
+                      : 'text-slate-200 hover:text-white font-semibold'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
@@ -809,7 +879,7 @@ export default function TmgtSheetsView({
                   ? 'Tìm tên vật phẩm, loại...'
                   : activeSheetTab === 'sheet_servers'
                   ? 'Tìm mã server (S202) hoặc ngày...'
-                  : 'Tìm nhân vật, tài khoản, ID, S171...'
+                  : 'Tìm nhân vật, tài khoản, ID, ghi chú...'
               }
               className="w-full pl-8 pr-3 py-2 bg-[#040c1f]/95 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
             />
@@ -863,32 +933,35 @@ export default function TmgtSheetsView({
           {activeSheetTab === 'sheet_items' && (
             <div className="space-y-4">
               {/* Economy Summary Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 text-center">
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono text-cyan-200 uppercase font-bold">Tổng Vật Phẩm</div>
-                  <div className="text-xl sm:text-2xl font-black font-mono text-white mt-1">
-                    {data.items.length}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono text-indigo-200 uppercase font-bold">Số Nhóm Loại</div>
-                  <div className="text-xl sm:text-2xl font-black font-mono text-indigo-300 mt-1">
-                    {data.categories.length}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono text-amber-200 uppercase font-bold">Điểm Cao Nhất</div>
-                  <div className="text-xl sm:text-2xl font-black font-mono text-amber-300 mt-1">
-                    {Math.max(...data.items.map((i) => i.pointsNum), 0).toLocaleString()}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono text-emerald-200 uppercase font-bold">Có Asset Ảnh</div>
-                  <div className="text-xl sm:text-2xl font-black font-mono text-emerald-300 mt-1">
-                    {data.items.filter((i) => i.imageUrl).length}
-                    <span className="text-xs text-slate-400 font-normal ml-1">/ {data.items.length}</span>
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {renderHudKpiCard({
+                  title: 'Tổng Vật Phẩm',
+                  value: data.items.length,
+                  badge: 'ITEM_DB',
+                  subtext: 'Tổng số vật phẩm quy đổi',
+                  accent: 'cyan',
+                })}
+                {renderHudKpiCard({
+                  title: 'Số Nhóm Loại',
+                  value: data.categories.length,
+                  badge: 'CATEGORIES',
+                  subtext: 'Phân loại danh mục game',
+                  accent: 'indigo',
+                })}
+                {renderHudKpiCard({
+                  title: 'Điểm Cao Nhất',
+                  value: Math.max(...data.items.map((i) => i.pointsNum), 0).toLocaleString(),
+                  badge: 'MYTHIC',
+                  subtext: 'Mốc quy đổi tối đa',
+                  accent: 'amber',
+                })}
+                {renderHudKpiCard({
+                  title: 'Có Asset Ảnh',
+                  value: `${data.items.filter((i) => i.imageUrl).length} / ${data.items.length}`,
+                  badge: 'ASSETS',
+                  subtext: 'Vật phẩm đã gắn hình ảnh',
+                  accent: 'emerald',
+                })}
               </div>
 
               {/* Filter + Sort + Grid/Table Toggle */}
@@ -1138,32 +1211,35 @@ export default function TmgtSheetsView({
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_servers' && (
             <div className="space-y-4">
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 text-center">
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-cyan-200 uppercase">Tổng Cluster</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-white mt-1">
-                    {data.summary.totalServers}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-emerald-300 uppercase">Mới Mở (≤ 7d)</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-emerald-300 mt-1">
-                    {serverStats.launch}
-                    <span className="text-xs text-slate-400 font-normal ml-1.5">({data.summary.newestServer})</span>
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-cyan-300 uppercase">Tăng Trưởng (8–30d)</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-cyan-300 mt-1">
-                    {serverStats.growth}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-amber-300 uppercase">Ổn Định (&gt; 30d)</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-amber-300 mt-1">
-                    {serverStats.mature}
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {renderHudKpiCard({
+                  title: 'Tổng Cluster',
+                  value: data.summary.totalServers,
+                  badge: 'ONLINE',
+                  subtext: `Mới nhất: ${data.summary.newestServer}`,
+                  accent: 'cyan',
+                })}
+                {renderHudKpiCard({
+                  title: 'Mới Mở (≤ 7d)',
+                  value: serverStats.launch,
+                  badge: 'LAUNCH',
+                  subtext: 'Máy chủ mới ra mắt',
+                  accent: 'emerald',
+                })}
+                {renderHudKpiCard({
+                  title: 'Tăng Trưởng (8–30d)',
+                  value: serverStats.growth,
+                  badge: 'GROWTH',
+                  subtext: 'Giai đoạn mở rộng',
+                  accent: 'indigo',
+                })}
+                {renderHudKpiCard({
+                  title: 'Ổn Định (> 30d)',
+                  value: serverStats.mature,
+                  badge: 'MATURE',
+                  subtext: 'Vận hành dài hạn',
+                  accent: 'amber',
+                })}
               </div>
 
               <div className="hud-panel hud-corners rounded-xl overflow-hidden">
@@ -1265,19 +1341,20 @@ export default function TmgtSheetsView({
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_recharges' && (
             <div className="space-y-4">
-              <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4 text-center flex items-center justify-center gap-3">
-                <div className="text-xs font-mono font-bold text-cyan-200 uppercase">VIP Đã Nạp:</div>
-                <div className="text-xl sm:text-2xl font-black font-mono text-white">
-                  {data.summary.totalRechargeUsers}
-                </div>
-              </div>
-
               <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-                <div className="p-3.5 border-b border-cyan-500/20 flex flex-wrap items-center justify-between gap-2">
-                  <div className="text-xs font-mono text-slate-300">
-                    Hiển thị <strong className="text-white">{filteredRecharges.length}</strong> VIP Ledger records
+                <div className="p-3.5 sm:p-5 border-b border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
+                      <span>Bảng Điểm Nạp &amp; Quy Đổi VIP</span>
+                      <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-200 bg-cyan-500/15 px-2.5 py-0.5 rounded-full border border-cyan-400/35">
+                        {filteredRecharges.length} / {data.summary.totalRechargeUsers} VIP
+                      </span>
+                    </h3>
+                    <p className="text-xs text-slate-300 mt-0.5">
+                      Theo dõi tổng nạp, tỷ lệ tiêu điểm và chi tiết từng lần quy đổi trên Google Sheet
+                    </p>
                   </div>
-                  <div className="inline-flex items-center gap-1.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg px-2.5 py-1 text-xs">
+                  <div className="inline-flex items-center gap-1.5 bg-[#040c1f]/90 border border-cyan-500/25 rounded-lg px-3 py-1.5 text-xs self-start sm:self-auto">
                     <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
                     <select
                       value={rechargeSort}
@@ -1443,46 +1520,37 @@ export default function TmgtSheetsView({
           {activeSheetTab === 'sheet_accounts' && (
             <div className="space-y-4">
               {/* Retention Health KPI Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5 text-center">
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-cyan-200 uppercase">Tổng Tài Khoản</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-white mt-1">
-                    {data.accounts.length}
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-emerald-300 uppercase flex items-center justify-center gap-1">
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>User &lt; 10 ngày</span>
-                  </div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-emerald-300 mt-1">
-                    {accountStats.lt10}
-                    <span className="text-xs text-slate-400 ml-1.5">
-                      ({Math.round((accountStats.lt10 / accountStats.total) * 100)}%)
-                    </span>
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-amber-300 uppercase">User ≥ 10 ngày</div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-amber-300 mt-1">
-                    {accountStats.gte10}
-                    <span className="text-xs text-slate-400 ml-1.5 font-normal">
-                      (10–14d: {accountStats.between10And14})
-                    </span>
-                  </div>
-                </div>
-                <div className="hud-panel hud-corners rounded-xl p-3 sm:p-4">
-                  <div className="text-[11px] font-mono font-bold text-rose-300 uppercase flex items-center justify-center gap-1">
-                    <ShieldAlert className="w-3.5 h-3.5" />
-                    <span>User ≥ 15 ngày</span>
-                  </div>
-                  <div className="text-xl sm:text-3xl font-black font-mono text-rose-300 mt-1">
-                    {accountStats.gte15}
-                    <span className="text-xs text-slate-400 ml-1.5">
-                      ({Math.round((accountStats.gte15 / accountStats.total) * 100)}%)
-                    </span>
-                  </div>
-                </div>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+                {renderHudKpiCard({
+                  title: 'Tổng Tài Khoản',
+                  value: data.accounts.length,
+                  badge: 'PLAYERS',
+                  subtext: 'Hồ sơ người chơi VIP',
+                  accent: 'cyan',
+                })}
+                {renderHudKpiCard({
+                  title: 'User < 10 ngày',
+                  value: accountStats.lt10,
+                  badge: `${Math.round((accountStats.lt10 / accountStats.total) * 100)}%`,
+                  subtext: 'Hoạt động ổn định gần đây',
+                  accent: 'emerald',
+                  icon: <Sparkles className="w-3.5 h-3.5" />,
+                })}
+                {renderHudKpiCard({
+                  title: 'User ≥ 10 ngày',
+                  value: accountStats.gte10,
+                  badge: `10–14d: ${accountStats.between10And14}`,
+                  subtext: 'Cần chú ý nhắc đăng nhập',
+                  accent: 'amber',
+                })}
+                {renderHudKpiCard({
+                  title: 'User ≥ 15 ngày',
+                  value: accountStats.gte15,
+                  badge: `${Math.round((accountStats.gte15 / accountStats.total) * 100)}%`,
+                  subtext: 'Nguy cơ nghỉ game cao',
+                  accent: 'rose',
+                  icon: <ShieldAlert className="w-3.5 h-3.5" />,
+                })}
               </div>
 
               {/* Filter + Sort + Password Toggle */}
