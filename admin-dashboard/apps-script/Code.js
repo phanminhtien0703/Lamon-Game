@@ -2,7 +2,7 @@ var SPREADSHEET_ID = '16QEoVxN0rJ5SOIbn9GXI7O9n7Fsy1r_RGOornO-k0dE';
 
 var TMGT_TAB_META = {
   items: { gid: '0', name: 'DANH SÁCH QUY ĐỔI VẬT PHẨM', cols: 5 },
-  servers: { gid: '1188325378', name: 'NGÀY MỞ SERVER', cols: 3 },
+  servers: { gid: '1188325378', name: 'NGÀY MỞ SERVER', cols: 0 },
   recharges: { gid: '938237423', name: 'ĐIỂM NẠP USER', cols: 0 },
   accounts: { gid: '393577222', name: 'ACC USER', cols: 10 },
 };
@@ -101,11 +101,33 @@ function readSheetRows_(sheet, expectedCols) {
   var lastRow = findLastDataRow_(sheet);
   var lastCol = sheet.getLastColumn();
   if (lastRow < 1 || lastCol < 1) return [];
-  var cols = expectedCols > 0
-    ? Math.min(expectedCols, lastCol)
-    : findLastHeaderCol_(sheet, lastCol);
-  if (cols < 1) return [];
-  return sheet.getRange(1, 1, lastRow, cols).getDisplayValues();
+  if (expectedCols > 0) {
+    var fixedCols = Math.min(expectedCols, lastCol);
+    return fixedCols < 1 ? [] : sheet.getRange(1, 1, lastRow, fixedCols).getDisplayValues();
+  }
+  // Read up to last populated header or non-empty cell so extra User/Redemption columns without row-1 headers are kept
+  var headerCol = findLastHeaderCol_(sheet, lastCol);
+  var scanCols = Math.min(Math.max(headerCol, lastCol), 150);
+  var grid = sheet.getRange(1, 1, lastRow, scanCols).getDisplayValues();
+  var maxUsedCol = headerCol;
+  for (var c = scanCols - 1; c >= maxUsedCol; c--) {
+    var colUsed = false;
+    for (var r = 0; r < grid.length; r++) {
+      if (String(grid[r][c] || '').trim() !== '') {
+        colUsed = true;
+        break;
+      }
+    }
+    if (colUsed) {
+      maxUsedCol = c + 1;
+      break;
+    }
+  }
+  if (maxUsedCol < 1) return [];
+  if (maxUsedCol === scanCols) return grid;
+  return grid.map(function (row) {
+    return row.slice(0, maxUsedCol);
+  });
 }
 
 function readAllTabs_(ss) {
@@ -315,6 +337,8 @@ function doPost(e) {
           applyRowNotes_(secSheet, secNewRow, payload.secondaryAdd.notes);
         }
       }
+
+      var syncedServer = syncUserToServerSheet_(ss, payload.serverUserSync);
     } else if (action === 'update') {
       if (rowIndex < 2) {
         return jsonResponse_({ error: 'Invalid rowIndex for update' });
@@ -354,6 +378,8 @@ function doPost(e) {
           }
         }
       }
+
+      var removedFromServers = removeUserFromServerSheet_(ss, payload.serverUserDelete);
     } else {
       return jsonResponse_({ error: 'Unknown action: ' + action });
     }
@@ -363,6 +389,8 @@ function doPost(e) {
       ok: true,
       action: action,
       rowIndex: rowIndex || null,
+      syncedServer: typeof syncedServer === 'string' ? syncedServer : null,
+      removedFromServers: Array.isArray(removedFromServers) ? removedFromServers : [],
       snapshot: readAllTabs_(ss),
     });
   } catch (err) {
@@ -370,4 +398,109 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function syncUserToServerSheet_(ss, serverUserSync) {
+  if (!serverUserSync || !serverUserSync.userName || !serverUserSync.serverName) {
+    return null;
+  }
+  var targetServerNorm = String(serverUserSync.serverName).trim().toLowerCase();
+  var userName = String(serverUserSync.userName).trim();
+  if (!targetServerNorm || !userName) return null;
+
+  var svMeta = TMGT_TAB_META.servers;
+  var svSheet = findTargetSheet_(ss, svMeta.gid, svMeta.name);
+  if (!svSheet) return null;
+
+  var lastRow = findLastDataRow_(svSheet);
+  if (lastRow < 2) return null;
+
+  var colA = svSheet.getRange(1, 1, lastRow, 1).getDisplayValues();
+  var matchedRow = -1;
+  var matchedName = '';
+  for (var r = 1; r < colA.length; r++) {
+    var cellName = String(colA[r][0] || '').trim();
+    if (cellName.toLowerCase() === targetServerNorm) {
+      matchedRow = r + 1;
+      matchedName = cellName;
+      break;
+    }
+  }
+  if (matchedRow === -1) return null;
+
+  var scanCols = Math.max(svSheet.getLastColumn(), 12);
+  var rowDisplay = svSheet.getRange(matchedRow, 4, 1, scanCols - 3).getDisplayValues()[0];
+  var rowFormulas = svSheet.getRange(matchedRow, 4, 1, scanCols - 3).getFormulas()[0];
+  var userNorm = userName.toLowerCase();
+  var firstEmptyCol = -1;
+
+  for (var c = 0; c < rowDisplay.length; c++) {
+    var val = String(rowDisplay[c] || '').trim();
+    var hasFormula = Boolean(rowFormulas[c]);
+    if (val.toLowerCase() === userNorm) {
+      return matchedName;
+    }
+    if (firstEmptyCol === -1 && val === '' && !hasFormula) {
+      firstEmptyCol = 4 + c;
+    }
+  }
+
+  if (firstEmptyCol === -1) {
+    firstEmptyCol = scanCols + 1;
+  }
+  if (!String(svSheet.getRange(1, firstEmptyCol).getDisplayValue() || '').trim()) {
+    svSheet.getRange(1, firstEmptyCol).setValue('User');
+  }
+  svSheet.getRange(matchedRow, firstEmptyCol).setValue(userName);
+  return matchedName;
+}
+
+function removeUserFromServerSheet_(ss, serverUserDelete) {
+  if (!serverUserDelete || !serverUserDelete.userName) return [];
+  var targetUserNorm = String(serverUserDelete.userName).trim().toLowerCase();
+  if (!targetUserNorm) return [];
+  var targetServerNorm = serverUserDelete.serverName
+    ? String(serverUserDelete.serverName).trim().toLowerCase()
+    : '';
+
+  var svMeta = TMGT_TAB_META.servers;
+  var svSheet = findTargetSheet_(ss, svMeta.gid, svMeta.name);
+  if (!svSheet) return [];
+
+  var lastRow = findLastDataRow_(svSheet);
+  var lastCol = svSheet.getLastColumn();
+  if (lastRow < 2 || lastCol < 4) return [];
+
+  var grid = svSheet.getRange(1, 1, lastRow, lastCol).getDisplayValues();
+  var formulas = svSheet.getRange(1, 1, lastRow, lastCol).getFormulas();
+  var removedServers = [];
+
+  for (var r = 1; r < grid.length; r++) {
+    var svName = String(grid[r][0] || '').trim();
+    if (!svName) continue;
+    if (targetServerNorm && svName.toLowerCase() !== targetServerNorm) continue;
+
+    var rowUsers = [];
+    var hit = false;
+    for (var c = 3; c < grid[r].length; c++) {
+      if (formulas[r][c]) continue;
+      var val = String(grid[r][c] || '').trim();
+      if (!val) continue;
+      if (val.toLowerCase() === targetUserNorm) {
+        hit = true;
+      } else {
+        rowUsers.push(val);
+      }
+    }
+    if (hit) {
+      var writeIdx = 0;
+      for (var c2 = 3; c2 < grid[r].length; c2++) {
+        if (formulas[r][c2]) continue;
+        svSheet.getRange(r + 1, c2 + 1).setValue(writeIdx < rowUsers.length ? rowUsers[writeIdx] : '');
+        writeIdx++;
+      }
+      removedServers.push(svName);
+    }
+  }
+  return removedServers;
 }

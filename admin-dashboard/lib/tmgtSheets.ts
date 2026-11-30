@@ -36,6 +36,7 @@ export interface TmgtServerItem {
   name: string;
   openDate: string;
   daysRunning: number;
+  users: string[];
 }
 
 export interface TmgtRechargeUser {
@@ -363,9 +364,13 @@ function buildTmgtPayloadFromRows(
     const openDate = (r[1] || '').trim();
     const daysRunning = parseVnNumber(r[2] || '0');
     if (!name) continue;
-    servers.push({ rowIndex: i + 1, name, openDate, daysRunning });
+    const users = r
+      .slice(3)
+      .map((u) => (u || '').trim())
+      .filter(Boolean);
+    servers.push({ rowIndex: i + 1, name, openDate, daysRunning, users });
   }
-  servers.sort((a, b) => a.daysRunning - b.daysRunning);
+  servers.sort((a, b) => a.daysRunning - b.daysRunning || b.rowIndex - a.rowIndex);
 
   // 3. ĐIỂM NẠP USER (supports dynamic column expansion past column T)
   const rechargeHeader = rechargeRows[0] || [];
@@ -541,11 +546,26 @@ export interface TmgtMutationPayload {
     matchColIndex: number;
     matchValue: string;
   };
+  serverUserSync?: {
+    serverName: string;
+    userName: string;
+  };
+  serverUserDelete?: {
+    serverName?: string;
+    userName: string;
+  };
 }
 
 export async function mutateTmgtSheet(
   payload: TmgtMutationPayload
-): Promise<{ ok: true; mode: TmgtWriteMode; data?: TmgtSheetsPayload; deletedRows?: number }> {
+): Promise<{
+  ok: true;
+  mode: TmgtWriteMode;
+  data?: TmgtSheetsPayload;
+  deletedRows?: number;
+  syncedServer?: string;
+  removedFromServers?: string[];
+}> {
   const writeMode = detectTmgtWriteMode();
   if (writeMode === 'readonly') {
     throw new Error('READONLY_NO_CREDENTIALS');
@@ -585,6 +605,24 @@ export async function mutateTmgtSheet(
           }
         : undefined;
 
+    const serverUserSyncPayload =
+      payload.action === 'add' &&
+      payload.serverUserSync?.serverName?.trim() &&
+      payload.serverUserSync?.userName?.trim()
+        ? {
+            serverName: payload.serverUserSync.serverName.trim(),
+            userName: payload.serverUserSync.userName.trim(),
+          }
+        : undefined;
+
+    const serverUserDeletePayload =
+      payload.action === 'delete' && payload.serverUserDelete?.userName?.trim()
+        ? {
+            serverName: payload.serverUserDelete.serverName?.trim() || undefined,
+            userName: payload.serverUserDelete.userName.trim(),
+          }
+        : undefined;
+
     const res = await httpsRequestText(scriptUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -597,6 +635,8 @@ export async function mutateTmgtSheet(
         notes: payload.notes,
         secondaryAdd: secondaryPayload,
         secondaryDelete: secondaryDeletePayload,
+        serverUserSync: serverUserSyncPayload,
+        serverUserDelete: serverUserDeletePayload,
         secret,
       }),
       timeoutMs: 25000,
@@ -604,7 +644,14 @@ export async function mutateTmgtSheet(
     });
 
     const text = res.text;
-    let parsed: { ok?: boolean; error?: string; deletedRows?: number; snapshot?: AppsScriptTabsSnapshot } = {};
+    let parsed: {
+      ok?: boolean;
+      error?: string;
+      deletedRows?: number;
+      syncedServer?: string | null;
+      removedFromServers?: string[];
+      snapshot?: AppsScriptTabsSnapshot;
+    } = {};
     try {
       parsed = JSON.parse(text);
     } catch {}
@@ -630,7 +677,14 @@ export async function mutateTmgtSheet(
       );
     }
 
-    return { ok: true, mode: 'apps_script', data, deletedRows: parsed.deletedRows };
+    return {
+      ok: true,
+      mode: 'apps_script',
+      data,
+      deletedRows: parsed.deletedRows,
+      syncedServer: parsed.syncedServer || undefined,
+      removedFromServers: Array.isArray(parsed.removedFromServers) ? parsed.removedFromServers : undefined,
+    };
   }
 
   if (payload.action === 'cleanup') {
