@@ -15,6 +15,10 @@ import {
   Download,
   Trophy,
   Orbit,
+  Package,
+  Server,
+  Coins,
+  Users,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -40,13 +44,28 @@ export default function Sidebar({
 }: SidebarProps) {
   const [isDashboardOpen, setIsDashboardOpen] = useState(true);
 
+  const isSheetTab = activeTab.startsWith('sheet_');
+
   const scrollToId = (id: string, tabName: string) => {
     setActiveTab(tabName);
     onClose();
-    const elem = document.getElementById(id);
-    if (elem) {
-      elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    const doScroll = () => {
+      const elem = document.getElementById(id);
+      if (elem) {
+        elem.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    };
+    if (isSheetTab) {
+      setTimeout(doScroll, 60);
+    } else {
+      doScroll();
     }
+  };
+
+  const selectSheetTab = (tabName: string) => {
+    setActiveTab(tabName);
+    onClose();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const isSubTabActive = ['orbital', 'conversion', 'games', 'table'].includes(activeTab);
@@ -346,7 +365,64 @@ export default function Sidebar({
               </ul>
             </div>
 
-            {/* Section 2: SYSTEM STATUS */}
+            {/* Section 2: SEPARATE COMMAND RAIL FOR TMGT GOOGLE SHEETS */}
+            <div className="pt-2 border-t border-cyan-500/15">
+              {isCollapsed ? (
+                <div className="hidden lg:block w-8 h-[1px] bg-cyan-500/20 mx-auto my-2" />
+              ) : (
+                <div className="px-3 pb-2 text-[10px] font-mono font-bold text-emerald-300/85 uppercase tracking-[0.2em]">
+                  TMGT Sheets Rail
+                </div>
+              )}
+              <ul className="space-y-1">
+                {[
+                  { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', badge: 'VP', icon: Package, color: 'text-amber-300' },
+                  { key: 'sheet_servers', label: 'Ngày Mở Server', badge: 'SV', icon: Server, color: 'text-emerald-300' },
+                  { key: 'sheet_recharges', label: 'Điểm Nạp User', badge: 'NẠP', icon: Coins, color: 'text-cyan-300' },
+                  { key: 'sheet_accounts', label: 'Acc User', badge: 'ACC', icon: Users, color: 'text-indigo-300' },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.key;
+                  return (
+                    <li key={item.key}>
+                      <button
+                        onClick={() => selectSheetTab(item.key)}
+                        title={item.label}
+                        className={`w-full flex items-center rounded-lg text-xs font-semibold transition cursor-pointer ${
+                          isCollapsed
+                            ? 'lg:justify-center lg:p-2.5 px-3.5 py-2.5 justify-between'
+                            : 'justify-between px-3.5 py-2.5'
+                        } ${
+                          isActive
+                            ? 'bg-emerald-500/20 text-emerald-200 border border-emerald-400/50 shadow-[0_0_14px_rgba(16,185,129,0.22)] font-bold'
+                            : 'text-slate-300 hover:text-white hover:bg-cyan-500/10'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-emerald-300' : item.color}`} />
+                          <span className={isCollapsed ? 'lg:hidden truncate' : 'inline truncate'}>
+                            {item.label}
+                          </span>
+                        </div>
+                        {!isCollapsed && (
+                          <span
+                            className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold flex-shrink-0 ${
+                              isActive
+                                ? 'bg-emerald-400/20 text-emerald-200'
+                                : 'bg-cyan-500/15 text-cyan-300'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        )}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+
+            {/* Section 3: SYSTEM STATUS */}
             <div>
               {isCollapsed ? (
                 <div

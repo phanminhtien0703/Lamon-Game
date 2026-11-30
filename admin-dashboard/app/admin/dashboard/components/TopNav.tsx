@@ -24,6 +24,7 @@ interface TopNavProps {
   searchQuery: string;
   setSearchQuery: (q: string) => void;
   lastUpdated?: string;
+  onNavigateDashboard?: (targetId: string) => void;
 }
 
 export default function TopNav({
@@ -36,6 +37,7 @@ export default function TopNav({
   searchQuery,
   setSearchQuery,
   lastUpdated,
+  onNavigateDashboard,
 }: TopNavProps) {
   const [profileDropdownOpen, setProfileDropdownOpen] = useState(false);
   const [now, setNow] = useState<{ time: string; date: string } | null>(null);
@@ -76,6 +78,10 @@ export default function TopNav({
   }, [profileDropdownOpen]);
 
   const jumpTo = (id: string) => {
+    if (onNavigateDashboard) {
+      onNavigateDashboard(id);
+      return;
+    }
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
