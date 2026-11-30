@@ -23,6 +23,7 @@ interface TmgtServersTabProps {
   page: number;
   totalPages: number;
   onPageChange: (page: number) => void;
+  vipUserNames: Set<string>;
   serverStage: ServerStageFilter;
   onChangeStage: (stage: ServerStageFilter) => void;
   serverSort: 'newest' | 'oldest';
@@ -58,6 +59,7 @@ export function TmgtServersTab({
   page,
   totalPages,
   onPageChange,
+  vipUserNames,
   serverStage,
   onChangeStage,
   serverSort,
@@ -85,21 +87,29 @@ export function TmgtServersTab({
         sv.users.map((userLabel, idx) => {
           const cKey = `${prefix}-${sv.rowIndex}-${idx}`;
           const isCopied = copiedKey === cKey;
+          const isVip = vipUserNames.has(userLabel.trim().toLowerCase());
           return (
             <button
               key={cKey}
               type="button"
               onClick={() => onCopyText(userLabel, cKey)}
-              title={`Click để copy: ${userLabel}`}
-              className={`inline-flex items-center gap-1 max-w-full px-2 py-0.5 rounded-md text-xs font-medium border transition cursor-pointer ${
+              title={`${isVip ? 'Đã có trong Điểm Nạp VIP' : 'Chưa có trong Điểm Nạp'} • Click để copy: ${userLabel}`}
+              className={`inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md text-xs font-medium border transition cursor-pointer ${
                 isCopied
-                  ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
-                  : 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-400/25 text-cyan-100'
+                  ? 'bg-cyan-500/25 border-cyan-300/60 text-white'
+                  : isVip
+                  ? 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-400/45 text-emerald-200'
+                  : 'bg-slate-800/70 hover:bg-slate-700/70 border-slate-600/45 text-slate-300'
               }`}
             >
+              <span
+                className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${
+                  isVip ? 'bg-emerald-400' : 'bg-slate-400/70'
+                }`}
+              />
               <span className="truncate">{userLabel}</span>
               {isCopied ? (
-                <Check className="w-3 h-3 text-emerald-300 flex-shrink-0" />
+                <Check className="w-3 h-3 text-cyan-200 flex-shrink-0" />
               ) : (
                 <Copy className="w-3 h-3 opacity-60 flex-shrink-0" />
               )}
@@ -123,9 +133,9 @@ export function TmgtServersTab({
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
         {renderHudKpiCard({
-          title: 'Tổng Cluster',
+          title: 'Tổng Server',
           value: totalServers,
-          badge: 'ONLINE',
+          badge: 'HOẠT ĐỘNG',
           subtext: `Mới nhất: ${newestServer}`,
           accent: 'cyan',
         })}
@@ -139,7 +149,7 @@ export function TmgtServersTab({
         {renderHudKpiCard({
           title: 'Tăng Trưởng (8–30d)',
           value: serverStats.growth,
-          badge: 'GROWTH',
+          badge: '8–30 NGÀY',
           subtext: 'Giai đoạn mở rộng',
           accent: 'indigo',
         })}
@@ -163,8 +173,16 @@ export function TmgtServersTab({
                   {totalFilteredServers} / {totalServers} Server
                 </span>
               </h3>
-              <p className="text-xs text-slate-300 mt-0.5">
-                Theo dõi ngày mở, số ngày vận hành và User VIP theo từng server
+              <p className="text-xs text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
+                <span>Theo dõi ngày mở, số ngày vận hành và User theo từng server</span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                  Đã có Điểm Nạp
+                </span>
+                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
+                  <span className="w-2 h-2 rounded-full bg-slate-400/70" />
+                  Chưa có trong Điểm Nạp
+                </span>
               </p>
             </div>
             <button
@@ -215,7 +233,7 @@ export function TmgtServersTab({
                       </span>
                     )}
                     <span className="text-xs font-mono text-slate-300">• {sv.openDate}</span>
-                    <span className="text-xs font-mono font-bold text-cyan-300">• Day {sv.daysRunning}</span>
+                    <span className="text-xs font-mono font-bold text-cyan-300">• Ngày {sv.daysRunning}</span>
                   </div>
                   <div className="flex items-center gap-1 flex-shrink-0">
                     {renderCopyBtn(sv.name, `m-sv-${sv.name}`)}
@@ -238,7 +256,7 @@ export function TmgtServersTab({
                 <th className="py-3 px-4 text-center">Ngày Ra Server</th>
                 <th className="py-3 px-4 text-center w-44">Số Ngày Hoạt Động</th>
                 <th className="py-3 px-4 text-center">Danh Sách User</th>
-                <th className="py-3 px-4 text-center w-24">Action</th>
+                <th className="py-3 px-4 text-center w-24">Thao Tác</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cyan-500/10 text-sm">
@@ -276,7 +294,7 @@ export function TmgtServersTab({
                       <div className="inline-flex flex-col items-center gap-1 w-28">
                         <span className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          Day {sv.daysRunning}
+                          Ngày {sv.daysRunning}
                         </span>
                         <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden">
                           <div
