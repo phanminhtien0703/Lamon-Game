@@ -6,7 +6,12 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "gas:status": "cd apps-script && clasp status",
+    "gas:pull": "cd apps-script && clasp pull",
+    "gas:push": "cd apps-script && clasp push --force",
+    "gas:deploy": "cd apps-script && clasp push --force && clasp deploy -i AKfycbz-NsU2nXrwO92QBz8JIV_3BdHpxniWO2DJPvq6D5yp2-m0z5JDB8F4Lzrc9w5o_3sv8Q -d \"TMGT LiveOps Web App\"",
+    "gas:open": "cd apps-script && clasp open-script"
   },
   "dependencies": {
     "clsx": "^2.1.1",

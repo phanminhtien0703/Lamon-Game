@@ -44,6 +44,7 @@ import AcquisitionCard from './components/AcquisitionCard';
 import ConversionFunnelCard from './components/ConversionFunnelCard';
 import OrbitalTrafficHub from './components/OrbitalTrafficHub';
 import GamePerformanceCard from './components/GamePerformanceCard';
+import TmgtSheetsView, { TmgtSheetTabKey } from './components/TmgtSheetsView';
 
 interface DailyDashboardData {
   items: DailyTrackingItem[];
@@ -469,10 +470,26 @@ export default function AdminDashboardPage() {
           searchQuery={searchQuery}
           setSearchQuery={setSearchQuery}
           lastUpdated={data?.lastUpdated}
+          onNavigateDashboard={(targetId) => {
+            const wasSheet = activeTab.startsWith('sheet_');
+            setActiveTab('dashboard');
+            setTimeout(() => {
+              const el = document.getElementById(targetId);
+              if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, wasSheet ? 60 : 0);
+          }}
         />
 
         <main className="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-5 flex-1">
-          {/* HUD Command Header */}
+          {activeTab.startsWith('sheet_') ? (
+            <TmgtSheetsView
+              activeSheetTab={activeTab as TmgtSheetTabKey}
+              onSelectSheetTab={(tab) => setActiveTab(tab)}
+              onBackToDashboard={() => setActiveTab('dashboard')}
+            />
+          ) : (
+            <>
+              {/* HUD Command Header */}
           <div className="flex flex-wrap items-center justify-between gap-2" id="dashboardOverview">
             <div>
               <h1 className="text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans flex items-center gap-2">
@@ -881,6 +898,8 @@ export default function AdminDashboardPage() {
 
           {/* ROW 4: 4 GAMES HUD MATRIX */}
           <GamePerformanceCard items={currentGroupedItems} grandTotal={aggregatedTotals.grandTotal} />
+            </>
+          )}
         </main>
       </div>
     </div>
