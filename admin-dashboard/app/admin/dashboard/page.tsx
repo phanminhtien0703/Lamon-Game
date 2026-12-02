@@ -45,6 +45,9 @@ import ConversionFunnelCard from './components/ConversionFunnelCard';
 import OrbitalTrafficHub from './components/OrbitalTrafficHub';
 import GamePerformanceCard from './components/GamePerformanceCard';
 import TmgtSheetsView, { TmgtSheetTabKey } from './components/TmgtSheetsView';
+import { TmgtTodaySummaryWidget } from './components/TmgtTodaySummaryWidget';
+import { summarizeTodayFeatureSupport } from './utils/featureSchedule';
+import type { TmgtSheetsPayload } from '@/lib/tmgtSheets';
 
 interface DailyDashboardData {
   items: DailyTrackingItem[];
@@ -84,6 +87,7 @@ export default function AdminDashboardPage() {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [mobileCockpitTab, setMobileCockpitTab] = useState<'orbital' | 'conversion' | 'acquisition'>('orbital');
+  const [tmgtData, setTmgtData] = useState<TmgtSheetsPayload | null>(null);
 
   // Sync mobile cockpit tab when navigating from mobile Sidebar drawer
   useEffect(() => {
@@ -172,6 +176,24 @@ export default function AdminDashboardPage() {
     }, 8000);
     return () => clearInterval(interval);
   }, [fetchData]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/admin/tmgt-sheets?redactPasswords=1', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json: TmgtSheetsPayload | null) => {
+        if (!cancelled && json) setTmgtData(json);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const todaySupportSummary = useMemo(
+    () => (tmgtData ? summarizeTodayFeatureSupport(tmgtData) : null),
+    [tmgtData]
+  );
 
   const handleLogout = async () => {
     await fetch('/api/admin/logout', { method: 'POST' });
@@ -452,6 +474,11 @@ export default function AdminDashboardPage() {
         setActiveTab={setActiveTab}
         onExportCSV={handleExportCSV}
         onLogout={handleLogout}
+        featureAlertCount={todaySupportSummary?.todayUserCount || 0}
+        dormantVipAlertCount={
+          (todaySupportSummary?.dormantVipTodayCount || 0) +
+          (todaySupportSummary?.dormantVipUpcomingCount || 0)
+        }
       />
 
       {/* 2. MAIN HUD WORKSPACE */}
@@ -486,6 +513,8 @@ export default function AdminDashboardPage() {
               activeSheetTab={activeTab as TmgtSheetTabKey}
               onSelectSheetTab={(tab) => setActiveTab(tab)}
               onBackToDashboard={() => setActiveTab('dashboard')}
+              initialData={tmgtData}
+              onDataUpdated={setTmgtData}
             />
           ) : (
             <>
@@ -518,6 +547,11 @@ export default function AdminDashboardPage() {
               <span>{error}</span>
             </div>
           )}
+
+          <TmgtTodaySummaryWidget
+            summary={todaySupportSummary}
+            onOpenFeatures={() => setActiveTab('sheet_features')}
+          />
 
           {/* HUD CONTROL BAR (Compact collapsible on mobile, full on desktop) */}
           <section className="hud-panel hud-corners rounded-xl p-3 sm:p-4 space-y-2.5 sm:space-y-3">
@@ -823,7 +857,7 @@ export default function AdminDashboardPage() {
             {[
               { key: 'orbital', label: 'Orbital HUD' },
               { key: 'conversion', label: 'Tải & Thiết Bị' },
-              { key: 'acquisition', label: 'Kênh Traffic' },
+              { key: 'acquisition', label: 'Nay vs Qua' },
             ].map((t) => (
               <button
                 key={t.key}
@@ -868,7 +902,7 @@ export default function AdminDashboardPage() {
 
             <div className={`lg:col-span-4 flex-col ${mobileCockpitTab === 'acquisition' ? 'flex' : 'hidden lg:flex'}`}>
               <div className="flex-1 flex flex-col [&>div]:flex-1">
-                <AcquisitionCard items={currentGroupedItems} grandTotal={aggregatedTotals.grandTotal} />
+                <AcquisitionCard chronologicalItems={rawChronologicalItems} />
               </div>
             </div>
           </section>

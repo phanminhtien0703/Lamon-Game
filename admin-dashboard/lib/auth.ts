@@ -2,9 +2,14 @@ import { SignJWT, jwtVerify } from 'jose';
 import { cookies } from 'next/headers';
 
 const COOKIE_NAME = 'admin_session';
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'default-fallback-secret-at-least-32-characters-long-2026'
-);
+
+export function getJwtSecret(): Uint8Array {
+  const raw = process.env.JWT_SECRET?.trim();
+  if (!raw || raw.length < 16) {
+    throw new Error('JWT_SECRET chưa được cấu hình hợp lệ (>= 16 ký tự) trong biến môi trường.');
+  }
+  return new TextEncoder().encode(raw);
+}
 
 export interface AdminPayload {
   username: string;
@@ -19,7 +24,7 @@ export async function createSession(username: string): Promise<string> {
     .setProtectedHeader({ alg: 'HS256' })
     .setIssuedAt()
     .setExpirationTime('8h')
-    .sign(SECRET);
+    .sign(getJwtSecret());
 
   const cookieStore = await cookies();
   cookieStore.set(COOKIE_NAME, token, {
@@ -38,7 +43,7 @@ export async function createSession(username: string): Promise<string> {
  */
 export async function verifyToken(token: string): Promise<AdminPayload | null> {
   try {
-    const { payload } = await jwtVerify(token, SECRET);
+    const { payload } = await jwtVerify(token, getJwtSecret());
     return payload as unknown as AdminPayload;
   } catch {
     return null;

@@ -1,8 +1,8 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, Check, Clock, Copy, Plus, Users } from 'lucide-react';
-import type { TmgtServerItem } from '@/lib/tmgtSheets';
+import { ArrowUpDown, Check, Clock, Copy, Flame, Plus, Users } from 'lucide-react';
+import type { TmgtFeatureMilestone, TmgtServerItem } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
 
 export type ServerStageFilter = 'all' | 'launch' | 'growth' | 'mature' | 'has_users';
@@ -48,6 +48,8 @@ interface TmgtServersTabProps {
     characterId?: string
   ) => React.ReactNode;
   onEditServer: (sv: TmgtServerItem) => void;
+  featuresByDay?: Map<number, TmgtFeatureMilestone[]>;
+  onOpenFeaturesTab?: () => void;
 }
 
 export function TmgtServersTab({
@@ -70,6 +72,8 @@ export function TmgtServersTab({
   renderCopyBtn,
   renderCrudButtons,
   onEditServer,
+  featuresByDay,
+  onOpenFeaturesTab,
 }: TmgtServersTabProps) {
   const stageButtons: { key: ServerStageFilter; label: string }[] = [
     { key: 'all', label: `Tất cả (${totalServers})` },
@@ -128,6 +132,26 @@ export function TmgtServersTab({
       </button>
     </div>
   );
+
+  const renderTodayFeatureBadge = (day: number) => {
+    const dayFeatures = featuresByDay?.get(day);
+    if (!dayFeatures || dayFeatures.length === 0) return null;
+    const label =
+      dayFeatures.length === 1
+        ? dayFeatures[0].name
+        : `${dayFeatures[0].name} (+${dayFeatures.length - 1})`;
+    return (
+      <button
+        type="button"
+        onClick={() => onOpenFeaturesTab?.()}
+        title={`Hôm nay mở: ${dayFeatures.map((f) => f.name).join(', ')} (Click xem Lịch Tính Năng)`}
+        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/45 text-[10px] font-mono font-bold text-amber-200 transition cursor-pointer max-w-full"
+      >
+        <Flame className="w-3 h-3 text-amber-300 flex-shrink-0" />
+        <span className="truncate">{label}</span>
+      </button>
+    );
+  };
 
   return (
     <div className="space-y-4">
@@ -240,6 +264,7 @@ export function TmgtServersTab({
                     {renderCrudButtons('servers', sv.rowIndex, sv.name, () => onEditServer(sv), true)}
                   </div>
                 </div>
+                {renderTodayFeatureBadge(sv.daysRunning)}
                 {renderUserPills(sv, 'm-sv-user')}
               </div>
             );
@@ -291,17 +316,18 @@ export function TmgtServersTab({
                     </td>
                     <td className="py-3 px-4 text-center font-mono text-slate-200">{sv.openDate}</td>
                     <td className="py-3 px-4 text-center">
-                      <div className="inline-flex flex-col items-center gap-1 w-28">
+                      <div className="inline-flex flex-col items-center gap-1 w-40">
                         <span className="text-xs font-mono font-bold text-cyan-300 flex items-center gap-1">
                           <Clock className="w-3 h-3" />
                           Ngày {sv.daysRunning}
                         </span>
-                        <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden">
+                        <div className="w-28 h-1.5 rounded-full bg-[#030816] overflow-hidden">
                           <div
                             className={`h-full rounded-full ${isLaunch ? 'bg-emerald-400' : 'bg-cyan-400/70'}`}
                             style={{ width: `${agePct}%` }}
                           />
                         </div>
+                        {renderTodayFeatureBadge(sv.daysRunning)}
                       </div>
                     </td>
                     <td className="py-3 px-4 text-center">

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
   Package,
   Server,
@@ -11,17 +11,10 @@ import {
   ExternalLink,
   AlertCircle,
   Eye,
-  EyeOff,
-  Image as ImageIcon,
-  Smartphone,
   Copy,
   Check,
-  LayoutGrid,
-  List,
-  ArrowUpDown,
   FileSpreadsheet,
   Terminal,
-  ShieldAlert,
   Sparkles,
   Plus,
   Pencil,
@@ -36,6 +29,7 @@ import type {
   TmgtServerItem,
   TmgtRechargeUser,
   TmgtAccountUser,
+  TmgtFeatureMilestone,
 } from '@/lib/tmgtSheets';
 import {
   TmgtCrudModal,
@@ -46,15 +40,28 @@ import {
   type CrudTargetRecord,
 } from './TmgtSheetModals';
 import { TmgtServersTab, type ServerStageFilter } from './TmgtServersTab';
-import { TmgtPaginationBar, paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
+import { TmgtItemsTab } from './TmgtItemsTab';
+import { TmgtRechargesTab } from './TmgtRechargesTab';
+import { TmgtAccountsTab } from './TmgtAccountsTab';
+import { TmgtFeaturesTab } from './TmgtFeaturesTab';
+import { TmgtFeatureModal } from './TmgtFeatureModal';
+import { groupFeaturesByDay } from '../utils/featureSchedule';
+import { paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
 import { TmgtToast, type TmgtToastData } from './TmgtToast';
 
-export type TmgtSheetTabKey = 'sheet_items' | 'sheet_servers' | 'sheet_recharges' | 'sheet_accounts';
+export type TmgtSheetTabKey =
+  | 'sheet_items'
+  | 'sheet_servers'
+  | 'sheet_features'
+  | 'sheet_recharges'
+  | 'sheet_accounts';
 
 interface TmgtSheetsViewProps {
   activeSheetTab: TmgtSheetTabKey;
   onSelectSheetTab: (tab: TmgtSheetTabKey) => void;
   onBackToDashboard: () => void;
+  initialData?: TmgtSheetsPayload | null;
+  onDataUpdated?: (data: TmgtSheetsPayload) => void;
 }
 
 const SHEET_TABS: {
@@ -66,67 +73,25 @@ const SHEET_TABS: {
 }[] = [
   { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', shortLabel: 'Vật Phẩm', code: 'VẬT PHẨM', icon: Package },
   { key: 'sheet_servers', label: 'Ngày Mở Server', shortLabel: 'Server', code: 'MÁY CHỦ', icon: Server },
+  { key: 'sheet_features', label: 'Lịch Tính Năng', shortLabel: 'Tính Năng', code: 'TÍNH NĂNG', icon: Sparkles },
   { key: 'sheet_recharges', label: 'Điểm Nạp User', shortLabel: 'Điểm Nạp', code: 'ĐIỂM NẠP', icon: Coins },
   { key: 'sheet_accounts', label: 'Acc User', shortLabel: 'Acc User', code: 'TÀI KHOẢN', icon: Users },
 ];
-
-function getItemRarity(points: number): {
-  label: string;
-  border: string;
-  badge: string;
-  glow: string;
-} {
-  if (points >= 500) {
-    return {
-      label: 'CỰC PHẨM',
-      border: 'border-rose-400/50 hover:border-rose-300',
-      badge: 'bg-rose-500/20 text-rose-200 border-rose-400/40',
-      glow: 'shadow-[0_0_16px_rgba(244,63,94,0.16)]',
-    };
-  }
-  if (points >= 100) {
-    return {
-      label: 'TRÂN PHẨM',
-      border: 'border-amber-400/45 hover:border-amber-300',
-      badge: 'bg-amber-500/20 text-amber-200 border-amber-400/40',
-      glow: 'shadow-[0_0_14px_rgba(251,191,36,0.14)]',
-    };
-  }
-  if (points >= 15) {
-    return {
-      label: 'QUÝ HIẾM',
-      border: 'border-cyan-400/40 hover:border-cyan-300',
-      badge: 'bg-cyan-500/20 text-cyan-200 border-cyan-400/40',
-      glow: 'shadow-[0_0_12px_rgba(34,211,238,0.12)]',
-    };
-  }
-  return {
-    label: 'PHỔ THÔNG',
-    border: 'border-slate-600/50 hover:border-cyan-400/40',
-    badge: 'bg-slate-700/50 text-slate-200 border-slate-500/40',
-    glow: '',
-  };
-}
-
-function extractServerTag(charName: string): { display: string; server: string | null } {
-  const m = charName.match(/\b(S\d+)\b/i);
-  return {
-    display: charName,
-    server: m ? m[1].toUpperCase() : null,
-  };
-}
 
 export default function TmgtSheetsView({
   activeSheetTab,
   onSelectSheetTab,
   onBackToDashboard,
+  initialData = null,
+  onDataUpdated,
 }: TmgtSheetsViewProps) {
-  const [data, setData] = useState<TmgtSheetsPayload | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<TmgtSheetsPayload | null>(initialData);
+  const [loading, setLoading] = useState(!initialData);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [search, setSearch] = useState('');
+  const pendingSearchRef = useRef<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
   // Tab 1: Items state
@@ -163,6 +128,9 @@ export default function TmgtSheetsView({
   } | null>(null);
   const [redemptionHistoryRowIndex, setRedemptionHistoryRowIndex] = useState<number | null>(null);
   const [addRedemptionUser, setAddRedemptionUser] = useState<TmgtRechargeUser | null>(null);
+  const [featureModalOpen, setFeatureModalOpen] = useState(false);
+  const [featureModalMode, setFeatureModalMode] = useState<'add' | 'edit'>('add');
+  const [featureEditTarget, setFeatureEditTarget] = useState<TmgtFeatureMilestone | undefined>(undefined);
   const [cleaningSheet, setCleaningSheet] = useState(false);
   const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -188,6 +156,8 @@ export default function TmgtSheetsView({
       ? 'items'
       : activeSheetTab === 'sheet_servers'
       ? 'servers'
+      : activeSheetTab === 'sheet_features'
+      ? 'features'
       : activeSheetTab === 'sheet_recharges'
       ? 'recharges'
       : 'accounts';
@@ -224,16 +194,41 @@ export default function TmgtSheetsView({
   }, []);
 
   useEffect(() => {
+    if (initialData) {
+      setData((prev) => prev || initialData);
+      setLoading(false);
+    }
+  }, [initialData]);
+
+  useEffect(() => {
+    if (data) onDataUpdated?.(data);
+  }, [data, onDataUpdated]);
+
+  useEffect(() => {
     fetchSheets();
   }, [fetchSheets]);
 
   useEffect(() => {
-    setSearch('');
+    if (pendingSearchRef.current !== null) {
+      setSearch(pendingSearchRef.current);
+      pendingSearchRef.current = null;
+    } else {
+      setSearch('');
+    }
     setItemPage(1);
     setServerPage(1);
     setRechargePage(1);
     setAccountPage(1);
   }, [activeSheetTab]);
+
+  const handleOpenAccUser = useCallback(
+    (userName: string) => {
+      pendingSearchRef.current = userName;
+      onSelectSheetTab('sheet_accounts');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    },
+    [onSelectSheetTab]
+  );
 
   useEffect(() => {
     setItemPage(1);
@@ -411,6 +406,16 @@ export default function TmgtSheetsView({
     [data?.recharges]
   );
 
+  const featuresByDay = useMemo(
+    () => groupFeaturesByDay(data?.features || []),
+    [data?.features]
+  );
+
+  const featureCategories = useMemo(
+    () => Array.from(new Set((data?.features || []).map((f) => f.category).filter(Boolean))),
+    [data?.features]
+  );
+
   // Export current filtered sheet view to CSV
   const handleExportCurrentCsv = () => {
     if (!data) return;
@@ -432,6 +437,17 @@ export default function TmgtSheetsView({
         s.openDate,
         s.daysRunning,
         ...Array.from({ length: maxUsers }, (_, idx) => s.users[idx] || ''),
+      ]);
+    } else if (activeSheetTab === 'sheet_features') {
+      name = 'tmgt-tinh-nang-theo-ngay';
+      headers = ['Ngày', 'Tên Tính Năng', 'Nhóm', 'Gói / Giá', 'Ảnh', 'Ghi Chú CSKH'];
+      rows = (data.features || []).map((f) => [
+        f.day,
+        f.name,
+        f.category,
+        f.packageInfo,
+        f.imageUrl,
+        f.note,
       ]);
     } else if (activeSheetTab === 'sheet_recharges') {
       name = 'tmgt-diem-nap';
@@ -500,6 +516,12 @@ export default function TmgtSheetsView({
 
   const openAddModal = () => {
     setMutationError(null);
+    if (activeSheetKey === 'features') {
+      setFeatureModalMode('add');
+      setFeatureEditTarget(undefined);
+      setFeatureModalOpen(true);
+      return;
+    }
     setCrudMode('add');
     setCrudTarget({ sheet: activeSheetKey } as CrudTargetRecord);
     setCrudOpen(true);
@@ -910,6 +932,8 @@ export default function TmgtSheetsView({
                   ? data?.summary.totalItems
                   : tab.key === 'sheet_servers'
                   ? data?.summary.totalServers
+                  : tab.key === 'sheet_features'
+                  ? data?.summary.totalFeatures
                   : tab.key === 'sheet_recharges'
                   ? data?.summary.totalRechargeUsers
                   : data?.summary.totalAccounts;
@@ -953,6 +977,8 @@ export default function TmgtSheetsView({
                   ? 'Tìm tên vật phẩm, loại...'
                   : activeSheetTab === 'sheet_servers'
                   ? 'Tìm mã server (S202), ngày hoặc tên User...'
+                  : activeSheetTab === 'sheet_features'
+                  ? 'Tìm tính năng, server (S202), user hoặc ngày...'
                   : 'Tìm nhân vật, tài khoản, ID, ghi chú...'
               }
               className="w-full pl-8 pr-3 py-2 bg-[#040c1f]/95 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
@@ -1005,261 +1031,25 @@ export default function TmgtSheetsView({
           {/* TAB 1: VẬT PHẨM QUY ĐỔI                                      */}
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_items' && (
-            <div className="space-y-4">
-              {/* Economy Summary Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                {renderHudKpiCard({
-                  title: 'Tổng Vật Phẩm',
-                  value: data.items.length,
-                  badge: 'VẬT PHẨM',
-                  subtext: 'Tổng số vật phẩm quy đổi',
-                  accent: 'cyan',
-                })}
-                {renderHudKpiCard({
-                  title: 'Số Nhóm Loại',
-                  value: data.categories.length,
-                  badge: 'PHÂN LOẠI',
-                  subtext: 'Phân loại danh mục game',
-                  accent: 'indigo',
-                })}
-                {renderHudKpiCard({
-                  title: 'Điểm Cao Nhất',
-                  value: Math.max(...data.items.map((i) => i.pointsNum), 0).toLocaleString(),
-                  badge: 'CAO NHẤT',
-                  subtext: 'Mốc quy đổi tối đa',
-                  accent: 'amber',
-                })}
-                {renderHudKpiCard({
-                  title: 'Có Hình Ảnh',
-                  value: `${data.items.filter((i) => i.imageUrl).length} / ${data.items.length}`,
-                  badge: 'HÌNH ẢNH',
-                  subtext: 'Vật phẩm đã gắn hình ảnh',
-                  accent: 'emerald',
-                })}
-              </div>
-
-              {/* Filter + Sort + Grid/Table Toggle */}
-              <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-                <div className="p-3.5 sm:p-4 border-b border-cyan-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 lg:flex-wrap no-scrollbar">
-                    <button
-                      type="button"
-                      onClick={() => setSelectedCategory('ALL')}
-                      className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer flex-shrink-0 ${
-                        selectedCategory === 'ALL'
-                          ? 'bg-cyan-500 text-slate-950'
-                          : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
-                      }`}
-                    >
-                      Tất cả ({data.items.length})
-                    </button>
-                    {data.categories.map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setSelectedCategory(cat)}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer flex-shrink-0 ${
-                          selectedCategory === cat
-                            ? 'bg-cyan-500 text-slate-950 font-bold'
-                            : 'bg-[#040c1f] text-slate-300 border border-cyan-500/20 hover:text-white'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <div className="inline-flex items-center gap-1 bg-[#040c1f] border border-cyan-500/25 rounded-lg px-2 py-1 text-xs">
-                      <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-                      <select
-                        value={itemSort}
-                        onChange={(e) => setItemSort(e.target.value as 'default' | 'pts_desc' | 'pts_asc')}
-                        className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-                      >
-                        <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-                        <option value="pts_desc" className="bg-[#06132b]">Điểm: Cao → Thấp</option>
-                        <option value="pts_asc" className="bg-[#06132b]">Điểm: Thấp → Cao</option>
-                      </select>
-                    </div>
-
-                    <div className="flex items-center p-0.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg">
-                      <button
-                        type="button"
-                        onClick={() => setItemViewMode('grid')}
-                        title="Hiển thị dạng thẻ"
-                        className={`p-1.5 rounded-md transition cursor-pointer ${
-                          itemViewMode === 'grid' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setItemViewMode('table')}
-                        title="Hiển thị dạng bảng"
-                        className={`p-1.5 rounded-md transition cursor-pointer ${
-                          itemViewMode === 'table' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:text-white'
-                        }`}
-                      >
-                        <List className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Grid Mode (RPG Inventory Cards) */}
-                {itemViewMode === 'grid' ? (
-                  <div className="p-3.5 sm:p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    {pagedItems.map((it, idx) => {
-                      const rarity = getItemRarity(it.pointsNum);
-                      return (
-                        <div
-                          key={`${it.name}-${idx}`}
-                          className={`p-3 rounded-xl bg-[#040d21]/90 border ${rarity.border} ${rarity.glow} transition flex flex-col justify-between gap-2.5`}
-                        >
-                          <div className="flex items-start gap-3">
-                            <div className="w-12 h-12 rounded-xl bg-[#07152e] border border-cyan-500/30 flex items-center justify-center overflow-hidden flex-shrink-0">
-                              {it.thumbUrl ? (
-                                <img
-                                  src={it.thumbUrl}
-                                  alt={it.name}
-                                  loading="lazy"
-                                  className="w-full h-full object-cover"
-                                  onError={(e) => {
-                                    e.currentTarget.style.display = 'none';
-                                  }}
-                                />
-                              ) : (
-                                <ImageIcon className="w-5 h-5 text-slate-500" />
-                              )}
-                            </div>
-
-                            <div className="min-w-0 flex-1">
-                              <div className="flex items-center justify-between gap-1">
-                                <span className={`text-[9.5px] font-mono font-black px-1.5 py-0.2 rounded border ${rarity.badge}`}>
-                                  {rarity.label}
-                                </span>
-                                <span className="text-[10px] font-mono text-cyan-300/80 truncate">{it.category}</span>
-                              </div>
-                              <div className="font-bold text-white text-xs sm:text-[13px] mt-1 line-clamp-2 leading-snug">
-                                {it.name}
-                              </div>
-                            </div>
-                          </div>
-
-                          <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between gap-2">
-                            <div className="font-mono">
-                              <span className="text-base font-black text-amber-300">{it.points}</span>
-                              <span className="text-[10px] text-slate-400 ml-1">điểm</span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5">
-                              {renderCopyBtn(it.name, `item-${idx}`)}
-                              {it.imageUrl && (
-                                <a
-                                  href={it.imageUrl}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  title="Mở ảnh Drive gốc"
-                                  className="p-1 rounded bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-500/25 text-cyan-200"
-                                >
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              )}
-                              {renderCrudButtons('items', it.rowIndex, it.name, () =>
-                                openEditModal({ sheet: 'items', data: it }),
-                                true
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  /* Table Mode */
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-center border-collapse">
-                      <thead>
-                        <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                          <th className="py-3 px-4 w-16 text-center">Ảnh</th>
-                          <th className="py-3 px-4 w-28 text-center">Cấp Độ</th>
-                          <th className="py-3 px-4 w-40 text-center">Loại</th>
-                          <th className="py-3 px-4 text-center">Tên Vật Phẩm</th>
-                          <th className="py-3 px-4 text-center w-36">Điểm / VP</th>
-                          <th className="py-3 px-4 text-center w-28">Thao Tác</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-cyan-500/10 text-sm">
-                        {pagedItems.map((it, idx) => {
-                          const rarity = getItemRarity(it.pointsNum);
-                          return (
-                            <tr key={`${it.name}-${idx}`} className="hover:bg-cyan-500/10 transition">
-                              <td className="py-2.5 px-4 text-center">
-                                <div className="w-9 h-9 mx-auto rounded-lg bg-[#040c1f] border border-cyan-500/25 flex items-center justify-center overflow-hidden">
-                                  {it.thumbUrl ? (
-                                    <img
-                                      src={it.thumbUrl}
-                                      alt={it.name}
-                                      loading="lazy"
-                                      className="w-full h-full object-cover"
-                                      onError={(e) => {
-                                        e.currentTarget.style.display = 'none';
-                                      }}
-                                    />
-                                  ) : (
-                                    <ImageIcon className="w-4 h-4 text-slate-500" />
-                                  )}
-                                </div>
-                              </td>
-                              <td className="py-2.5 px-4 text-center">
-                                <span className={`text-[10px] font-mono font-black px-2 py-0.5 rounded border ${rarity.badge}`}>
-                                  {rarity.label}
-                                </span>
-                              </td>
-                              <td className="py-2.5 px-4 text-xs text-cyan-200 font-mono text-center">{it.category}</td>
-                              <td className="py-2.5 px-4 font-bold text-white text-center">{it.name}</td>
-                              <td className="py-2.5 px-4 text-center font-mono font-black text-amber-300 text-base">
-                                {it.points}
-                              </td>
-                              <td className="py-2.5 px-4 text-center">
-                                <div className="inline-flex items-center justify-center gap-1.5">
-                                  {renderCopyBtn(it.name, `tbl-item-${idx}`)}
-                                  {it.imageUrl && (
-                                    <a
-                                      href={it.imageUrl}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="p-1 rounded bg-cyan-500/10 border border-cyan-400/30 text-cyan-200"
-                                    >
-                                      <ExternalLink className="w-3 h-3" />
-                                    </a>
-                                  )}
-                                  {renderCrudButtons('items', it.rowIndex, it.name, () =>
-                                    openEditModal({ sheet: 'items', data: it }),
-                                    true
-                                  )}
-                                </div>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-
-                {/* Pagination (10 dòng / trang) */}
-                <TmgtPaginationBar
-                  currentCount={pagedItems.length}
-                  totalCount={filteredItems.length}
-                  page={currentItemPage}
-                  totalPages={totalItemPages}
-                  onPageChange={setItemPage}
-                />
-              </div>
-            </div>
+            <TmgtItemsTab
+              allItems={data.items}
+              categories={data.categories}
+              filteredCount={filteredItems.length}
+              pagedItems={pagedItems}
+              page={currentItemPage}
+              totalPages={totalItemPages}
+              onPageChange={setItemPage}
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              itemSort={itemSort}
+              onChangeSort={setItemSort}
+              itemViewMode={itemViewMode}
+              onChangeViewMode={setItemViewMode}
+              onEditItem={(it) => openEditModal({ sheet: 'items', data: it })}
+              renderHudKpiCard={renderHudKpiCard}
+              renderCopyBtn={renderCopyBtn}
+              renderCrudButtons={renderCrudButtons}
+            />
           )}
 
           {/* ============================================================ */}
@@ -1286,6 +1076,40 @@ export default function TmgtSheetsView({
               renderCopyBtn={renderCopyBtn}
               renderCrudButtons={renderCrudButtons}
               onEditServer={(sv) => openEditModal({ sheet: 'servers', data: sv })}
+              featuresByDay={featuresByDay}
+              onOpenFeaturesTab={() => onSelectSheetTab('sheet_features')}
+            />
+          )}
+
+          {/* ============================================================ */}
+          {/* TAB 2B: LỊCH TÍNH NĂNG THEO NGÀY                             */}
+          {/* ============================================================ */}
+          {activeSheetTab === 'sheet_features' && (
+            <TmgtFeaturesTab
+              features={data.features || []}
+              servers={data.servers}
+              recharges={data.recharges}
+              accounts={data.accounts}
+              search={search}
+              copiedKey={copiedKey}
+              onCopyText={handleCopy}
+              onAddFeature={() => {
+                setMutationError(null);
+                setFeatureModalMode('add');
+                setFeatureEditTarget(undefined);
+                setFeatureModalOpen(true);
+              }}
+              onEditFeature={(f) => {
+                setMutationError(null);
+                setFeatureModalMode('edit');
+                setFeatureEditTarget(f);
+                setFeatureModalOpen(true);
+              }}
+              onDeleteFeature={(f) =>
+                handleDelete('features', f.rowIndex, `Ngày ${f.day} - ${f.name}`)
+              }
+              onOpenAccount={handleOpenAccUser}
+              renderHudKpiCard={renderHudKpiCard}
             />
           )}
 
@@ -1293,501 +1117,47 @@ export default function TmgtSheetsView({
           {/* TAB 3: VIP LEDGER (ĐIỂM NẠP USER)                            */}
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_recharges' && (
-            <div className="space-y-4">
-              <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-                <div className="p-3.5 sm:p-5 border-b border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-                      <span>Bảng Điểm Nạp &amp; Quy Đổi VIP</span>
-                      <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-200 bg-cyan-500/15 px-2.5 py-0.5 rounded-full border border-cyan-400/35">
-                        {filteredRecharges.length} / {data.summary.totalRechargeUsers} VIP
-                      </span>
-                    </h3>
-                    <p className="text-xs text-slate-300 mt-0.5">
-                      Theo dõi tổng nạp, tỷ lệ tiêu điểm và chi tiết từng lần quy đổi trên Google Sheet
-                    </p>
-                  </div>
-                  <div className="inline-flex items-center gap-1.5 bg-[#040c1f]/90 border border-cyan-500/25 rounded-lg px-3 py-1.5 text-xs self-start sm:self-auto">
-                    <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-                    <select
-                      value={rechargeSort}
-                      onChange={(e) => setRechargeSort(e.target.value as 'default' | 'newest' | 'topup_desc' | 'remain_desc')}
-                      className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-                    >
-                      <option value="topup_desc" className="bg-[#06132b]">Nạp nhiều nhất</option>
-                      <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
-                      <option value="remain_desc" className="bg-[#06132b]">Điểm tồn nhiều nhất</option>
-                      <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Mobile Cards */}
-                <div className="block md:hidden divide-y divide-cyan-500/15">
-                  {pagedRecharges.map((u, idx) => {
-                    const spent = Math.max(0, u.totalPointsNum - u.remainingPointsNum);
-                    const spentPct = u.totalPointsNum > 0 ? Math.round((spent / u.totalPointsNum) * 100) : 0;
-                    const { server } = extractServerTag(u.character);
-
-                    return (
-                      <div key={`${u.account}-${idx}`} className="p-3.5 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              {server && (
-                                <span className="text-[10px] font-mono font-black px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                                  {server}
-                                </span>
-                              )}
-                              <span className="font-bold text-white text-sm truncate">{u.character}</span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                              {renderCopyBtn(u.account, `rc-acc-${idx}`, `TK: ${u.account}`)}
-                              {u.characterId && renderCopyBtn(u.characterId, `rc-id-${idx}`, `ID: ${u.characterId}`)}
-                              {renderCopyBtn(
-                                [u.character, u.account, u.characterId].filter(Boolean).join('\t'),
-                                `rc-full-${idx}`,
-                                'Copy dòng'
-                              )}
-                            </div>
-                          </div>
-                          <div className="text-right flex-shrink-0 font-mono">
-                            <div className="text-sm font-black text-emerald-300">{u.totalTopup}</div>
-                            <div className="text-xs text-cyan-300">Còn {u.remainingPoints}</div>
-                            <div className="flex items-center justify-end gap-1 mt-1">
-                              {renderCrudButtons(
-                                'recharges',
-                                u.rowIndex,
-                                u.character || u.account,
-                                () => openEditModal({ sheet: 'recharges', data: u }),
-                                true,
-                                u.characterId
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-[10px] font-mono text-slate-300">
-                            <span>Đã tiêu: {spent.toLocaleString()} / {u.totalPoints}</span>
-                            <span>{spentPct}%</span>
-                          </div>
-                          <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden">
-                            <div className="h-full bg-gradient-to-r from-amber-400 to-cyan-400" style={{ width: `${spentPct}%` }} />
-                          </div>
-                        </div>
-
-                        {renderRedemptionActions(u, false)}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-center border-collapse">
-                    <thead>
-                      <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                        <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
-                        <th className="py-3 px-4 text-center">Tổng Nạp</th>
-                        <th className="py-3 px-4 text-center w-56">Tiến Độ Dùng Điểm</th>
-                        <th className="py-3 px-4 text-center">Còn Lại</th>
-                        <th className="py-3 px-4 text-center">Lịch Sử Quy Đổi</th>
-                        <th className="py-3 px-4 text-center w-24">Thao Tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-cyan-500/10 text-sm">
-                      {pagedRecharges.map((u, idx) => {
-                        const spent = Math.max(0, u.totalPointsNum - u.remainingPointsNum);
-                        const spentPct = u.totalPointsNum > 0 ? Math.round((spent / u.totalPointsNum) * 100) : 0;
-                        const { server } = extractServerTag(u.character);
-
-                        return (
-                          <tr key={`${u.account}-${idx}`} className="hover:bg-cyan-500/10 transition">
-                            <td className="py-3 px-4 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {server && (
-                                  <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                                    {server}
-                                  </span>
-                                )}
-                                <span className="font-bold text-white">{u.character}</span>
-                              </div>
-                              <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5">
-                                {renderCopyBtn(u.account, `d-rc-acc-${idx}`, u.account)}
-                                {u.characterId && renderCopyBtn(u.characterId, `d-rc-id-${idx}`, `ID: ${u.characterId}`)}
-                                {renderCopyBtn(
-                                  [u.character, u.account, u.characterId].filter(Boolean).join('\t'),
-                                  `d-rc-full-${idx}`,
-                                  'Copy dòng'
-                                )}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-center font-mono font-bold text-emerald-300 whitespace-nowrap">
-                              {u.totalTopup}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <div className="space-y-1 font-mono max-w-[200px] mx-auto">
-                                <div className="flex items-center justify-between text-xs">
-                                  <span className="text-amber-300 font-bold">{spent.toLocaleString()}</span>
-                                  <span className="text-slate-400">/ {u.totalPoints} ({spentPct}%)</span>
-                                </div>
-                                <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden border border-cyan-500/20">
-                                  <div
-                                    className="h-full bg-gradient-to-r from-amber-400 to-cyan-400"
-                                    style={{ width: `${spentPct}%` }}
-                                  />
-                                </div>
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-center font-mono font-black text-cyan-300 text-base whitespace-nowrap">
-                              {u.remainingPoints}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              {renderRedemptionActions(u, true)}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <div className="inline-flex items-center justify-center gap-1.5">
-                                {renderCrudButtons(
-                                  'recharges',
-                                  u.rowIndex,
-                                  u.character || u.account,
-                                  () => openEditModal({ sheet: 'recharges', data: u }),
-                                  false,
-                                  u.characterId
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <TmgtPaginationBar
-                  currentCount={pagedRecharges.length}
-                  totalCount={filteredRecharges.length}
-                  page={currentRechargePage}
-                  totalPages={totalRechargePages}
-                  onPageChange={setRechargePage}
-                />
-              </div>
-            </div>
+            <TmgtRechargesTab
+              totalRechargeUsers={data.summary.totalRechargeUsers}
+              filteredCount={filteredRecharges.length}
+              pagedRecharges={pagedRecharges}
+              page={currentRechargePage}
+              totalPages={totalRechargePages}
+              onPageChange={setRechargePage}
+              rechargeSort={rechargeSort}
+              onChangeSort={setRechargeSort}
+              onEditRecharge={(u) => openEditModal({ sheet: 'recharges', data: u })}
+              renderRedemptionActions={renderRedemptionActions}
+              renderCopyBtn={renderCopyBtn}
+              renderCrudButtons={renderCrudButtons}
+            />
           )}
 
           {/* ============================================================ */}
           {/* TAB 4: PLAYER RETENTION & ACCOUNT INSPECTOR (ACC USER)       */}
           {/* ============================================================ */}
           {activeSheetTab === 'sheet_accounts' && (
-            <div className="space-y-4">
-              {/* Retention Health KPI Strip */}
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-                {renderHudKpiCard({
-                  title: 'Tổng Tài Khoản',
-                  value: data.accounts.length,
-                  badge: 'TÀI KHOẢN',
-                  subtext: 'Hồ sơ người chơi VIP',
-                  accent: 'cyan',
-                })}
-                {renderHudKpiCard({
-                  title: 'User < 10 ngày',
-                  value: accountStats.lt10,
-                  badge: `${Math.round((accountStats.lt10 / accountStats.total) * 100)}%`,
-                  subtext: 'Hoạt động ổn định gần đây',
-                  accent: 'emerald',
-                  icon: <Sparkles className="w-3.5 h-3.5" />,
-                })}
-                {renderHudKpiCard({
-                  title: 'User ≥ 10 ngày',
-                  value: accountStats.gte10,
-                  badge: `10–14d: ${accountStats.between10And14}`,
-                  subtext: 'Cần chú ý nhắc đăng nhập',
-                  accent: 'amber',
-                })}
-                {renderHudKpiCard({
-                  title: 'User ≥ 15 ngày',
-                  value: accountStats.gte15,
-                  badge: `${Math.round((accountStats.gte15 / accountStats.total) * 100)}%`,
-                  subtext: 'Nguy cơ nghỉ game cao',
-                  accent: 'rose',
-                  icon: <ShieldAlert className="w-3.5 h-3.5" />,
-                })}
-              </div>
-
-              {/* Filter + Sort + Password Toggle */}
-              <div className="hud-panel hud-corners rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {[
-                    { key: 'all', label: `Tất cả (${data.accounts.length})` },
-                    { key: 'lt10', label: `User < 10 ngày (${accountStats.lt10})` },
-                    { key: 'gte10', label: `User ≥ 10 ngày (${accountStats.gte10})` },
-                    { key: 'gte15', label: `User ≥ 15 ngày (${accountStats.gte15})` },
-                  ].map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={() => setAccountFilter(f.key as 'all' | 'lt10' | 'gte10' | 'gte15')}
-                      className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                        accountFilter === f.key
-                          ? 'bg-cyan-500 text-slate-950'
-                          : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="flex flex-wrap items-center gap-2">
-                  <div className="inline-flex items-center gap-1.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg px-2.5 py-1.5 text-xs">
-                    <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-                    <select
-                      value={accountSort}
-                      onChange={(e) =>
-                        setAccountSort(e.target.value as 'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc')
-                      }
-                      className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-                    >
-                      <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-                      <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
-                      <option value="topup_desc" className="bg-[#06132b]">Nạp cao nhất</option>
-                      <option value="inactive_asc" className="bg-[#06132b]">Mới đăng nhập gần đây</option>
-                      <option value="inactive_desc" className="bg-[#06132b]">Lâu chưa vào nhất</option>
-                    </select>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswords((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#040c1f] border border-cyan-500/30 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15 transition cursor-pointer"
-                  >
-                    {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-                    <span>{showPasswords ? 'Ẩn MK' : 'Hiện MK'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    disabled={cleaningSheet}
-                    onClick={() => handleCleanupEmptyRows('accounts')}
-                    title="Xóa các dòng trống định dạng thừa ở cuối sheet Acc User (chừa sẵn 30 dòng đệm an toàn)"
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 text-xs font-bold text-emerald-200 transition cursor-pointer disabled:opacity-50"
-                  >
-                    <Sparkles className={`w-3.5 h-3.5 ${cleaningSheet ? 'animate-spin' : ''}`} />
-                    <span>{cleaningSheet ? 'Đang dọn...' : 'Dọn dòng trống'}</span>
-                  </button>
-                </div>
-              </div>
-
-              <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-                {/* Mobile Cards */}
-                <div className="block md:hidden divide-y divide-cyan-500/15">
-                  {pagedAccounts.map((a, idx) => {
-                    const { server } = extractServerTag(a.character);
-                    return (
-                      <div key={`${a.account}-${idx}`} className="p-3.5 space-y-2.5">
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              {server && (
-                                <span className="text-[10px] font-mono font-black px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                                  {server}
-                                </span>
-                              )}
-                              <span className="font-bold text-white text-sm truncate">{a.character}</span>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                              {renderCopyBtn(a.account, `m-acc-${idx}`, `TK: ${a.account}`)}
-                              {a.characterId && renderCopyBtn(a.characterId, `m-id-${idx}`, `ID: ${a.characterId}`)}
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                            {a.totalTopup && (
-                              <span className="text-xs font-mono font-black text-emerald-300">
-                                {a.totalTopup}
-                              </span>
-                            )}
-                            <div className="flex items-center gap-1">
-                              {renderCrudButtons('accounts', a.rowIndex, a.character || a.account, () =>
-                                openEditModal({ sheet: 'accounts', data: a }),
-                                true
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
-                          {a.device && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#040c1f] border border-cyan-500/20 text-slate-200">
-                              <Smartphone className="w-3 h-3 text-cyan-400" />
-                              {a.device}
-                            </span>
-                          )}
-                          {a.daysInactive !== '' && (
-                            <span
-                              className={`px-2 py-0.5 rounded font-bold ${
-                                a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                                  ? 'bg-rose-500/15 text-rose-300 border border-rose-400/30'
-                                  : a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                                  ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
-                                  : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
-                              }`}
-                            >
-                              {a.daysInactive}d chưa vào
-                            </span>
-                          )}
-                          {a.password && (
-                            <span className="inline-flex items-center gap-1">
-                              <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-200 border border-amber-400/25">
-                                {showPasswords ? a.password : '••••••••'}
-                              </span>
-                              {renderCopyBtn(a.password, `m-pw-${idx}`)}
-                            </span>
-                          )}
-                        </div>
-
-                        {(a.facebook || a.zalo) && (
-                          <div className="flex flex-wrap items-center gap-2 text-xs pt-0.5">
-                            {a.facebook && (
-                              <a
-                                href={a.facebook}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1 text-cyan-300 font-bold"
-                              >
-                                <span>Facebook</span>
-                                <ExternalLink className="w-3 h-3" />
-                              </a>
-                            )}
-                            {a.zalo && renderCopyBtn(a.zalo, `m-zalo-${idx}`, `Zalo: ${a.zalo}`)}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {/* Desktop Table */}
-                <div className="hidden md:block overflow-x-auto">
-                  <table className="w-full text-center border-collapse">
-                    <thead>
-                      <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
-                        <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
-                        <th className="py-3 px-4 text-center">Mật Khẩu</th>
-                        <th className="py-3 px-4 text-center">Thiết Bị</th>
-                        <th className="py-3 px-4 text-center">Đăng Nhập Cuối</th>
-                        <th className="py-3 px-4 text-center">Tổng Nạp</th>
-                        <th className="py-3 px-4 text-center">Liên Hệ</th>
-                        <th className="py-3 px-4 text-center w-24">Thao Tác</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-cyan-500/10 text-sm">
-                      {pagedAccounts.map((a, idx) => {
-                        const { server } = extractServerTag(a.character);
-                        return (
-                          <tr key={`${a.account}-${idx}`} className="hover:bg-cyan-500/10 transition">
-                            <td className="py-3 px-4 text-center">
-                              <div className="flex items-center justify-center gap-1.5">
-                                {server && (
-                                  <span className="text-[10px] font-mono font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                                    {server}
-                                  </span>
-                                )}
-                                <span className="font-bold text-white">{a.character}</span>
-                              </div>
-                              <div className="flex items-center justify-center gap-1.5 mt-1.5">
-                                {renderCopyBtn(a.account, `d-acc-${idx}`, a.account)}
-                                {a.characterId && renderCopyBtn(a.characterId, `d-id-${idx}`, `ID: ${a.characterId}`)}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 font-mono text-xs text-center">
-                              {a.password ? (
-                                <div className="inline-flex items-center justify-center gap-1.5">
-                                  <span className="text-amber-200">{showPasswords ? a.password : '••••••••'}</span>
-                                  {renderCopyBtn(a.password, `d-pw-${idx}`)}
-                                </div>
-                              ) : (
-                                <span className="text-slate-500">—</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-xs font-mono text-center">
-                              {a.device ? (
-                                <span
-                                  className={`px-2 py-0.5 rounded font-bold border ${
-                                    /android/i.test(a.device)
-                                      ? 'bg-emerald-500/10 text-emerald-300 border-emerald-400/30'
-                                      : 'bg-indigo-500/10 text-indigo-300 border-indigo-400/30'
-                                  }`}
-                                >
-                                  {a.device}
-                                </span>
-                              ) : (
-                                <span className="text-slate-500">—</span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <div className="text-xs font-mono text-slate-200">{a.lastLogin || '—'}</div>
-                              {a.daysInactive !== '' && (
-                                <span
-                                  className={`inline-block text-[11px] font-mono font-bold px-2 py-0.5 rounded mt-1 ${
-                                    a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                                      ? 'bg-rose-500/15 text-rose-300 border border-rose-400/30'
-                                      : a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                                      ? 'bg-emerald-500/15 text-emerald-300 border border-emerald-400/30'
-                                      : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
-                                  }`}
-                                >
-                                  {a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                                    ? `< 10 NGÀY • ${a.daysInactive}d`
-                                    : a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                                    ? `≥ 15 NGÀY • ${a.daysInactive}d`
-                                    : `≥ 10 NGÀY • ${a.daysInactive}d`}
-                                </span>
-                              )}
-                            </td>
-                            <td className="py-3 px-4 text-center font-mono font-bold text-emerald-300 whitespace-nowrap">
-                              {a.totalTopup || '—'}
-                            </td>
-                            <td className="py-3 px-4 text-xs text-center">
-                              <div className="flex flex-col items-center gap-1">
-                                {a.facebook && (
-                                  <a
-                                    href={a.facebook}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 font-bold"
-                                  >
-                                    <span>Facebook</span>
-                                    <ExternalLink className="w-3 h-3" />
-                                  </a>
-                                )}
-                                {a.zalo && renderCopyBtn(a.zalo, `d-zalo-${idx}`, `Zalo: ${a.zalo}`)}
-                                {!a.facebook && !a.zalo && <span className="text-slate-500">—</span>}
-                              </div>
-                            </td>
-                            <td className="py-3 px-4 text-center">
-                              <div className="inline-flex items-center justify-center gap-1.5">
-                                {renderCrudButtons('accounts', a.rowIndex, a.character || a.account, () =>
-                                  openEditModal({ sheet: 'accounts', data: a })
-                                )}
-                              </div>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-
-                <TmgtPaginationBar
-                  currentCount={pagedAccounts.length}
-                  totalCount={filteredAccounts.length}
-                  page={currentAccountPage}
-                  totalPages={totalAccountPages}
-                  onPageChange={setAccountPage}
-                />
-              </div>
-            </div>
+            <TmgtAccountsTab
+              totalAccounts={data.accounts.length}
+              accountStats={accountStats}
+              filteredCount={filteredAccounts.length}
+              pagedAccounts={pagedAccounts}
+              page={currentAccountPage}
+              totalPages={totalAccountPages}
+              onPageChange={setAccountPage}
+              accountFilter={accountFilter}
+              onChangeFilter={setAccountFilter}
+              accountSort={accountSort}
+              onChangeSort={setAccountSort}
+              showPasswords={showPasswords}
+              onTogglePasswords={() => setShowPasswords((prev) => !prev)}
+              cleaningSheet={cleaningSheet}
+              onCleanupEmptyRows={() => handleCleanupEmptyRows('accounts')}
+              onEditAccount={(a) => openEditModal({ sheet: 'accounts', data: a })}
+              renderHudKpiCard={renderHudKpiCard}
+              renderCopyBtn={renderCopyBtn}
+              renderCrudButtons={renderCrudButtons}
+            />
           )}
         </>
       ) : null}
@@ -1824,6 +1194,30 @@ export default function TmgtSheetsView({
           } else {
             showSuccessToast('edit', 'Cập nhật thành công', `Đã lưu thay đổi cho ${targetDesc} trong ${activeMeta.label}.`);
           }
+        }}
+        onOpenSetupGuide={() => setSetupOpen(true)}
+      />
+
+      <TmgtFeatureModal
+        open={featureModalOpen}
+        mode={featureModalMode}
+        feature={featureEditTarget}
+        categories={featureCategories}
+        canWrite={data?.canWrite ?? false}
+        onClose={() => setFeatureModalOpen(false)}
+        onSuccess={async (freshData, savedLabel) => {
+          if (freshData) {
+            setData(freshData);
+            setError(null);
+          } else {
+            await fetchSheets(true);
+          }
+          const desc = savedLabel ? `"${savedLabel}"` : 'mốc tính năng';
+          showSuccessToast(
+            featureModalMode === 'add' ? 'add' : 'edit',
+            featureModalMode === 'add' ? 'Đã thêm mốc tính năng' : 'Đã cập nhật mốc tính năng',
+            `Đã lưu ${desc} vào Google Sheet.`
+          );
         }}
         onOpenSetupGuide={() => setSetupOpen(true)}
       />

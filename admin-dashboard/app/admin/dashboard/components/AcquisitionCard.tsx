@@ -1,188 +1,258 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { PieChart as PieChartIcon } from 'lucide-react';
-import { CHANNELS, ChannelKey, GroupedTrackingItem } from '../types';
+import React, { useMemo } from 'react';
+import { ArrowDownRight, ArrowUpRight, Flame, Minus, Target, TrendingUp } from 'lucide-react';
+import type { DailyTrackingItem } from '../types';
+import { buildTodayVsYesterday } from '../utils/dayCompare';
 
 interface AcquisitionCardProps {
-  items: GroupedTrackingItem[];
-  grandTotal: number;
+  chronologicalItems: DailyTrackingItem[];
 }
 
-export default function AcquisitionCard({ items, grandTotal }: AcquisitionCardProps) {
-  const [hoverKey, setHoverKey] = useState<string | null>(null);
+function shortDate(d: string): string {
+  const parts = d.split('/');
+  return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : d;
+}
 
-  const channelData = useMemo(() => {
-    const sums = {} as Record<ChannelKey, number>;
-    CHANNELS.forEach((ch) => {
-      sums[ch.key] = 0;
-    });
+export default function AcquisitionCard({ chronologicalItems }: AcquisitionCardProps) {
+  const summary = useMemo(
+    () => buildTodayVsYesterday(chronologicalItems),
+    [chronologicalItems]
+  );
 
-    items.forEach((item) => {
-      CHANNELS.forEach((ch) => {
-        sums[ch.key] += item[ch.key] ?? 0;
-      });
-    });
+  const activeChannels = useMemo(
+    () => summary.channels.filter((c) => c.today > 0 || c.yesterday > 0),
+    [summary.channels]
+  );
 
-    const effTotal = grandTotal || 1;
+  const quietChannels = useMemo(
+    () => summary.channels.filter((c) => c.today === 0 && c.yesterday === 0),
+    [summary.channels]
+  );
 
-    return CHANNELS.map((ch) => {
-      const clicks = sums[ch.key];
-      const percent = Math.round((clicks / effTotal) * 1000) / 10;
-      return {
-        ...ch,
-        clicks,
-        percent,
-      };
-    }).sort((a, b) => b.clicks - a.clicks);
-  }, [items, grandTotal]);
+  const maxChannelVal = useMemo(() => {
+    let max = 1;
+    for (const c of activeChannels) {
+      if (c.today > max) max = c.today;
+      if (c.yesterday > max) max = c.yesterday;
+    }
+    return max;
+  }, [activeChannels]);
 
-  const donutPaths = useMemo(() => {
-    const size = 180;
-    const center = size / 2;
-    const outerRadius = 80;
-    const innerRadius = 52;
-    const effectiveTotal = channelData.reduce((s, c) => s + c.clicks, 0) || 1;
-
-    let currentAngle = -Math.PI / 2;
-
-    return channelData.map((ch) => {
-      const sliceAngle = (ch.clicks / effectiveTotal) * (2 * Math.PI);
-      const startAngle = currentAngle;
-      const endAngle = currentAngle + sliceAngle;
-      currentAngle = endAngle;
-
-      const x1 = center + outerRadius * Math.cos(startAngle);
-      const y1 = center + outerRadius * Math.sin(startAngle);
-      const x2 = center + outerRadius * Math.cos(endAngle);
-      const y2 = center + outerRadius * Math.sin(endAngle);
-
-      const x3 = center + innerRadius * Math.cos(endAngle);
-      const y3 = center + innerRadius * Math.sin(endAngle);
-      const x4 = center + innerRadius * Math.cos(startAngle);
-      const y4 = center + innerRadius * Math.sin(startAngle);
-
-      const largeArcFlag = sliceAngle > Math.PI ? 1 : 0;
-
-      const pathData =
-        ch.clicks === 0
-          ? ''
-          : `M ${x1} ${y1} A ${outerRadius} ${outerRadius} 0 ${largeArcFlag} 1 ${x2} ${y2} L ${x3} ${y3} A ${innerRadius} ${innerRadius} 0 ${largeArcFlag} 0 ${x4} ${y4} Z`;
-
-      return {
-        ...ch,
-        pathData,
-      };
-    });
-  }, [channelData]);
-
-  const activeChannel = hoverKey
-    ? channelData.find((c) => c.key === hoverKey)
-    : channelData[0];
+  const isAhead = summary.diffTotal > 0;
+  const isTied = summary.diffTotal === 0 && summary.todayTotal > 0;
+  const ringRadius = 50;
+  const ringCircumference = 2 * Math.PI * ringRadius;
+  const clampedPct = Math.max(0, Math.min(summary.progressPercent, 100));
+  const strokeOffset = ringCircumference * (1 - clampedPct / 100);
+  const ringColor = isAhead ? '#34d399' : isTied ? '#38bdf8' : '#22d3ee';
 
   return (
     <div className="hud-panel hud-corners rounded-xl p-3.5 sm:p-5 flex flex-col justify-between">
-      <div>
-        <div className="flex items-center justify-between pb-2.5 sm:pb-3 border-b border-cyan-500/20">
+      <div className="space-y-3">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-2.5 border-b border-cyan-500/20">
           <div>
             <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white">
-              Channel Radar
+              {summary.isActualToday ? 'Hôm Nay vs Hôm Qua' : 'Mới Nhất vs Ngày Trước'}
             </h3>
             <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-              Cơ cấu đóng góp các nguồn traffic
+              Ngày hôm nay tốt hơn ngày hôm qua 1 chút
             </p>
           </div>
-          <div className="p-2 rounded-lg bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">
-            <PieChartIcon className="w-4 h-4" />
+          <div
+            className={`p-2 rounded-lg border ${
+              isAhead
+                ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                : 'bg-cyan-500/15 border-cyan-400/30 text-cyan-300'
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" />
           </div>
         </div>
 
-        {/* Glowing HUD Donut */}
-        <div className="flex items-center justify-center my-2.5 sm:my-4 relative">
-          <svg viewBox="0 0 180 180" className="w-[140px] h-[140px] sm:w-[180px] sm:h-[180px] overflow-visible">
-            {donutPaths.map((slice) => {
-              if (!slice.pathData) return null;
-              const isHovered = hoverKey === slice.key;
-
-              return (
-                <path
-                  key={slice.key}
-                  d={slice.pathData}
-                  fill={slice.color}
-                  opacity={hoverKey ? (isHovered ? 1 : 0.35) : 0.92}
-                  stroke="#050e23"
-                  strokeWidth={2}
-                  className="transition-all duration-200 cursor-pointer"
-                  onMouseEnter={() => setHoverKey(slice.key)}
-                  onMouseLeave={() => setHoverKey(null)}
-                />
-              );
-            })}
-          </svg>
-
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-cyan-200 uppercase tracking-wider">
-              {activeChannel?.label || 'Tổng Clicks'}
-            </span>
-            <span className="text-base sm:text-xl font-black font-mono text-white">
-              {activeChannel?.clicks.toLocaleString() || grandTotal.toLocaleString()}
-            </span>
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold text-cyan-200 bg-cyan-500/15 border border-cyan-400/35 px-2 py-0.5 rounded-full mt-0.5">
-              {activeChannel ? `${activeChannel.percent}%` : '100%'}
-            </span>
+        {!summary.hasData ? (
+          <div className="py-12 text-center text-xs font-mono text-slate-400">
+            Chưa có dữ liệu theo ngày để so sánh.
           </div>
-        </div>
-
-        {/* Channel Breakdown List (2-col grid on mobile to stay compact, 1-col on desktop) */}
-        <div className="grid grid-cols-2 sm:grid-cols-1 gap-1.5 mt-1">
-          {channelData.map((ch) => {
-            const isHovered = hoverKey === ch.key;
-
-            return (
-              <div
-                key={ch.key}
-                onMouseEnter={() => setHoverKey(ch.key)}
-                onMouseLeave={() => setHoverKey(null)}
-                className={`p-2 rounded-lg transition cursor-pointer ${
-                  isHovered
-                    ? 'bg-cyan-500/15 border border-cyan-400/40'
-                    : 'bg-[#040c1f]/60 border border-transparent hover:border-cyan-500/20'
-                }`}
-              >
-                <div className="flex items-center justify-between text-xs sm:text-[13px] mb-1">
-                  <div className="flex items-center gap-2">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: ch.color, boxShadow: `0 0 8px ${ch.color}` }}
-                    />
-                    <span className="font-semibold text-slate-100">{ch.label}</span>
-                  </div>
-                  <div className="flex items-center gap-2 font-mono">
-                    <span className="font-bold text-white">{ch.clicks.toLocaleString()}</span>
-                    <span className="text-[11px] font-semibold text-cyan-200 w-11 text-right">
-                      {ch.percent}%
-                    </span>
-                  </div>
-                </div>
-
-                <div className="w-full h-1.5 bg-[#030816] rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-300"
+        ) : (
+          <>
+            {/* Compact Radial Beat-Yesterday Ring */}
+            <div className="flex flex-col items-center py-1">
+              <div className="relative w-32 h-32 flex items-center justify-center">
+                <svg className="w-full h-full -rotate-90" viewBox="0 0 120 120">
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={ringRadius}
+                    fill="none"
+                    stroke="rgba(34, 211, 238, 0.14)"
+                    strokeWidth="9"
+                  />
+                  <circle
+                    cx="60"
+                    cy="60"
+                    r={ringRadius}
+                    fill="none"
+                    stroke={ringColor}
+                    strokeWidth="9"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={strokeOffset}
                     style={{
-                      width: ch.clicks > 0 ? `${Math.max(ch.percent, 1)}%` : '0%',
-                      backgroundColor: ch.color,
+                      filter: `drop-shadow(0 0 6px ${ringColor}66)`,
+                      transition: 'stroke-dashoffset 0.5s ease',
                     }}
                   />
+                </svg>
+
+                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                  <span className="text-[9px] font-mono uppercase tracking-wider text-cyan-300/80">
+                    {shortDate(summary.todayDate)} vs {shortDate(summary.yesterdayDate)}
+                  </span>
+                  <span className="text-2xl font-black font-mono text-white leading-tight tabular-nums">
+                    {summary.todayTotal.toLocaleString()}
+                  </span>
+                  <span className="text-[10px] font-mono text-slate-400">
+                    hôm qua {summary.yesterdayTotal.toLocaleString()}
+                  </span>
                 </div>
               </div>
-            );
-          })}
-        </div>
+
+              <div className="flex flex-wrap items-center justify-center gap-2 mt-1 text-[11px] font-mono">
+                <span
+                  className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded border font-bold ${
+                    isAhead
+                      ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-300'
+                      : isTied
+                      ? 'bg-cyan-500/15 border-cyan-400/35 text-cyan-200'
+                      : 'bg-amber-500/15 border-amber-400/30 text-amber-300'
+                  }`}
+                >
+                  {summary.diffTotal > 0 ? (
+                    <ArrowUpRight className="w-3 h-3" />
+                  ) : summary.diffTotal < 0 ? (
+                    <ArrowDownRight className="w-3 h-3" />
+                  ) : (
+                    <Minus className="w-3 h-3" />
+                  )}
+                  <span>
+                    {summary.diffTotal >= 0 ? `+${summary.diffTotal}` : summary.diffTotal}
+                    {summary.diffPercent !== null
+                      ? ` (${summary.diffPercent >= 0 ? '+' : ''}${summary.diffPercent}%)`
+                      : ''}
+                  </span>
+                </span>
+
+                <span className="inline-flex items-center gap-1 text-slate-300">
+                  {isAhead ? (
+                    <>
+                      <Flame className="w-3.5 h-3.5 text-emerald-400" />
+                      <span className="text-emerald-300 font-semibold">Vượt mục tiêu ngày!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Target className="w-3.5 h-3.5 text-cyan-300" />
+                      <span>
+                        Cần <strong className="text-amber-300">+{summary.clicksNeeded}</strong> để vượt
+                      </span>
+                    </>
+                  )}
+                </span>
+              </div>
+            </div>
+
+            {/* Active Channel Comparison List (Borderless, Single Overlaid Track) */}
+            <div className="space-y-1">
+              <div className="flex items-center justify-between px-2 text-[10px] font-mono uppercase text-slate-400">
+                <span>Nguồn có biến động</span>
+                <span>Nay / Qua</span>
+              </div>
+
+              {activeChannels.map((ch) => {
+                const todayWidth = Math.round((ch.today / maxChannelVal) * 100);
+                const yestWidth = Math.round((ch.yesterday / maxChannelVal) * 100);
+                const diffColor =
+                  ch.diff > 0
+                    ? 'text-emerald-300'
+                    : ch.diff < 0
+                    ? 'text-rose-300'
+                    : 'text-slate-400';
+
+                return (
+                  <div
+                    key={ch.key}
+                    className="px-2 py-1.5 rounded-lg hover:bg-cyan-500/5 transition space-y-1"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span
+                          className="w-2 h-2 rounded-full flex-shrink-0"
+                          style={{ backgroundColor: ch.color, boxShadow: `0 0 6px ${ch.color}` }}
+                        />
+                        <span className="font-semibold text-slate-100 truncate">{ch.label}</span>
+                      </div>
+
+                      <div className="flex items-center gap-2 font-mono flex-shrink-0">
+                        <span className="text-white font-bold tabular-nums">{ch.today}</span>
+                        <span className="text-slate-500 text-[11px] tabular-nums">/ {ch.yesterday}</span>
+                        <span className={`min-w-[30px] text-right text-[11px] font-bold tabular-nums ${diffColor}`}>
+                          {ch.diff > 0 ? `+${ch.diff}` : ch.diff}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Overlaid Comparison Track: Yesterday (subtle slate) + Today (channel glow) */}
+                    <div className="relative w-full h-1.5 rounded-full bg-[#020612] overflow-hidden">
+                      {ch.yesterday > 0 && (
+                        <div
+                          className="absolute inset-y-0 left-0 rounded-full bg-slate-500/35"
+                          style={{ width: `${Math.max(yestWidth, 3)}%` }}
+                          title={`Hôm qua: ${ch.yesterday}`}
+                        />
+                      )}
+                      {ch.today > 0 && (
+                        <div
+                          className="relative h-full rounded-full transition-all duration-300"
+                          style={{
+                            width: `${Math.max(todayWidth, 3)}%`,
+                            backgroundColor: ch.color,
+                          }}
+                          title={`Hôm nay: ${ch.today}`}
+                        />
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+
+              {quietChannels.length > 0 && (
+                <div className="px-2 pt-1.5 text-[10px] font-mono text-slate-500 truncate" title={quietChannels.map((c) => c.label).join(', ')}>
+                  Chưa phát sinh (0/0): {quietChannels.map((c) => c.label).join(' · ')}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
-      <div className="pt-2.5 border-t border-cyan-500/20 text-center text-xs font-mono text-slate-300 mt-3">
-        Tổng: <strong className="text-cyan-300">{grandTotal.toLocaleString()} clicks</strong> trong chu kỳ
-      </div>
+      {/* Footer Takeaways */}
+      {summary.hasData && (
+        <div className="pt-2.5 border-t border-cyan-500/20 mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
+          <span>
+            Tăng tốt:{' '}
+            <strong className="text-emerald-300">
+              {summary.topGainer ? `${summary.topGainer.label} +${summary.topGainer.diff}` : 'Chưa có'}
+            </strong>
+          </span>
+          <span>
+            Cần kéo:{' '}
+            <strong className="text-amber-300">
+              {summary.topDropper ? `${summary.topDropper.label} ${summary.topDropper.diff}` : 'Không giảm'}
+            </strong>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

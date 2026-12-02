@@ -1,25 +1,31 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { jwtVerify } from 'jose';
 
-const SECRET = new TextEncoder().encode(
-  process.env.JWT_SECRET || 'default-fallback-secret-at-least-32-characters-long-2026'
-);
+function getMiddlewareSecret(): Uint8Array | null {
+  const raw = process.env.JWT_SECRET?.trim();
+  if (!raw || raw.length < 16) return null;
+  return new TextEncoder().encode(raw);
+}
+
+async function verifySessionCookie(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  const secret = getMiddlewareSecret();
+  if (!secret) return false;
+  try {
+    await jwtVerify(token, secret);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
   // 1. Nếu vào root '/' -> Chuyển hướng vào dashboard (nếu đã đăng nhập) hoặc login
   if (pathname === '/') {
-    const sessionToken = request.cookies.get('admin_session')?.value;
-    if (sessionToken) {
-      try {
-        await jwtVerify(sessionToken, SECRET);
-        return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      } catch {
-        // Token không hợp lệ thì chuyển tới login
-      }
-    }
-    return NextResponse.redirect(new URL('/admin/login', request.url));
+    const ok = await verifySessionCookie(request.cookies.get('admin_session')?.value);
+    return NextResponse.redirect(new URL(ok ? '/admin/dashboard' : '/admin/login', request.url));
   }
 
   // 2. Bỏ qua static assets, favicon, _next
@@ -33,15 +39,9 @@ export async function middleware(request: NextRequest) {
 
   // 3. Xử lý Route Đăng Nhập
   if (pathname === '/admin/login') {
-    const sessionToken = request.cookies.get('admin_session')?.value;
-    if (sessionToken) {
-      try {
-        await jwtVerify(sessionToken, SECRET);
-        // Đã đăng nhập rồi thì chuyển thẳng vào dashboard
-        return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      } catch {
-        // Token không hợp lệ, cho phép ở lại trang login
-      }
+    const ok = await verifySessionCookie(request.cookies.get('admin_session')?.value);
+    if (ok) {
+      return NextResponse.redirect(new URL('/admin/dashboard', request.url));
     }
     return NextResponse.next();
   }
@@ -62,18 +62,17 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    try {
-      await jwtVerify(sessionToken, SECRET);
+    const ok = await verifySessionCookie(sessionToken);
+    if (ok) {
       return NextResponse.next();
-    } catch {
-      // Token hết hạn hoặc không hợp lệ
-      if (pathname.startsWith('/api/')) {
-        return NextResponse.json({ error: 'Token expired or invalid' }, { status: 401 });
-      }
-      const response = NextResponse.redirect(new URL('/admin/login', request.url));
-      response.cookies.delete('admin_session');
-      return response;
     }
+
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Token expired or invalid' }, { status: 401 });
+    }
+    const response = NextResponse.redirect(new URL('/admin/login', request.url));
+    response.cookies.delete('admin_session');
+    return response;
   }
 
   return NextResponse.next();
