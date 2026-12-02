@@ -185,7 +185,14 @@ export function TmgtFeaturesTab({
             const svHits = !q || s.server.name.toLowerCase().includes(q);
             const users = s.users.filter((u) => {
               if (!keepUser(u, s.server.name, g.day)) return false;
-              if (!dayHits && !svHits && !u.name.toLowerCase().includes(q)) return false;
+              if (
+                !dayHits &&
+                !svHits &&
+                !u.name.toLowerCase().includes(q) &&
+                !u.account.toLowerCase().includes(q)
+              ) {
+                return false;
+              }
               return true;
             });
             return { server: s.server, users };
@@ -233,7 +240,14 @@ export function TmgtFeaturesTab({
             const users = s.users.filter((u) => {
               if (upcomingFilter === 'vip_only' && !u.isVip) return false;
               if (upcomingFilter === 'vip_dormant' && !isDormantVip(u)) return false;
-              if (!fHit && !svHit && !u.name.toLowerCase().includes(q)) return false;
+              if (
+                !fHit &&
+                !svHit &&
+                !u.name.toLowerCase().includes(q) &&
+                !u.account.toLowerCase().includes(q)
+              ) {
+                return false;
+              }
               return true;
             });
             return { server: s.server, users };

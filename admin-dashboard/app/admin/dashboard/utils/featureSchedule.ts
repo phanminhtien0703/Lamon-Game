@@ -8,6 +8,7 @@ import type {
 
 export interface EnrichedServerUser {
   name: string;
+  account: string;
   isVip: boolean;
   totalTopup: string;
   totalTopupNum: number;
@@ -98,6 +99,7 @@ export function createUserEnricher(
 
     return {
       name: userName,
+      account: acc?.account || rc?.account || '',
       isVip: Boolean(rc),
       totalTopup: rc?.totalTopup || acc?.totalTopup || '',
       totalTopupNum: rc?.totalTopupNum ?? acc?.totalTopupNum ?? 0,

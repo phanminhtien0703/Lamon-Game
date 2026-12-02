@@ -10,6 +10,7 @@ import {
   Crown,
   ExternalLink,
   MessageCircle,
+  User,
   UserCheck,
 } from 'lucide-react';
 import { isHttpUrl, type EnrichedServerUser } from '../utils/featureSchedule';
@@ -84,6 +85,7 @@ export function TmgtFeatureUserRow({
   onOpenAccount,
 }: TmgtFeatureUserRowProps) {
   const nameCopied = copiedKey === `${idPrefix}-name`;
+  const accountCopied = copiedKey === `${idPrefix}-account`;
   const isOfflineWarn = user.daysInactiveNum !== null && user.daysInactiveNum >= 10;
 
   return (
@@ -114,6 +116,27 @@ export function TmgtFeatureUserRow({
             <Copy className="w-3 h-3 text-slate-500 group-hover:text-cyan-300 transition" />
           )}
         </button>
+
+        {user.account && (
+          <button
+            type="button"
+            onClick={() => onCopyText(user.account, `${idPrefix}-account`)}
+            title={`Click để copy tài khoản: ${user.account}`}
+            className={`group inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-mono transition cursor-pointer ${
+              accountCopied
+                ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
+                : 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/25 hover:border-cyan-400/45 text-cyan-200'
+            }`}
+          >
+            <User className="w-2.5 h-2.5 text-cyan-400 flex-shrink-0" />
+            <span>{user.account}</span>
+            {accountCopied ? (
+              <Check className="w-2.5 h-2.5 text-emerald-300" />
+            ) : (
+              <Copy className="w-2.5 h-2.5 opacity-50 group-hover:opacity-100" />
+            )}
+          </button>
+        )}
 
         {user.isVip && (
           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-400/25 text-[10px] font-mono font-semibold text-amber-300">
