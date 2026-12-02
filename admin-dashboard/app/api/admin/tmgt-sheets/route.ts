@@ -7,9 +7,16 @@ import {
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const data = await fetchTmgtSheetsData();
+    const redactPasswords = request.nextUrl.searchParams.get('redactPasswords') === '1';
+    if (redactPasswords) {
+      return NextResponse.json({
+        ...data,
+        accounts: data.accounts.map((a) => ({ ...a, password: '' })),
+      });
+    }
     return NextResponse.json(data);
   } catch (error: unknown) {
     console.error('Fetch TMGT sheets error:', error);
@@ -28,20 +35,20 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
     if (!action || !['add', 'update', 'delete', 'cleanup'].includes(action)) {
       return NextResponse.json({ error: 'Hành động không hợp lệ' }, { status: 400 });
     }
-    if (!body.sheet || !['items', 'servers', 'recharges', 'accounts'].includes(body.sheet)) {
+    if (!body.sheet || !['items', 'servers', 'recharges', 'accounts', 'features'].includes(body.sheet)) {
       return NextResponse.json({ error: 'Sheet mục tiêu không hợp lệ' }, { status: 400 });
     }
 
     if (
       body.secondaryAdd &&
-      !['items', 'servers', 'recharges', 'accounts'].includes(body.secondaryAdd.sheet)
+      !['items', 'servers', 'recharges', 'accounts', 'features'].includes(body.secondaryAdd.sheet)
     ) {
       return NextResponse.json({ error: 'Sheet đồng bộ phụ không hợp lệ' }, { status: 400 });
     }
 
     if (
       body.secondaryDelete &&
-      !['items', 'servers', 'recharges', 'accounts'].includes(body.secondaryDelete.sheet)
+      !['items', 'servers', 'recharges', 'accounts', 'features'].includes(body.secondaryDelete.sheet)
     ) {
       return NextResponse.json({ error: 'Sheet xóa đồng bộ không hợp lệ' }, { status: 400 });
     }

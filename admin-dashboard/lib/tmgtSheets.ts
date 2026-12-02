@@ -1,97 +1,21 @@
-import https from 'node:https';
 import { google } from 'googleapis';
+import {
+  TMGT_SHEET_ID,
+  TMGT_SHEET_GIDS,
+  TMGT_SHEET_NAMES,
+  type TmgtSheetKey,
+  type TmgtWriteMode,
+  type TmgtExchangeItem,
+  type TmgtServerItem,
+  type TmgtRechargeUser,
+  type TmgtAccountUser,
+  type TmgtFeatureMilestone,
+  type TmgtSheetsPayload,
+  type TmgtMutationPayload,
+} from './tmgtTypes';
+import { fetchTabCsv, httpsRequestText, parseVnNumber, toDriveThumbUrl } from './tmgtHttp';
 
-export const TMGT_SHEET_ID =
-  process.env.TMGT_SHEET_ID || '16QEoVxN0rJ5SOIbn9GXI7O9n7Fsy1r_RGOornO-k0dE';
-
-export const TMGT_SHEET_GIDS = {
-  items: '0',
-  servers: '1188325378',
-  recharges: '938237423',
-  accounts: '393577222',
-} as const;
-
-export const TMGT_SHEET_NAMES = {
-  items: 'DANH SÁCH QUY ĐỔI VẬT PHẨM',
-  servers: 'NGÀY MỞ SERVER',
-  recharges: 'ĐIỂM NẠP USER',
-  accounts: 'ACC USER',
-} as const;
-
-export type TmgtSheetKey = keyof typeof TMGT_SHEET_GIDS;
-export type TmgtWriteMode = 'apps_script' | 'service_account' | 'readonly';
-
-export interface TmgtExchangeItem {
-  rowIndex: number;
-  category: string;
-  name: string;
-  points: string;
-  pointsNum: number;
-  imageUrl: string;
-  thumbUrl: string;
-}
-
-export interface TmgtServerItem {
-  rowIndex: number;
-  name: string;
-  openDate: string;
-  daysRunning: number;
-  users: string[];
-}
-
-export interface TmgtRechargeUser {
-  rowIndex: number;
-  character: string;
-  account: string;
-  characterId: string;
-  totalTopup: string;
-  totalTopupNum: number;
-  totalPoints: string;
-  totalPointsNum: number;
-  remainingPoints: string;
-  remainingPointsNum: number;
-  redemptions: { label: string; value: string; note?: string; colIndex?: number }[];
-}
-
-export interface TmgtAccountUser {
-  rowIndex: number;
-  character: string;
-  account: string;
-  characterId: string;
-  password: string;
-  device: string;
-  lastLogin: string;
-  daysInactive: string;
-  daysInactiveNum: number | null;
-  totalTopup: string;
-  totalTopupNum: number;
-  facebook: string;
-  zalo: string;
-}
-
-export interface TmgtSheetsPayload {
-  sheetId: string;
-  lastUpdated: string;
-  canWrite: boolean;
-  writeMode: TmgtWriteMode;
-  items: TmgtExchangeItem[];
-  categories: string[];
-  servers: TmgtServerItem[];
-  recharges: TmgtRechargeUser[];
-  rechargeRedemptionHeaders: string[];
-  accounts: TmgtAccountUser[];
-  summary: {
-    totalItems: number;
-    totalServers: number;
-    newestServer: string;
-    totalRechargeUsers: number;
-    totalTopupVnd: number;
-    totalPointsSum: number;
-    totalRemainingPoints: number;
-    totalAccounts: number;
-    inactive30dAccounts: number;
-  };
-}
+export * from './tmgtTypes';
 
 function getServiceAccountAuth(readonly = true) {
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
@@ -123,207 +47,14 @@ export function detectTmgtWriteMode(): TmgtWriteMode {
   return 'readonly';
 }
 
-/**
- * RFC-4180 compatible CSV parser (handles quoted commas & multiline fields)
- */
-function parseCSV(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-
-    if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        cell += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cell += ch;
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ',') {
-        row.push(cell.trim());
-        cell = '';
-      } else if (ch === '\r' && next === '\n') {
-        row.push(cell.trim());
-        rows.push(row);
-        row = [];
-        cell = '';
-        i++;
-      } else if (ch === '\n' || ch === '\r') {
-        row.push(cell.trim());
-        rows.push(row);
-        row = [];
-        cell = '';
-      } else {
-        cell += ch;
-      }
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell.trim());
-    rows.push(row);
-  }
-
-  return rows;
-}
-
-function parseVnNumber(val: string): number {
-  if (!val) return 0;
-  const digits = val.replace(/[^\d-]/g, '');
-  const n = parseInt(digits, 10);
-  return isNaN(n) ? 0 : n;
-}
-
-function toDriveThumbUrl(url: string): string {
-  if (!url) return '';
-  const m = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-  if (m && m[1]) {
-    return `https://drive.google.com/thumbnail?id=${m[1]}&sz=w120`;
-  }
-  return url;
-}
-
-interface HttpsResponseText {
-  status: number;
-  text: string;
-}
-
-/**
- * Forces IPv4 (`family: 4`) because Node's undici `fetch` Happy-Eyeballs IPv6 probe
- * frequently hits `UND_ERR_CONNECT_TIMEOUT` against Google endpoints on Windows.
- */
-async function httpsRequestTextOnce(
-  url: string,
-  options: {
-    method?: 'GET' | 'POST';
-    body?: string;
-    headers?: Record<string, string>;
-    timeoutMs?: number;
-  } = {},
-  redirectsLeft = 6
-): Promise<HttpsResponseText> {
-  const method = options.method || 'GET';
-  const timeoutMs = options.timeoutMs ?? 20000;
-  const reqHeaders: Record<string, string> = {
-    'Cache-Control': 'no-cache',
-    ...(options.headers || {}),
-  };
-  if (options.body !== undefined && method === 'POST') {
-    reqHeaders['Content-Length'] = String(Buffer.byteLength(options.body, 'utf8'));
-  }
-
-  return new Promise((resolve, reject) => {
-    const req = https.request(
-      url,
-      {
-        method,
-        family: 4,
-        headers: reqHeaders,
-      },
-      (res) => {
-        const status = res.statusCode || 0;
-        const location = res.headers.location;
-        if ([301, 302, 303, 307, 308].includes(status) && location && redirectsLeft > 0) {
-          res.resume();
-          const nextUrl = new URL(location, url).toString();
-          const switchToGet = status === 301 || status === 302 || status === 303;
-          const nextHeaders = { ...(options.headers || {}) };
-          if (switchToGet) {
-            delete nextHeaders['Content-Type'];
-            delete nextHeaders['content-type'];
-          }
-          resolve(
-            httpsRequestTextOnce(
-              nextUrl,
-              {
-                method: switchToGet ? 'GET' : method,
-                body: switchToGet ? undefined : options.body,
-                headers: nextHeaders,
-                timeoutMs,
-              },
-              redirectsLeft - 1
-            )
-          );
-          return;
-        }
-
-        const chunks: Buffer[] = [];
-        res.on('data', (chunk) => chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk)));
-        res.on('end', () => {
-          resolve({ status, text: Buffer.concat(chunks).toString('utf8') });
-        });
-      }
-    );
-
-    req.setTimeout(timeoutMs, () => {
-      req.destroy(new Error(`Request timeout after ${timeoutMs}ms`));
-    });
-    req.on('error', reject);
-
-    if (options.body !== undefined && method === 'POST') {
-      req.write(options.body, 'utf8');
-    }
-    req.end();
-  });
-}
-
-async function httpsRequestText(
-  url: string,
-  options: {
-    method?: 'GET' | 'POST';
-    body?: string;
-    headers?: Record<string, string>;
-    timeoutMs?: number;
-    retries?: number;
-  } = {}
-): Promise<HttpsResponseText> {
-  const maxRetries = options.retries ?? 2;
-  let lastErr: unknown;
-  for (let attempt = 0; attempt <= maxRetries; attempt++) {
-    try {
-      const res = await httpsRequestTextOnce(url, options);
-      if (res.status >= 502 && res.status <= 504 && attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
-        continue;
-      }
-      return res;
-    } catch (err) {
-      lastErr = err;
-      if (attempt < maxRetries) {
-        await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
-      }
-    }
-  }
-  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
-}
-
-async function fetchTabCsv(gid: string): Promise<string[][]> {
-  const url = `https://docs.google.com/spreadsheets/d/${TMGT_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&_cb=${Date.now()}`;
-  const res = await httpsRequestText(url, { method: 'GET', timeoutMs: 20000, retries: 2 });
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error(`Không thể tải tab gid=${gid} (HTTP ${res.status})`);
-  }
-  if (res.text.includes('<!DOCTYPE html>') || res.text.includes('<html')) {
-    throw new Error(`Sheet gid=${gid} chưa bật quyền xem công khai hoặc trả về HTML`);
-  }
-  return parseCSV(res.text);
-}
-
 interface AppsScriptTabsSnapshot {
   items?: string[][];
   servers?: string[][];
   recharges?: string[][];
   rechargeNotes?: string[][];
   accounts?: string[][];
+  features?: string[][];
+  featuresGid?: string;
 }
 
 function buildTmgtPayloadFromRows(
@@ -331,7 +62,9 @@ function buildTmgtPayloadFromRows(
   serverRows: string[][],
   rechargeRows: string[][],
   accountRows: string[][],
-  rechargeNotes?: string[][]
+  rechargeNotes?: string[][],
+  featureRows: string[][] = [],
+  featuresGid?: string
 ): TmgtSheetsPayload {
 
   // 1. DANH SÁCH QUY ĐỔI VẬT PHẨM (rowIndex is 1-based Sheet row: header=1, first data=2)
@@ -457,6 +190,32 @@ function buildTmgtPayloadFromRows(
     });
   }
 
+  const features: TmgtFeatureMilestone[] = [];
+  for (let i = 1; i < featureRows.length; i++) {
+    const r = featureRows[i];
+    const day = parseVnNumber(r[0] || '0');
+    const name = (r[1] || '').trim();
+    if (!name || day <= 0) continue;
+    const imageUrl = (r[4] || '').trim();
+    const imageUrls = imageUrl
+      .split(/[|\n,]+/)
+      .map((u) => u.trim())
+      .filter(Boolean)
+      .map((u) => toDriveThumbUrl(u));
+    features.push({
+      rowIndex: i + 1,
+      day,
+      name,
+      category: (r[2] || '').trim() || 'Chung',
+      packageInfo: (r[3] || '').trim(),
+      imageUrl,
+      imageUrls,
+      thumbUrl: imageUrls[0] || '',
+      note: (r[5] || '').trim(),
+    });
+  }
+  features.sort((a, b) => a.day - b.day || a.rowIndex - b.rowIndex);
+
   const totalTopupVnd = recharges.reduce((s, u) => s + u.totalTopupNum, 0);
   const totalPointsSum = recharges.reduce((s, u) => s + u.totalPointsNum, 0);
   const totalRemainingPoints = recharges.reduce((s, u) => s + u.remainingPointsNum, 0);
@@ -468,6 +227,7 @@ function buildTmgtPayloadFromRows(
 
   return {
     sheetId: TMGT_SHEET_ID,
+    featuresGid: featuresGid || TMGT_SHEET_GIDS.features || undefined,
     lastUpdated: new Date().toLocaleTimeString('vi-VN', { hour12: false }),
     canWrite: writeMode !== 'readonly',
     writeMode,
@@ -477,6 +237,7 @@ function buildTmgtPayloadFromRows(
     recharges,
     rechargeRedemptionHeaders,
     accounts,
+    features,
     summary: {
       totalItems: items.length,
       totalServers: servers.length,
@@ -487,6 +248,7 @@ function buildTmgtPayloadFromRows(
       totalRemainingPoints,
       totalAccounts: accounts.length,
       inactive30dAccounts,
+      totalFeatures: features.length,
     },
   };
 }
@@ -512,7 +274,9 @@ export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
             parsed.snapshot.servers,
             parsed.snapshot.recharges,
             parsed.snapshot.accounts,
-            parsed.snapshot.rechargeNotes
+            parsed.snapshot.rechargeNotes,
+            parsed.snapshot.features || [],
+            parsed.snapshot.featuresGid
           );
         }
       }
@@ -521,39 +285,14 @@ export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
     }
   }
 
-  const [itemRows, serverRows, rechargeRows, accountRows] = await Promise.all([
+  const [itemRows, serverRows, rechargeRows, accountRows, featureRows] = await Promise.all([
     fetchTabCsv(TMGT_SHEET_GIDS.items),
     fetchTabCsv(TMGT_SHEET_GIDS.servers),
     fetchTabCsv(TMGT_SHEET_GIDS.recharges),
     fetchTabCsv(TMGT_SHEET_GIDS.accounts),
+    TMGT_SHEET_GIDS.features ? fetchTabCsv(TMGT_SHEET_GIDS.features).catch(() => []) : Promise.resolve([]),
   ]);
-  return buildTmgtPayloadFromRows(itemRows, serverRows, rechargeRows, accountRows);
-}
-
-export interface TmgtMutationPayload {
-  action: 'add' | 'update' | 'delete' | 'cleanup';
-  sheet: TmgtSheetKey;
-  rowIndex?: number;
-  values?: (string | null)[];
-  notes?: Record<number, string>;
-  secondaryAdd?: {
-    sheet: TmgtSheetKey;
-    values: (string | null)[];
-    notes?: Record<number, string>;
-  };
-  secondaryDelete?: {
-    sheet: TmgtSheetKey;
-    matchColIndex: number;
-    matchValue: string;
-  };
-  serverUserSync?: {
-    serverName: string;
-    userName: string;
-  };
-  serverUserDelete?: {
-    serverName?: string;
-    userName: string;
-  };
+  return buildTmgtPayloadFromRows(itemRows, serverRows, rechargeRows, accountRows, undefined, featureRows);
 }
 
 export async function mutateTmgtSheet(
@@ -573,7 +312,7 @@ export async function mutateTmgtSheet(
 
   const gid = TMGT_SHEET_GIDS[payload.sheet];
   const sheetName = TMGT_SHEET_NAMES[payload.sheet];
-  if (!gid || !sheetName) {
+  if (!sheetName) {
     throw new Error('Tab Google Sheet không hợp lệ');
   }
 
@@ -673,7 +412,9 @@ export async function mutateTmgtSheet(
         parsed.snapshot.servers,
         parsed.snapshot.recharges,
         parsed.snapshot.accounts,
-        parsed.snapshot.rechargeNotes
+        parsed.snapshot.rechargeNotes,
+        parsed.snapshot.features || [],
+        parsed.snapshot.featuresGid
       );
     }
 
@@ -770,6 +511,18 @@ export async function mutateTmgtSheet(
   }
 
   // delete
+  let targetSheetId = gid ? Number(gid) : NaN;
+  if (Number.isNaN(targetSheetId)) {
+    const meta = await sheets.spreadsheets.get({
+      spreadsheetId: TMGT_SHEET_ID,
+      fields: 'sheets.properties(sheetId,title)',
+    });
+    const matched = meta.data.sheets?.find((s) => s.properties?.title === sheetName);
+    if (matched?.properties?.sheetId == null) {
+      throw new Error(`Không tìm thấy tab "${sheetName}" để xóa dòng.`);
+    }
+    targetSheetId = matched.properties.sheetId;
+  }
   const rIdx = payload.rowIndex!;
   await sheets.spreadsheets.batchUpdate({
     spreadsheetId: TMGT_SHEET_ID,
@@ -778,7 +531,7 @@ export async function mutateTmgtSheet(
         {
           deleteDimension: {
             range: {
-              sheetId: Number(gid),
+              sheetId: targetSheetId,
               dimension: 'ROWS',
               startIndex: rIdx - 1,
               endIndex: rIdx,

@@ -19,6 +19,7 @@ import {
   Server,
   Coins,
   Users,
+  Sparkles,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -30,6 +31,8 @@ interface SidebarProps {
   setActiveTab: (tab: string) => void;
   onExportCSV: () => void;
   onLogout: () => void;
+  featureAlertCount?: number;
+  dormantVipAlertCount?: number;
 }
 
 export default function Sidebar({
@@ -41,6 +44,8 @@ export default function Sidebar({
   setActiveTab,
   onExportCSV,
   onLogout,
+  featureAlertCount = 0,
+  dormantVipAlertCount = 0,
 }: SidebarProps) {
   const [isDashboardOpen, setIsDashboardOpen] = useState(true);
 
@@ -378,17 +383,37 @@ export default function Sidebar({
                 {[
                   { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', badge: 'VP', icon: Package, color: 'text-amber-300' },
                   { key: 'sheet_servers', label: 'Ngày Mở Server', badge: 'SV', icon: Server, color: 'text-emerald-300' },
+                  {
+                    key: 'sheet_features',
+                    label: 'Lịch Tính Năng',
+                    badge:
+                      featureAlertCount > 0
+                        ? `${featureAlertCount}U`
+                        : dormantVipAlertCount > 0
+                        ? `${dormantVipAlertCount}!`
+                        : 'OPEN',
+                    alertCount: featureAlertCount || dormantVipAlertCount,
+                    hasAlert: featureAlertCount > 0 || dormantVipAlertCount > 0,
+                    icon: Sparkles,
+                    color: 'text-amber-300',
+                  },
                   { key: 'sheet_recharges', label: 'Điểm Nạp User', badge: 'NẠP', icon: Coins, color: 'text-cyan-300' },
                   { key: 'sheet_accounts', label: 'Acc User', badge: 'ACC', icon: Users, color: 'text-indigo-300' },
                 ].map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.key;
+                  const hasAlert = Boolean((item as { hasAlert?: boolean }).hasAlert);
+                  const alertCount = (item as { alertCount?: number }).alertCount || 0;
                   return (
                     <li key={item.key}>
                       <button
                         onClick={() => selectSheetTab(item.key)}
-                        title={item.label}
-                        className={`w-full flex items-center rounded-lg text-xs font-semibold transition cursor-pointer ${
+                        title={
+                          hasAlert
+                            ? `${item.label} (${featureAlertCount} user hôm nay${dormantVipAlertCount > 0 ? `, ${dormantVipAlertCount} VIP nghỉ ≥10d` : ''})`
+                            : item.label
+                        }
+                        className={`relative w-full flex items-center rounded-lg text-xs font-semibold transition cursor-pointer ${
                           isCollapsed
                             ? 'lg:justify-center lg:p-2.5 px-3.5 py-2.5 justify-between'
                             : 'justify-between px-3.5 py-2.5'
@@ -404,11 +429,18 @@ export default function Sidebar({
                             {item.label}
                           </span>
                         </div>
+                        {isCollapsed && hasAlert && (
+                          <span className="hidden lg:flex absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-slate-950 font-mono font-black text-[9px] items-center justify-center shadow-[0_0_8px_rgba(251,191,36,0.7)]">
+                            {alertCount}
+                          </span>
+                        )}
                         {!isCollapsed && (
                           <span
                             className={`text-[10px] px-1.5 py-0.5 rounded font-mono font-bold flex-shrink-0 ${
                               isActive
                                 ? 'bg-emerald-400/20 text-emerald-200'
+                                : hasAlert
+                                ? 'bg-amber-400/20 text-amber-200 border border-amber-400/40'
                                 : 'bg-cyan-500/15 text-cyan-300'
                             }`}
                           >

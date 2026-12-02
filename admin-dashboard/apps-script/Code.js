@@ -5,7 +5,47 @@ var TMGT_TAB_META = {
   servers: { gid: '1188325378', name: 'NGÀY MỞ SERVER', cols: 0 },
   recharges: { gid: '938237423', name: 'ĐIỂM NẠP USER', cols: 0 },
   accounts: { gid: '393577222', name: 'ACC USER', cols: 10 },
+  features: { gid: '501133853', name: 'TÍNH NĂNG THEO NGÀY', cols: 6 },
 };
+
+var DEFAULT_FEATURES_SEED = [
+  [3, 'Sự kiện Kim Tự Tháp (Thủ Hộ VIP)', 'Sự kiện', 'Thủ Hộ Điển Tàng', '/features/ngay-03-kim-tu-thap-1.jpg | /features/ngay-03-kim-tu-thap-2.jpg', 'Kiểm tra và nhắc user hoàn thành full sự kiện Kim Tự Tháp để nhận con thủ hộ VIP (Quà Thủ Hộ Điển Tàng: Ca Băng Linh / Bí Ngô Gây Sự / Ngao Du Tinh Vệ / Gấu Trúc Đáng Yêu).'],
+  [4, 'Mở tuyệt kỹ', 'Kỹ năng', '', '/features/ngay-04-mo-tuyet-ky-1.jpg | /features/ngay-04-mo-tuyet-ky-2.jpg', 'Mở khóa hệ thống tuyệt kỹ'],
+  [8, 'MỘNG ẢO CƠ GIÁP', 'Cơ giáp', '', '/features/ngay-08-mong-ao-co-giap-1.jpg | /features/mong-ao-co-giap-banner.jpg', 'Set cơ giáp 8 ngày'],
+  [8, 'SIÊU TÂN TINH', 'Sự kiện', '', '/features/ngay-08-sieu-tan-tinh-1.jpg', ''],
+  [8, 'CHUYỂN PHÁI THÁNH TĂNG', 'Chuyển phái', '360K VNĐ', '/features/ngay-08-chuyen-phai-thanh-tang-1.jpg', 'Đồng đội tuyệt vời - Thánh Tăng Chuyển Phái'],
+  [9, 'TINH TUÝ TUYỆT THẾ', 'Tuyệt thế', '', '/features/ngay-09-tinh-tuy-tuyet-the-1.jpg', ''],
+  [11, 'HỖN NGUYÊN KIM', 'Trang bị', '', '/features/ngay-11-hon-nguyen-kim-1.jpg', ''],
+  [15, 'HỒN LINH', 'Hồn linh', '', '/features/ngay-15-hon-linh-1.jpg', ''],
+  [15, 'THÁNH TRANG', 'Trang bị', '', '/features/ngay-15-thanh-trang-1.jpg', ''],
+  [15, 'HẮC ÁM', 'Hệ thống', '', '/features/ngay-15-hac-am-1.jpg | /features/ngay-15-hac-am-2.jpg | /features/ngay-15-hac-am-3.jpg | /features/ngay-15-hac-am-4.jpg', 'Mua 2 gói này, nhớ mua 2 kỳ. Với cái đặc quyền hắc ám thì nó sẽ mở full, đi được cái PB cuối.'],
+  [22, 'ĐÁ ĐẶC QUYỀN', 'Đặc quyền', '2000 / LỖ', '/features/ngay-22-da-dac-quyen-1.jpg | /features/ngay-22-da-dac-quyen-2.jpg', 'Chi phí 2000 / lỗ'],
+  [30, 'Huyết Ma Phệ + Lục Mạch Tru Tiên', 'Thần kỹ', '', '/features/ngay-30-huyet-ma-phe-1.jpg | /features/ngay-30-huyet-ma-phe-2.jpg', ''],
+  [33, 'CỬU U THẦN TRANG', 'Thần trang', '', '/features/ngay-33-cuu-u-than-trang-1.jpg | /features/ngay-33-cuu-u-than-trang-2.jpg', ''],
+  [35, 'MỘNG ẢO CƠ GIÁP', 'Cơ giáp', '', '/features/ngay-35-mong-ao-co-giap-1.jpg | /features/mong-ao-co-giap-banner.jpg', 'Set Vân Yên 35 ngày'],
+  [35, 'PHÁP BẢO', 'Pháp bảo', '', '/features/ngay-35-phap-bao-1.jpg | /features/ngay-35-phap-bao-2.jpg | /features/ngay-35-phap-bao-3.jpg | /features/ngay-35-phap-bao-4.jpg', ''],
+  [35, 'TIỆM SVIP', 'SVIP', '', '/features/ngay-35-tiem-svip-1.jpg | /features/ngay-35-tiem-svip-2.jpg | /features/ngay-35-tiem-svip-3.jpg', 'Quà mỗi ngày sẽ trở thành gói mua tinh toản. Mỗi tháng đổi - tăng Svip sẽ thêm món.'],
+  [37, 'ĐẶC GIỚI', 'Đặc giới', '', '/features/ngay-37-dac-gioi-1.jpg | /features/ngay-37-dac-gioi-2.jpg | /features/ngay-37-dac-gioi-3.jpg | /features/ngay-37-dac-gioi-4.jpg', ''],
+  [38, 'Gói Hạn Giờ SK Ingame - Pháp Bảo Tru Thiên + SHOP SVIP TRUYỀN KỲ', 'Sự kiện / SVIP', '', '', 'Gói hạn giờ sự kiện ingame'],
+  [40, 'HỒN TRANG', 'Trang bị', '', '/features/ngay-40-hon-trang-1.jpg | /features/ngay-40-hon-trang-2.jpg', ''],
+  [50, 'MỘNG ẢO CƠ GIÁP', 'Cơ giáp', '', '/features/ngay-50-mong-ao-co-giap-1.jpg | /features/mong-ao-co-giap-banner.jpg', 'Set Viêm Thần 50 ngày + điều kiện đỉnh phong 50'],
+  [60, 'CỬU CHUYỂN', 'Chuyển sinh', '', '/features/ngay-60-cuu-chuyen-1.jpg | /features/ngay-60-cuu-chuyen-2.jpg | /features/ngay-60-cuu-chuyen-3.jpg | /features/ngay-60-cuu-chuyen-4.jpg | /features/ngay-60-cuu-chuyen-5.jpg', ''],
+];
+
+function ensureFeaturesSheet_(ss) {
+  var existing = ss.getSheetByName(TMGT_TAB_META.features.name);
+  if (existing) return existing;
+
+  var sheet = ss.insertSheet(TMGT_TAB_META.features.name);
+  var headers = [['Ngày', 'Tên tính năng', 'Nhóm / Mốc', 'Giá gói / Gợi ý', 'Ảnh minh họa', 'Ghi chú CSKH']];
+  sheet.getRange(1, 1, 1, 6).setValues(headers).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  if (DEFAULT_FEATURES_SEED.length > 0) {
+    sheet.getRange(2, 1, DEFAULT_FEATURES_SEED.length, 6).setValues(DEFAULT_FEATURES_SEED);
+  }
+  SpreadsheetApp.flush();
+  return sheet;
+}
 
 function getSpreadsheet_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -137,8 +177,14 @@ function readAllTabs_(ss) {
     var key = keys[i];
     var meta = TMGT_TAB_META[key];
     var sheet = findTargetSheet_(ss, meta.gid, meta.name);
+    if (!sheet && key === 'features') {
+      sheet = ensureFeaturesSheet_(ss);
+    }
     var rows = readSheetRows_(sheet, meta.cols);
     out[key] = rows;
+    if (key === 'features' && sheet) {
+      out.featuresGid = String(sheet.getSheetId());
+    }
     if (key === 'recharges' && sheet && rows.length > 0 && rows[0].length > 0) {
       out.rechargeNotes = sheet.getRange(1, 1, rows.length, rows[0].length).getNotes();
     }
@@ -178,11 +224,14 @@ function parseSheetNumeric_(val) {
   return isNaN(nStd) ? val : nStd;
 }
 
-function coerceSheetCellValue_(sheetIdStr, colIdxZero, val) {
+function coerceSheetCellValue_(sheetIdStr, colIdxZero, val, sheetNameStr) {
   if (sheetIdStr === TMGT_TAB_META.recharges.gid && (colIdxZero === 3 || colIdxZero >= 6)) {
     return parseSheetNumeric_(val);
   }
   if (sheetIdStr === TMGT_TAB_META.items.gid && colIdxZero === 2) {
+    return parseSheetNumeric_(val);
+  }
+  if (sheetNameStr === TMGT_TAB_META.features.name && colIdxZero === 0) {
     return parseSheetNumeric_(val);
   }
   return val;
@@ -193,6 +242,7 @@ function writeRowPreservingFormulas_(sheet, rowIndex, values, isNewRow) {
   if (!len) return;
 
   var sheetIdStr = String(sheet.getSheetId());
+  var sheetNameStr = String(sheet.getName());
   var existingFormulas = sheet.getRange(rowIndex, 1, 1, len).getFormulas()[0];
   var templateFormulasR1C1 = [];
   var row2FormulasR1C1 = [];
@@ -229,7 +279,7 @@ function writeRowPreservingFormulas_(sheet, rowIndex, values, isNewRow) {
     }
 
     if (segStart === -1) segStart = i;
-    segValues.push(coerceSheetCellValue_(sheetIdStr, i, val));
+    segValues.push(coerceSheetCellValue_(sheetIdStr, i, val, sheetNameStr));
   }
   flushSegment();
 }
@@ -283,7 +333,29 @@ function doPost(e) {
       });
     }
 
+    if (action === 'syncFeaturesSeed') {
+      var fSheet = ensureFeaturesSheet_(ss);
+      var rowsToWrite = Array.isArray(payload.rows) && payload.rows.length ? payload.rows : DEFAULT_FEATURES_SEED;
+      var curLast = findLastDataRow_(fSheet, 6);
+      if (curLast >= 2) {
+        fSheet.getRange(2, 1, curLast - 1, 6).clearContent();
+      }
+      if (rowsToWrite.length > 0) {
+        fSheet.getRange(2, 1, rowsToWrite.length, 6).setValues(rowsToWrite);
+      }
+      SpreadsheetApp.flush();
+      return jsonResponse_({
+        ok: true,
+        action: 'syncFeaturesSeed',
+        count: rowsToWrite.length,
+        snapshot: readAllTabs_(ss),
+      });
+    }
+
     var targetSheet = findTargetSheet_(ss, payload.gid, payload.sheetName);
+    if (!targetSheet && payload.sheetName === TMGT_TAB_META.features.name) {
+      targetSheet = ensureFeaturesSheet_(ss);
+    }
     if (!targetSheet) {
       return jsonResponse_({ error: 'Sheet not found' });
     }
