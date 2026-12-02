@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { CalendarClock, CheckCircle2, Eye, ListChecks, Sparkles } from 'lucide-react';
-import type { TmgtFeatureMilestone, TmgtServerItem } from '@/lib/tmgtSheets';
+import type { TmgtFeatureMilestone, TmgtServerItem, TmgtSupportLog } from '@/lib/tmgtSheets';
 import {
   buildSupportCheckKey,
   type EnrichedServerUser,
@@ -74,8 +74,10 @@ interface TodayRadarSectionProps {
     features: TmgtFeatureMilestone[];
     users: EnrichedServerUser[];
   }[];
-  checkedMap: Record<string, boolean>;
-  onToggleCheck: (serverName: string, userName: string, dayNumber: number) => void;
+  supportLogMap: Record<string, TmgtSupportLog>;
+  pendingCounts: Record<string, number>;
+  onToggleCheck: (serverName: string, user: EnrichedServerUser, dayNumber: number) => void;
+  onOpenSupportNote: (serverName: string, user: EnrichedServerUser, dayNumber: number) => void;
   copiedKey: string | null;
   onCopyText: (value: string, key: string) => void;
   onOpenGallery: (feature: TmgtFeatureMilestone) => void;
@@ -87,8 +89,10 @@ export function TodayRadarSection({
   todayGroup,
   filteredDayGroups,
   groupedByServerToday,
-  checkedMap,
+  supportLogMap,
+  pendingCounts,
   onToggleCheck,
+  onOpenSupportNote,
   copiedKey,
   onCopyText,
   onOpenGallery,
@@ -166,8 +170,10 @@ export function TodayRadarSection({
                               idPrefix={`td-${group.day}-${server.name}-${u.name}`}
                               copiedKey={copiedKey}
                               onCopyText={onCopyText}
-                              checked={Boolean(checkedMap[cKey])}
-                              onToggleCheck={() => onToggleCheck(server.name, u.name, group.day)}
+                              supportLog={supportLogMap[cKey]}
+                              savingSupport={Boolean(pendingCounts[cKey])}
+                              onToggleCheck={() => onToggleCheck(server.name, u, group.day)}
+                              onOpenSupportNote={() => onOpenSupportNote(server.name, u, group.day)}
                               onOpenAccount={onOpenAccount}
                             />
                           );
@@ -227,8 +233,10 @@ export function TodayRadarSection({
                     idPrefix={`sv-${server.name}-${u.name}`}
                     copiedKey={copiedKey}
                     onCopyText={onCopyText}
-                    checked={Boolean(checkedMap[cKey])}
-                    onToggleCheck={() => onToggleCheck(server.name, u.name, server.daysRunning)}
+                    supportLog={supportLogMap[cKey]}
+                    savingSupport={Boolean(pendingCounts[cKey])}
+                    onToggleCheck={() => onToggleCheck(server.name, u, server.daysRunning)}
+                    onOpenSupportNote={() => onOpenSupportNote(server.name, u, server.daysRunning)}
                     onOpenAccount={onOpenAccount}
                   />
                 );

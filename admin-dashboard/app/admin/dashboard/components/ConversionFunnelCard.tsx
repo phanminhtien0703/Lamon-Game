@@ -27,28 +27,30 @@ export default function ConversionFunnelCard({
   return (
     <div className="hud-panel hud-corners rounded-xl p-3.5 sm:p-5 flex flex-col justify-between gap-3" id="conversionSection">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2.5 border-b border-cyan-500/20">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/35 text-cyan-300 flex items-center justify-center flex-shrink-0">
-            <Download className="w-4 h-4" />
-          </div>
-          <div>
-            <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex flex-wrap items-center gap-1.5">
-              <span>Thống Kê Tải &amp; Thiết Bị</span>
-              <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
-                CR {analysis.overallCR}%
-              </span>
+      <div className="space-y-2 pb-2.5 border-b border-cyan-500/20">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white whitespace-nowrap">
+              Thống Kê Tải &amp; Thiết Bị
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-              Android APK • iOS App Store • PC • Giftcode
+            <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5 truncate">
+              Android APK • iOS • PC • Giftcode
             </p>
+          </div>
+          <div className="p-2 rounded-lg border bg-cyan-500/15 border-cyan-400/30 text-cyan-300 flex-shrink-0">
+            <Download className="w-4 h-4" />
           </div>
         </div>
 
-        <div className="text-xs font-mono text-slate-200 bg-[#040c1f]/90 px-2.5 py-1 rounded-lg border border-cyan-500/25 self-start sm:self-auto">
-          <strong className="text-cyan-300">{analysis.totalDownloads.toLocaleString()}</strong>
-          <span className="text-slate-400 mx-1">/</span>
-          <span>{analysis.totalTraffic.toLocaleString()}</span>
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
+            CR {analysis.overallCR}%
+          </span>
+          <div className="text-xs font-mono text-slate-200 bg-[#040c1f]/90 px-2.5 py-0.5 rounded-lg border border-cyan-500/25 tabular-nums">
+            <strong className="text-cyan-300">{analysis.totalDownloads.toLocaleString()}</strong>
+            <span className="text-slate-400 mx-1">/</span>
+            <span>{analysis.totalTraffic.toLocaleString()}</span>
+          </div>
         </div>
       </div>
 

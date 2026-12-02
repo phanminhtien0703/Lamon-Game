@@ -10,10 +10,17 @@ import {
   type TmgtRechargeUser,
   type TmgtAccountUser,
   type TmgtFeatureMilestone,
+  type TmgtSupportLog,
   type TmgtSheetsPayload,
   type TmgtMutationPayload,
 } from './tmgtTypes';
-import { fetchTabCsv, httpsRequestText, parseVnNumber, toDriveThumbUrl } from './tmgtHttp';
+import {
+  fetchTabCsv,
+  httpsRequestText,
+  parseSupportLogRows,
+  parseVnNumber,
+  toDriveThumbUrl,
+} from './tmgtHttp';
 
 export * from './tmgtTypes';
 
@@ -55,6 +62,8 @@ interface AppsScriptTabsSnapshot {
   accounts?: string[][];
   features?: string[][];
   featuresGid?: string;
+  supportLogs?: string[][];
+  supportLogsGid?: string;
 }
 
 function buildTmgtPayloadFromRows(
@@ -64,7 +73,9 @@ function buildTmgtPayloadFromRows(
   accountRows: string[][],
   rechargeNotes?: string[][],
   featureRows: string[][] = [],
-  featuresGid?: string
+  featuresGid?: string,
+  supportLogRows: string[][] = [],
+  supportLogsGid?: string
 ): TmgtSheetsPayload {
 
   // 1. DANH SÁCH QUY ĐỔI VẬT PHẨM (rowIndex is 1-based Sheet row: header=1, first data=2)
@@ -215,6 +226,7 @@ function buildTmgtPayloadFromRows(
     });
   }
   features.sort((a, b) => a.day - b.day || a.rowIndex - b.rowIndex);
+  const supportLogs: TmgtSupportLog[] = parseSupportLogRows(supportLogRows);
 
   const totalTopupVnd = recharges.reduce((s, u) => s + u.totalTopupNum, 0);
   const totalPointsSum = recharges.reduce((s, u) => s + u.totalPointsNum, 0);
@@ -228,6 +240,7 @@ function buildTmgtPayloadFromRows(
   return {
     sheetId: TMGT_SHEET_ID,
     featuresGid: featuresGid || TMGT_SHEET_GIDS.features || undefined,
+    supportLogsGid: supportLogsGid || TMGT_SHEET_GIDS.supportLogs || undefined,
     lastUpdated: new Date().toLocaleTimeString('vi-VN', { hour12: false }),
     canWrite: writeMode !== 'readonly',
     writeMode,
@@ -238,6 +251,7 @@ function buildTmgtPayloadFromRows(
     rechargeRedemptionHeaders,
     accounts,
     features,
+    supportLogs,
     summary: {
       totalItems: items.length,
       totalServers: servers.length,
@@ -276,7 +290,9 @@ export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
             parsed.snapshot.accounts,
             parsed.snapshot.rechargeNotes,
             parsed.snapshot.features || [],
-            parsed.snapshot.featuresGid
+            parsed.snapshot.featuresGid,
+            parsed.snapshot.supportLogs || [],
+            parsed.snapshot.supportLogsGid
           );
         }
       }
@@ -285,14 +301,24 @@ export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
     }
   }
 
-  const [itemRows, serverRows, rechargeRows, accountRows, featureRows] = await Promise.all([
+  const [itemRows, serverRows, rechargeRows, accountRows, featureRows, supportLogRows] = await Promise.all([
     fetchTabCsv(TMGT_SHEET_GIDS.items),
     fetchTabCsv(TMGT_SHEET_GIDS.servers),
     fetchTabCsv(TMGT_SHEET_GIDS.recharges),
     fetchTabCsv(TMGT_SHEET_GIDS.accounts),
     TMGT_SHEET_GIDS.features ? fetchTabCsv(TMGT_SHEET_GIDS.features).catch(() => []) : Promise.resolve([]),
+    TMGT_SHEET_GIDS.supportLogs ? fetchTabCsv(TMGT_SHEET_GIDS.supportLogs).catch(() => []) : Promise.resolve([]),
   ]);
-  return buildTmgtPayloadFromRows(itemRows, serverRows, rechargeRows, accountRows, undefined, featureRows);
+  return buildTmgtPayloadFromRows(
+    itemRows,
+    serverRows,
+    rechargeRows,
+    accountRows,
+    undefined,
+    featureRows,
+    undefined,
+    supportLogRows
+  );
 }
 
 export async function mutateTmgtSheet(
@@ -301,6 +327,8 @@ export async function mutateTmgtSheet(
   ok: true;
   mode: TmgtWriteMode;
   data?: TmgtSheetsPayload;
+  supportLogs?: TmgtSupportLog[];
+  supportLogsGid?: string;
   deletedRows?: number;
   syncedServer?: string;
   removedFromServers?: string[];
@@ -390,6 +418,8 @@ export async function mutateTmgtSheet(
       syncedServer?: string | null;
       removedFromServers?: string[];
       snapshot?: AppsScriptTabsSnapshot;
+      supportLogs?: string[][];
+      supportLogsGid?: string;
     } = {};
     try {
       parsed = JSON.parse(text);
@@ -414,14 +444,22 @@ export async function mutateTmgtSheet(
         parsed.snapshot.accounts,
         parsed.snapshot.rechargeNotes,
         parsed.snapshot.features || [],
-        parsed.snapshot.featuresGid
+        parsed.snapshot.featuresGid,
+        parsed.snapshot.supportLogs || [],
+        parsed.snapshot.supportLogsGid
       );
     }
+
+    const supportLogs = Array.isArray(parsed.supportLogs)
+      ? parseSupportLogRows(parsed.supportLogs)
+      : undefined;
 
     return {
       ok: true,
       mode: 'apps_script',
       data,
+      supportLogs,
+      supportLogsGid: parsed.supportLogsGid || undefined,
       deletedRows: parsed.deletedRows,
       syncedServer: parsed.syncedServer || undefined,
       removedFromServers: Array.isArray(parsed.removedFromServers) ? parsed.removedFromServers : undefined,

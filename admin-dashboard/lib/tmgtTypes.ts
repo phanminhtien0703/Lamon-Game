@@ -7,6 +7,7 @@ export const TMGT_SHEET_GIDS = {
   recharges: '938237423',
   accounts: '393577222',
   features: process.env.TMGT_FEATURES_GID || '501133853',
+  supportLogs: process.env.TMGT_SUPPORT_LOGS_GID || '',
 } as const;
 
 export const TMGT_SHEET_NAMES = {
@@ -15,6 +16,7 @@ export const TMGT_SHEET_NAMES = {
   recharges: 'ĐIỂM NẠP USER',
   accounts: 'ACC USER',
   features: 'TÍNH NĂNG THEO NGÀY',
+  supportLogs: 'HỖ TRỢ TÍNH NĂNG',
 } as const;
 
 export type TmgtSheetKey = keyof typeof TMGT_SHEET_GIDS;
@@ -80,9 +82,21 @@ export interface TmgtFeatureMilestone {
   note: string;
 }
 
+export interface TmgtSupportLog {
+  rowIndex: number;
+  dateKey: string;
+  serverName: string;
+  day: number;
+  character: string;
+  account: string;
+  note: string;
+  updatedAt: string;
+}
+
 export interface TmgtSheetsPayload {
   sheetId: string;
   featuresGid?: string;
+  supportLogsGid?: string;
   lastUpdated: string;
   canWrite: boolean;
   writeMode: TmgtWriteMode;
@@ -93,6 +107,7 @@ export interface TmgtSheetsPayload {
   rechargeRedemptionHeaders: string[];
   accounts: TmgtAccountUser[];
   features: TmgtFeatureMilestone[];
+  supportLogs: TmgtSupportLog[];
   summary: {
     totalItems: number;
     totalServers: number;

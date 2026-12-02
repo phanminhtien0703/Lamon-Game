@@ -164,9 +164,13 @@ export default function AcquisitionCard({ chronologicalItems }: AcquisitionCardP
 
             {/* Active Channel Comparison List (Borderless, Single Overlaid Track) */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between px-2 text-[10px] font-mono uppercase text-slate-400">
+              <div className="flex items-center justify-between gap-2 px-2 text-[10px] font-mono uppercase text-slate-400">
                 <span>Nguồn có biến động</span>
-                <span>Nay / Qua</span>
+                <div className="flex items-center gap-1.5 flex-shrink-0 tabular-nums">
+                  <span className="w-10 text-center text-cyan-300/90">Nay</span>
+                  <span className="w-10 text-center">Qua</span>
+                  <span className="w-14 text-center">Thay đổi</span>
+                </div>
               </div>
 
               {activeChannels.map((ch) => {
@@ -193,10 +197,10 @@ export default function AcquisitionCard({ chronologicalItems }: AcquisitionCardP
                         <span className="font-semibold text-slate-100 truncate">{ch.label}</span>
                       </div>
 
-                      <div className="flex items-center gap-2 font-mono flex-shrink-0">
-                        <span className="text-white font-bold tabular-nums">{ch.today}</span>
-                        <span className="text-slate-500 text-[11px] tabular-nums">/ {ch.yesterday}</span>
-                        <span className={`min-w-[30px] text-right text-[11px] font-bold tabular-nums ${diffColor}`}>
+                      <div className="flex items-center gap-1.5 font-mono flex-shrink-0 tabular-nums">
+                        <span className="w-10 text-center text-white font-bold">{ch.today}</span>
+                        <span className="w-10 text-center text-slate-400 text-[11px]">{ch.yesterday}</span>
+                        <span className={`w-14 text-center text-[11px] font-bold ${diffColor}`}>
                           {ch.diff > 0 ? `+${ch.diff}` : ch.diff}
                         </span>
                       </div>

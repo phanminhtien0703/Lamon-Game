@@ -10,9 +10,11 @@ import {
   Crown,
   ExternalLink,
   MessageCircle,
+  StickyNote,
   User,
   UserCheck,
 } from 'lucide-react';
+import type { TmgtSupportLog } from '@/lib/tmgtSheets';
 import { isHttpUrl, type EnrichedServerUser } from '../utils/featureSchedule';
 
 interface TmgtFeatureUserRowProps {
@@ -20,8 +22,10 @@ interface TmgtFeatureUserRowProps {
   idPrefix: string;
   copiedKey: string | null;
   onCopyText: (value: string, key: string) => void;
-  checked?: boolean;
+  supportLog?: TmgtSupportLog;
+  savingSupport?: boolean;
   onToggleCheck?: () => void;
+  onOpenSupportNote?: () => void;
   onOpenAccount?: (userName: string) => void;
 }
 
@@ -80,10 +84,13 @@ export function TmgtFeatureUserRow({
   idPrefix,
   copiedKey,
   onCopyText,
-  checked,
+  supportLog,
+  savingSupport = false,
   onToggleCheck,
+  onOpenSupportNote,
   onOpenAccount,
 }: TmgtFeatureUserRowProps) {
+  const checked = Boolean(supportLog);
   const nameCopied = copiedKey === `${idPrefix}-name`;
   const accountCopied = copiedKey === `${idPrefix}-account`;
   const isOfflineWarn = user.daysInactiveNum !== null && user.daysInactiveNum >= 10;
@@ -185,6 +192,30 @@ export function TmgtFeatureUserRow({
           </button>
         )}
 
+        {supportLog?.note && onOpenSupportNote && (
+          <button
+            type="button"
+            onClick={onOpenSupportNote}
+            title={`Ghi chú CSKH${supportLog.updatedAt ? ` (${supportLog.updatedAt})` : ''}: ${supportLog.note}`}
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-[11px] text-amber-200 transition cursor-pointer max-w-[190px]"
+          >
+            <StickyNote className="w-3 h-3 text-amber-300 flex-shrink-0" />
+            <span className="truncate">{supportLog.note}</span>
+          </button>
+        )}
+
+        {onOpenSupportNote && !supportLog?.note && (
+          <button
+            type="button"
+            onClick={onOpenSupportNote}
+            title="Thêm ghi chú CSKH lên Google Sheet"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800/70 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-[11px] font-medium text-slate-300 hover:text-cyan-200 transition cursor-pointer"
+          >
+            <StickyNote className="w-3 h-3 text-cyan-400" />
+            <span>Note</span>
+          </button>
+        )}
+
         {onToggleCheck && (
           <button
             type="button"
@@ -201,6 +232,12 @@ export function TmgtFeatureUserRow({
               <Circle className="w-3.5 h-3.5 text-slate-400" />
             )}
             <span>{checked ? 'Đã hỗ trợ' : 'Đánh dấu'}</span>
+            {savingSupport && (
+              <span
+                title="Đang đồng bộ lên Google Sheet..."
+                className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse ml-0.5"
+              />
+            )}
           </button>
         )}
       </div>
