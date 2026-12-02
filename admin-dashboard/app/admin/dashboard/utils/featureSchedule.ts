@@ -225,10 +225,14 @@ export interface TodaySupportSummary {
   }[];
 }
 
-export function summarizeTodayFeatureSupport(data: TmgtSheetsPayload): TodaySupportSummary {
+export function summarizeTodayFeatureSupport(
+  data: TmgtSheetsPayload,
+  todayKey = getLocalDateKey()
+): TodaySupportSummary {
   const enrich = createUserEnricher(data.recharges || [], data.accounts || []);
   const todayGroups = buildTodayDayGroups(data.features || [], data.servers || [], enrich);
   const upcomingGroups = buildUpcomingDayGroups(data.features || [], data.servers || [], enrich, 3);
+  const logMap = buildSupportLogMap(data.supportLogs || []);
 
   let todayFeatureCount = 0;
   let todayServerCount = 0;
@@ -238,23 +242,32 @@ export function summarizeTodayFeatureSupport(data: TmgtSheetsPayload): TodaySupp
   const serverHighlights: TodaySupportSummary['serverHighlights'] = [];
 
   for (const g of todayGroups) {
-    todayFeatureCount += g.features.length;
+    let dayHasPendingServer = false;
     for (const s of g.servers) {
       if (s.users.length === 0) continue;
+      const pendingUsers = s.users.filter(
+        (u) => !logMap[buildSupportCheckKey(todayKey, s.server.name, u.name, g.day)]
+      );
+      if (pendingUsers.length === 0) continue;
+
+      dayHasPendingServer = true;
       todayServerCount++;
-      todayUserCount += s.users.length;
-      const vipCount = s.users.filter((u) => u.isVip).length;
-      const dormantCount = s.users.filter((u) => isDormantVip(u)).length;
+      todayUserCount += pendingUsers.length;
+      const vipCount = pendingUsers.filter((u) => u.isVip).length;
+      const dormantCount = pendingUsers.filter((u) => isDormantVip(u)).length;
       todayVipCount += vipCount;
       dormantVipTodayCount += dormantCount;
       serverHighlights.push({
         serverName: s.server.name,
         day: g.day,
         featureCount: g.features.length,
-        userCount: s.users.length,
+        userCount: pendingUsers.length,
         vipCount,
         dormantVipCount: dormantCount,
       });
+    }
+    if (dayHasPendingServer) {
+      todayFeatureCount += g.features.length;
     }
   }
 
