@@ -17,7 +17,7 @@ export function TmgtTodaySummaryWidget({
 
   const hasTodayWork = summary.todayServerCount > 0;
   const totalDormant = summary.dormantVipTodayCount + summary.dormantVipUpcomingCount;
-  if (!hasTodayWork && totalDormant === 0) return null;
+  if (!hasTodayWork) return null;
 
   return (
     <section className="hud-panel rounded-xl px-3.5 sm:px-4 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3 border-emerald-500/30 bg-gradient-to-r from-[#06182c]/95 via-[#051226]/95 to-[#06152b]/95">
