@@ -1,5 +1,5 @@
 import https from 'node:https';
-import { TMGT_SHEET_ID } from './tmgtTypes';
+import { TMGT_SHEET_ID, type TmgtSupportLog } from './tmgtTypes';
 
 /**
  * RFC-4180 compatible CSV parser (handles quoted commas & multiline fields)
@@ -194,4 +194,41 @@ export async function fetchTabCsv(gid: string): Promise<string[][]> {
     throw new Error(`Sheet gid=${gid} chưa bật quyền xem công khai hoặc trả về HTML`);
   }
   return parseCSV(res.text);
+}
+
+/** Normalizes both YYYY-MM-DD and DD/MM/YYYY sheet values to YYYY-MM-DD. */
+export function normalizeSupportDateKey(raw: string): string {
+  const s = raw.trim().replace(/^'+/, '');
+  const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+  if (iso) {
+    return `${iso[1]}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+  }
+  const dmy = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+  if (dmy) {
+    return `${dmy[3]}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+  }
+  return s;
+}
+
+export function parseSupportLogRows(rows: string[][] = []): TmgtSupportLog[] {
+  const logs: TmgtSupportLog[] = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    const dateKey = normalizeSupportDateKey(r[0] || '');
+    const serverName = (r[1] || '').trim();
+    const day = parseVnNumber(r[2] || '0');
+    const character = (r[3] || '').trim();
+    if (!dateKey || !serverName || !character || day <= 0) continue;
+    logs.push({
+      rowIndex: i + 1,
+      dateKey,
+      serverName,
+      day,
+      character,
+      account: (r[4] || '').trim(),
+      note: (r[5] || '').trim(),
+      updatedAt: (r[6] || '').trim(),
+    });
+  }
+  return logs;
 }

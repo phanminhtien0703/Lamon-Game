@@ -1,12 +1,13 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AlertTriangle, BellRing, CalendarClock, Flame, Layers, Server, Users } from 'lucide-react';
 import type {
   TmgtAccountUser,
   TmgtFeatureMilestone,
   TmgtRechargeUser,
   TmgtServerItem,
+  TmgtSupportLog,
 } from '@/lib/tmgtSheets';
 import {
   buildSupportCheckKey,
@@ -17,28 +18,35 @@ import {
   isDormantVip,
   type EnrichedServerUser,
 } from '../utils/featureSchedule';
+import {
+  useOptimisticSupport,
+  type DeleteSupportLogFn,
+  type SaveSupportLogFn,
+} from '../utils/useOptimisticSupport';
 import { TodayRadarSection, UpcomingRadarSection } from './TmgtFeatureSections';
 import { TmgtFeatureCatalog } from './TmgtFeatureCatalog';
 import { TmgtFeatureGalleryModal } from './TmgtFeatureGalleryModal';
+import { TmgtSupportNoteModal, type SupportNoteTarget } from './TmgtSupportNoteModal';
 
 type FeatureSubTab = 'today' | 'upcoming' | 'catalog';
 type TodayFilterMode = 'all' | 'has_users' | 'vip_only' | 'vip_dormant' | 'unchecked';
 type UpcomingFilterMode = 'all' | 'vip_only' | 'vip_dormant';
 type TodayGroupMode = 'by_day' | 'by_server';
 
-const CHECKLIST_STORAGE_KEY = 'tmgt_feature_support_checks_v1';
-
 interface TmgtFeaturesTabProps {
   features: TmgtFeatureMilestone[];
   servers: TmgtServerItem[];
   recharges: TmgtRechargeUser[];
   accounts: TmgtAccountUser[];
+  supportLogs: TmgtSupportLog[];
   search: string;
   copiedKey: string | null;
   onCopyText: (value: string, key: string) => void;
   onAddFeature: () => void;
   onEditFeature: (feature: TmgtFeatureMilestone) => void;
   onDeleteFeature: (feature: TmgtFeatureMilestone) => void;
+  onSaveSupportLog: SaveSupportLogFn;
+  onDeleteSupportLog: DeleteSupportLogFn;
   onOpenAccount?: (userName: string) => void;
   renderHudKpiCard: (opts: {
     title: string;
@@ -55,12 +63,15 @@ export function TmgtFeaturesTab({
   servers,
   recharges,
   accounts,
+  supportLogs,
   search,
   copiedKey,
   onCopyText,
   onAddFeature,
   onEditFeature,
   onDeleteFeature,
+  onSaveSupportLog,
+  onDeleteSupportLog,
   onOpenAccount,
   renderHudKpiCard,
 }: TmgtFeaturesTabProps) {
@@ -69,36 +80,36 @@ export function TmgtFeaturesTab({
   const [upcomingFilter, setUpcomingFilter] = useState<UpcomingFilterMode>('all');
   const [todayGroup, setTodayGroup] = useState<TodayGroupMode>('by_day');
   const [lookaheadDays, setLookaheadDays] = useState<1 | 3 | 7>(3);
-  const [checkedMap, setCheckedMap] = useState<Record<string, boolean>>({});
+  const [noteTarget, setNoteTarget] = useState<SupportNoteTarget | null>(null);
   const [galleryFeature, setGalleryFeature] = useState<TmgtFeatureMilestone | null>(null);
 
   const todayKey = useMemo(() => getLocalDateKey(), []);
+  const {
+    effectiveLogMap: supportLogMap,
+    pendingCounts,
+    toggleSupport: handleToggleSupport,
+    saveSupportNote,
+  } = useOptimisticSupport({
+    supportLogs,
+    todayKey,
+    onSaveSupportLog,
+    onDeleteSupportLog,
+  });
 
-  useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CHECKLIST_STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Record<string, boolean>;
-        const onlyToday: Record<string, boolean> = {};
-        for (const [k, v] of Object.entries(parsed)) {
-          if (v && k.startsWith(`${todayKey}::`)) onlyToday[k] = true;
-        }
-        setCheckedMap(onlyToday);
-      }
-    } catch {}
-  }, [todayKey]);
+  const handleOpenSupportNote = (
+    serverName: string,
+    user: EnrichedServerUser,
+    dayNumber: number
+  ) => {
+    const key = buildSupportCheckKey(todayKey, serverName, user.name, dayNumber);
+    setNoteTarget({ serverName, day: dayNumber, user, existingLog: supportLogMap[key] });
+  };
 
-  const toggleSupportCheck = (serverName: string, userName: string, dayNumber: number) => {
-    const key = buildSupportCheckKey(todayKey, serverName, userName, dayNumber);
-    setCheckedMap((prev) => {
-      const next = { ...prev };
-      if (next[key]) delete next[key];
-      else next[key] = true;
-      try {
-        localStorage.setItem(CHECKLIST_STORAGE_KEY, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  const handleSaveSupportNote = async (noteText: string) => {
+    if (!noteTarget) return;
+    const { serverName, day, user } = noteTarget;
+    saveSupportNote(serverName, user, day, noteText);
+    setNoteTarget(null);
   };
 
   const enrichUser = useMemo(() => createUserEnricher(recharges, accounts), [recharges, accounts]);
@@ -132,7 +143,7 @@ export function TmgtFeaturesTab({
           if (u.isVip) vipUsersToday++;
           if (isDormantVip(u)) dormantVipToday++;
           const cKey = buildSupportCheckKey(todayKey, s.server.name, u.name, g.day);
-          if (checkedMap[cKey]) doneCount++;
+          if (supportLogMap[cKey]) doneCount++;
         }
       }
     }
@@ -156,7 +167,7 @@ export function TmgtFeaturesTab({
       doneCount,
       upcomingFeatureCount,
     };
-  }, [todayGroups, upcomingGroups, checkedMap, todayKey]);
+  }, [todayGroups, upcomingGroups, supportLogMap, todayKey]);
 
   const filteredDayGroups = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -165,7 +176,7 @@ export function TmgtFeaturesTab({
       if (todayFilter === 'vip_dormant' && !isDormantVip(u)) return false;
       if (todayFilter === 'unchecked') {
         const key = buildSupportCheckKey(todayKey, serverName, u.name, day);
-        if (checkedMap[key]) return false;
+        if (supportLogMap[key]) return false;
       }
       return true;
     };
@@ -208,7 +219,7 @@ export function TmgtFeaturesTab({
         return { day: g.day, features: g.features, servers: filteredServers };
       })
       .filter((g) => g.servers.length > 0);
-  }, [todayGroups, todayFilter, search, checkedMap, todayKey]);
+  }, [todayGroups, todayFilter, search, supportLogMap, todayKey]);
 
   const groupedByServerToday = useMemo(() => {
     const list: {
@@ -467,8 +478,10 @@ export function TmgtFeaturesTab({
             todayGroup={todayGroup}
             filteredDayGroups={filteredDayGroups}
             groupedByServerToday={groupedByServerToday}
-            checkedMap={checkedMap}
-            onToggleCheck={toggleSupportCheck}
+            supportLogMap={supportLogMap}
+            pendingCounts={pendingCounts}
+            onToggleCheck={handleToggleSupport}
+            onOpenSupportNote={handleOpenSupportNote}
             copiedKey={copiedKey}
             onCopyText={onCopyText}
             onOpenGallery={setGalleryFeature}
@@ -507,6 +520,13 @@ export function TmgtFeaturesTab({
         onCopyText={onCopyText}
         onEdit={onEditFeature}
         onClose={() => setGalleryFeature(null)}
+      />
+
+      <TmgtSupportNoteModal
+        target={noteTarget}
+        saving={false}
+        onClose={() => setNoteTarget(null)}
+        onSave={handleSaveSupportNote}
       />
     </div>
   );

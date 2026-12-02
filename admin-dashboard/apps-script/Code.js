@@ -6,6 +6,7 @@ var TMGT_TAB_META = {
   recharges: { gid: '938237423', name: 'ĐIỂM NẠP USER', cols: 0 },
   accounts: { gid: '393577222', name: 'ACC USER', cols: 10 },
   features: { gid: '501133853', name: 'TÍNH NĂNG THEO NGÀY', cols: 6 },
+  supportLogs: { gid: '', name: 'HỖ TRỢ TÍNH NĂNG', cols: 7 },
 };
 
 var DEFAULT_FEATURES_SEED = [
@@ -43,6 +44,21 @@ function ensureFeaturesSheet_(ss) {
   if (DEFAULT_FEATURES_SEED.length > 0) {
     sheet.getRange(2, 1, DEFAULT_FEATURES_SEED.length, 6).setValues(DEFAULT_FEATURES_SEED);
   }
+  SpreadsheetApp.flush();
+  return sheet;
+}
+
+function ensureSupportLogsSheet_(ss) {
+  var existing = ss.getSheetByName(TMGT_TAB_META.supportLogs.name);
+  if (existing) return existing;
+
+  var sheet = ss.insertSheet(TMGT_TAB_META.supportLogs.name);
+  var headers = [['Ngày hỗ trợ', 'Server', 'Mốc ngày', 'Nhân vật', 'Tài khoản', 'Ghi chú CSKH', 'Cập nhật lúc']];
+  sheet.getRange(1, 1, 1, 7).setValues(headers).setFontWeight('bold');
+  sheet.setFrozenRows(1);
+  // Keep dateKey (YYYY-MM-DD) & account as plain text so Sheets locale does not reformat them
+  sheet.getRange('A:A').setNumberFormat('@');
+  sheet.getRange('E:E').setNumberFormat('@');
   SpreadsheetApp.flush();
   return sheet;
 }
@@ -180,10 +196,16 @@ function readAllTabs_(ss) {
     if (!sheet && key === 'features') {
       sheet = ensureFeaturesSheet_(ss);
     }
+    if (!sheet && key === 'supportLogs') {
+      sheet = ensureSupportLogsSheet_(ss);
+    }
     var rows = readSheetRows_(sheet, meta.cols);
     out[key] = rows;
     if (key === 'features' && sheet) {
       out.featuresGid = String(sheet.getSheetId());
+    }
+    if (key === 'supportLogs' && sheet) {
+      out.supportLogsGid = String(sheet.getSheetId());
     }
     if (key === 'recharges' && sheet && rows.length > 0 && rows[0].length > 0) {
       out.rechargeNotes = sheet.getRange(1, 1, rows.length, rows[0].length).getNotes();
@@ -233,6 +255,10 @@ function coerceSheetCellValue_(sheetIdStr, colIdxZero, val, sheetNameStr) {
   }
   if (sheetNameStr === TMGT_TAB_META.features.name && colIdxZero === 0) {
     return parseSheetNumeric_(val);
+  }
+  if (sheetNameStr === TMGT_TAB_META.supportLogs.name) {
+    if (colIdxZero === 2) return parseSheetNumeric_(val);
+    if (colIdxZero === 0 || colIdxZero === 4) return "'" + String(val || '').replace(/^'+/, '');
   }
   return val;
 }
@@ -356,6 +382,9 @@ function doPost(e) {
     if (!targetSheet && payload.sheetName === TMGT_TAB_META.features.name) {
       targetSheet = ensureFeaturesSheet_(ss);
     }
+    if (!targetSheet && payload.sheetName === TMGT_TAB_META.supportLogs.name) {
+      targetSheet = ensureSupportLogsSheet_(ss);
+    }
     if (!targetSheet) {
       return jsonResponse_({ error: 'Sheet not found' });
     }
@@ -457,6 +486,15 @@ function doPost(e) {
     }
 
     SpreadsheetApp.flush();
+    if (String(targetSheet.getName()) === TMGT_TAB_META.supportLogs.name) {
+      return jsonResponse_({
+        ok: true,
+        action: action,
+        rowIndex: rowIndex || null,
+        supportLogs: readSheetRows_(targetSheet, TMGT_TAB_META.supportLogs.cols),
+        supportLogsGid: String(targetSheet.getSheetId()),
+      });
+    }
     return jsonResponse_({
       ok: true,
       action: action,

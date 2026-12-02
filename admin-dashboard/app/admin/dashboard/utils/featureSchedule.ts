@@ -4,6 +4,7 @@ import type {
   TmgtRechargeUser,
   TmgtServerItem,
   TmgtSheetsPayload,
+  TmgtSupportLog,
 } from '@/lib/tmgtSheets';
 
 export interface EnrichedServerUser {
@@ -57,6 +58,24 @@ export function buildSupportCheckKey(
   dayNumber: number
 ): string {
   return `${dateKey}::${serverName.trim().toLowerCase()}::${userName.trim().toLowerCase()}::day${dayNumber}`;
+}
+
+export function buildSupportLogMap(supportLogs: TmgtSupportLog[]): Record<string, TmgtSupportLog> {
+  const map: Record<string, TmgtSupportLog> = {};
+  for (const log of supportLogs) {
+    const key = buildSupportCheckKey(log.dateKey, log.serverName, log.character, log.day);
+    map[key] = log;
+  }
+  return map;
+}
+
+export function formatSupportTimestamp(date = new Date()): string {
+  const hh = String(date.getHours()).padStart(2, '0');
+  const mi = String(date.getMinutes()).padStart(2, '0');
+  const dd = String(date.getDate()).padStart(2, '0');
+  const mm = String(date.getMonth() + 1).padStart(2, '0');
+  const yyyy = date.getFullYear();
+  return `${hh}:${mi} ${dd}/${mm}/${yyyy}`;
 }
 
 export function groupFeaturesByDay(

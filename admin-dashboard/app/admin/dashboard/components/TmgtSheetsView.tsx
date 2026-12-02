@@ -30,6 +30,7 @@ import type {
   TmgtRechargeUser,
   TmgtAccountUser,
   TmgtFeatureMilestone,
+  TmgtSupportLog,
 } from '@/lib/tmgtSheets';
 import {
   TmgtCrudModal,
@@ -663,6 +664,125 @@ export default function TmgtSheetsView({
     }
   };
 
+  const handleSaveSupportLog = async ({
+    existingLog,
+    values,
+    label,
+    silent = false,
+  }: {
+    existingLog?: TmgtSupportLog;
+    values: (string | number)[];
+    label: string;
+    silent?: boolean;
+  }): Promise<TmgtSupportLog[] | null> => {
+    setMutationError(null);
+    const isUpdate = Boolean(existingLog && existingLog.rowIndex >= 2);
+    try {
+      const res = await fetch('/api/admin/tmgt-sheets', {
+        method: isUpdate ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: isUpdate ? 'update' : 'add',
+          sheet: 'supportLogs',
+          rowIndex: isUpdate ? existingLog!.rowIndex : undefined,
+          values: values.map((v) => String(v)),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
+        setMutationError(json?.error || 'Không thể lưu trạng thái hỗ trợ lên Google Sheet.');
+        return null;
+      }
+      let nextLogs: TmgtSupportLog[] = [];
+      if (Array.isArray(json?.supportLogs)) {
+        nextLogs = json.supportLogs as TmgtSupportLog[];
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                supportLogs: nextLogs,
+                ...(json.supportLogsGid ? { supportLogsGid: json.supportLogsGid } : {}),
+              }
+            : prev
+        );
+        setError(null);
+      } else if (json?.data) {
+        nextLogs = json.data.supportLogs || [];
+        setData(json.data);
+        setError(null);
+      } else {
+        await fetchSheets(true);
+      }
+      if (!silent) {
+        showSuccessToast(
+          isUpdate ? 'edit' : 'add',
+          isUpdate ? 'Đã cập nhật ghi chú hỗ trợ' : 'Đã đánh dấu hỗ trợ lên Sheet',
+          `${label} đã được ghi vào tab HỖ TRỢ TÍNH NĂNG.`
+        );
+      }
+      return nextLogs;
+    } catch (err: unknown) {
+      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi lưu hỗ trợ');
+      return null;
+    }
+  };
+
+  const handleDeleteSupportLog = async (
+    log: TmgtSupportLog,
+    silent = false
+  ): Promise<TmgtSupportLog[] | null> => {
+    setMutationError(null);
+    try {
+      const res = await fetch('/api/admin/tmgt-sheets', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'delete',
+          sheet: 'supportLogs',
+          rowIndex: log.rowIndex,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok) {
+        if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
+        setMutationError(json?.error || 'Không thể bỏ đánh dấu hỗ trợ trên Google Sheet.');
+        return null;
+      }
+      let nextLogs: TmgtSupportLog[] = [];
+      if (Array.isArray(json?.supportLogs)) {
+        nextLogs = json.supportLogs as TmgtSupportLog[];
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                supportLogs: nextLogs,
+                ...(json.supportLogsGid ? { supportLogsGid: json.supportLogsGid } : {}),
+              }
+            : prev
+        );
+        setError(null);
+      } else if (json?.data) {
+        nextLogs = json.data.supportLogs || [];
+        setData(json.data);
+        setError(null);
+      } else {
+        await fetchSheets(true);
+      }
+      if (!silent) {
+        showSuccessToast(
+          'delete',
+          'Đã bỏ đánh dấu hỗ trợ',
+          `Đã gỡ log hỗ trợ của ${log.character} (${log.serverName}) khỏi Sheet.`
+        );
+      }
+      return nextLogs;
+    } catch (err: unknown) {
+      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi gỡ hỗ trợ');
+      return null;
+    }
+  };
+
   const renderRedemptionActions = (u: TmgtRechargeUser, centered = false) => {
     const count = u.redemptions.length;
     const hasNotes = u.redemptions.some((r) => Boolean(r.note));
@@ -1090,6 +1210,7 @@ export default function TmgtSheetsView({
               servers={data.servers}
               recharges={data.recharges}
               accounts={data.accounts}
+              supportLogs={data.supportLogs || []}
               search={search}
               copiedKey={copiedKey}
               onCopyText={handleCopy}
@@ -1108,6 +1229,8 @@ export default function TmgtSheetsView({
               onDeleteFeature={(f) =>
                 handleDelete('features', f.rowIndex, `Ngày ${f.day} - ${f.name}`)
               }
+              onSaveSupportLog={handleSaveSupportLog}
+              onDeleteSupportLog={handleDeleteSupportLog}
               onOpenAccount={handleOpenAccUser}
               renderHudKpiCard={renderHudKpiCard}
             />
