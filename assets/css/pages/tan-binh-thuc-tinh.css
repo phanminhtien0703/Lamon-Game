@@ -235,7 +235,9 @@ body.tbtt-body::-webkit-scrollbar-thumb:hover {
 }
 
 /* Background image & overlays */
+/* Hero scene 1 (JS swaps scenes inline); mobile gets a 900px variant */
 .tbtt-hero-bg {
+    background-image: url('/images/tbtt/tbtt-1.webp');
     position: absolute;
     top: 0;
     left: 0;
@@ -1765,5 +1767,10 @@ body.tbtt-body::-webkit-scrollbar-thumb:hover {
 
     #sidebottom-root .sidebottom ul li a.active span {
         color: #ffffff !important;
+    }
+}
+@media (max-width: 768px) {
+    .tbtt-hero-bg {
+        background-image: url('/images/tbtt/tbtt-1-mobile.webp');
     }
 }

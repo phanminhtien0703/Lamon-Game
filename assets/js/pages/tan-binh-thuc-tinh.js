@@ -18,12 +18,19 @@ document.addEventListener('DOMContentLoaded', function () {
     // === 2. Hero Background & Thumbnail Switcher ===
     const heroBg = document.getElementById('heroBg');
     const thumbItems = document.querySelectorAll('.tbtt-thumb-item');
-    const scenes = [
-        '/images/tbtt/tbtt-1.jpg',
-        '/images/tbtt/tbtt-2.jpg',
-        '/images/tbtt/tbtt-3.jpg',
-        '/images/tbtt/tbtt-4.jpg'
+    const desktopScenes = [
+        '/images/tbtt/tbtt-1.webp',
+        '/images/tbtt/tbtt-2.webp',
+        '/images/tbtt/tbtt-3.webp',
+        '/images/tbtt/tbtt-4.webp'
     ];
+    const mobileScenes = [
+        '/images/tbtt/tbtt-1-mobile.webp',
+        '/images/tbtt/tbtt-2-mobile.webp',
+        '/images/tbtt/tbtt-3-mobile.webp',
+        '/images/tbtt/tbtt-4-mobile.webp'
+    ];
+    const scenes = window.matchMedia('(max-width: 768px)').matches ? mobileScenes : desktopScenes;
     let currentSceneIdx = 0;
 
     function switchScene(idx) {
