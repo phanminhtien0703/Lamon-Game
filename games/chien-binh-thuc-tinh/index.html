@@ -29,7 +29,8 @@
     <meta name="twitter:image" content="https://lamongame.com/images/tbtt/tbtt-banner-size-16,9.jpg" />
 
     <link rel="icon" href="/images/tbtt/tbtt-logo.jpg" type="image/jpeg" sizes="32x32">
-    <link rel="preload" as="image" href="/images/tbtt/tbtt-1.jpg">
+    <link rel="preload" as="image" href="/images/tbtt/tbtt-1-mobile.webp" media="(max-width: 768px)" fetchpriority="high">
+    <link rel="preload" as="image" href="/images/tbtt/tbtt-1.webp" media="(min-width: 769px)" fetchpriority="high">
 
     <!-- Google Fonts: Cinzel & Philosopher, Plus Jakarta Sans for UI -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,7 +57,7 @@
     </script>
 
     <!-- Master Stylesheet for Chiến Binh Thức Tỉnh -->
-    <link rel="stylesheet" href="/assets/css/pages/tan-binh-thuc-tinh.css?v=8">
+    <link rel="stylesheet" href="/assets/css/pages/tan-binh-thuc-tinh.css?v=9">
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
@@ -97,7 +98,7 @@
     <!-- 2. HERO SECTION -->
     <section class="tbtt-hero" id="hero">
         <!-- Background Layer with Smooth Dynamic Switcher -->
-        <div class="tbtt-hero-bg" id="heroBg" style="background-image: url('/images/tbtt/tbtt-1.jpg');"></div>
+        <div class="tbtt-hero-bg" id="heroBg"></div>
         <div class="tbtt-hero-overlay"></div>
 
         <div class="tbtt-hero-container">
@@ -167,16 +168,16 @@
                 <!-- Thumbnail Switcher Carousel -->
                 <div class="tbtt-hero-thumbs">
                     <div class="tbtt-thumb-item active" data-index="0" title="Thánh Điện Hư Không">
-                        <img src="/images/tbtt/tbtt-1.jpg" alt="Thánh Điện Hư Không" width="82" height="48">
+                        <img src="/images/tbtt/tbtt-1-thumb.webp" alt="Thánh Điện Hư Không" width="82" height="48">
                     </div>
                     <div class="tbtt-thumb-item" data-index="1" title="Rừng Thiêng Cổ Thụ">
-                        <img src="/images/tbtt/tbtt-2.jpg" alt="Rừng Thiêng Cổ Thụ" width="82" height="48">
+                        <img src="/images/tbtt/tbtt-2-thumb.webp" alt="Rừng Thiêng Cổ Thụ" width="82" height="48">
                     </div>
                     <div class="tbtt-thumb-item" data-index="2" title="Cảng Biển Phiêu Lưu">
-                        <img src="/images/tbtt/tbtt-3.jpg" alt="Cảng Biển Phiêu Lưu" width="82" height="48">
+                        <img src="/images/tbtt/tbtt-3-thumb.webp" alt="Cảng Biển Phiêu Lưu" width="82" height="48">
                     </div>
                     <div class="tbtt-thumb-item" data-index="3" title="Biệt Đội Thức Tỉnh">
-                        <img src="/images/tbtt/tbtt-4.jpg" alt="Biệt Đội Thức Tỉnh" width="82" height="48">
+                        <img src="/images/tbtt/tbtt-4-thumb.webp" alt="Biệt Đội Thức Tỉnh" width="82" height="48">
                     </div>
                 </div>
             </div>
@@ -214,48 +215,48 @@
             <button class="tbtt-gallery-arrow prev" id="galleryPrev" aria-label="Xem ảnh trước">‹</button>
             <div class="tbtt-gallery-track" id="galleryTrack">
                 <!-- Card 1: tbtt-5 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-5.jpg">
-                    <img src="/images/tbtt/tbtt-5.jpg" alt="Đội Hình Anh Linh" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-5.webp">
+                    <img src="/images/tbtt/tbtt-5-thumb.webp" decoding="async" alt="Đội Hình Anh Linh" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Đội Hình Anh Linh</span>
                     </div>
                 </div>
 
                 <!-- Card 2: tbtt-6 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-6.jpg">
-                    <img src="/images/tbtt/tbtt-6.jpg" alt="Trang Bị Thần Dực" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-6.webp">
+                    <img src="/images/tbtt/tbtt-6-thumb.webp" decoding="async" alt="Trang Bị Thần Dực" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Trang Bị Thần Dực</span>
                     </div>
                 </div>
 
                 <!-- Card 3: tbtt-7 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-7.jpg">
-                    <img src="/images/tbtt/tbtt-7.jpg" alt="Rồng Ma Tìm Bảo" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-7.webp">
+                    <img src="/images/tbtt/tbtt-7-thumb.webp" decoding="async" alt="Rồng Ma Tìm Bảo" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Rồng Ma Tìm Bảo</span>
                     </div>
                 </div>
 
                 <!-- Card 4: tbtt-8 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-8.jpg">
-                    <img src="/images/tbtt/tbtt-8.jpg" alt="Triệu Hồi Pet USR" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-8.webp">
+                    <img src="/images/tbtt/tbtt-8-thumb.webp" decoding="async" alt="Triệu Hồi Pet USR" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Triệu Hồi Pet USR</span>
                     </div>
                 </div>
 
                 <!-- Card 5: tbtt-9 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-9.jpg">
-                    <img src="/images/tbtt/tbtt-9.jpg" alt="Chiến Cơ Hoàng Nữ" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-9.webp">
+                    <img src="/images/tbtt/tbtt-9-thumb.webp" decoding="async" alt="Chiến Cơ Hoàng Nữ" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Chiến Cơ Hoàng Nữ</span>
                     </div>
                 </div>
 
                 <!-- Card 6: tbtt-10 -->
-                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-10.jpg">
-                    <img src="/images/tbtt/tbtt-10.jpg" alt="Thức Tỉnh Tướng UR" width="400" height="225" loading="lazy">
+                <div class="tbtt-gallery-card" data-full="/images/tbtt/tbtt-10.webp">
+                    <img src="/images/tbtt/tbtt-10-thumb.webp" decoding="async" alt="Thức Tỉnh Tướng UR" width="400" height="225" loading="lazy">
                     <div class="tbtt-card-zoom-overlay">
                         <span class="tbtt-card-caption">Thức Tỉnh Tướng UR</span>
                     </div>
@@ -545,7 +546,7 @@
             ]
         });
     </script>
-    <script src="/assets/js/pages/tan-binh-thuc-tinh.js?v=3"></script>
+    <script src="/assets/js/pages/tan-binh-thuc-tinh.js?v=4"></script>
     <!-- Download Notice & Giftcode Modal -->
     <script src="/components/download-notice-modal.js" defer></script>
 </body>
