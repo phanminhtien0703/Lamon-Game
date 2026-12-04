@@ -4,6 +4,7 @@ import {
   mutateTmgtSheet,
   TmgtMutationPayload,
 } from '@/lib/tmgtSheets';
+import { ROW_MISMATCH_CODE, TmgtRowMismatchError, sanitizeRowMatch } from '@/lib/tmgtRowMatch';
 
 export const dynamic = 'force-dynamic';
 
@@ -57,6 +58,7 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       action,
       sheet: body.sheet,
       rowIndex: body.rowIndex,
+      match: sanitizeRowMatch(body.match),
       values: body.values,
       notes: body.notes,
       secondaryAdd: body.secondaryAdd,
@@ -85,6 +87,9 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       data: freshData,
     });
   } catch (error: unknown) {
+    if (error instanceof TmgtRowMismatchError) {
+      return NextResponse.json({ error: error.message, code: ROW_MISMATCH_CODE }, { status: 409 });
+    }
     const message = error instanceof Error ? error.message : 'Unknown error';
     if (message === 'READONLY_NO_CREDENTIALS') {
       return NextResponse.json(

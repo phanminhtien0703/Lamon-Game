@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CalendarClock, Loader2, Save, X } from 'lucide-react';
 import type { TmgtFeatureMilestone, TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { ROW_MISMATCH_CODE, rowMatchFor } from '@/lib/tmgtRowMatch';
 import { TMGT_INPUT_CLS, TMGT_LABEL_CLS } from './TmgtFormFields';
 
 interface TmgtFeatureModalProps {
@@ -14,6 +15,8 @@ interface TmgtFeatureModalProps {
   onClose: () => void;
   onSuccess: (freshData?: TmgtSheetsPayload, savedLabel?: string) => void | Promise<void>;
   onOpenSetupGuide: () => void;
+  /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
+  onRowMismatch?: () => void;
 }
 
 export function TmgtFeatureModal({
@@ -25,6 +28,7 @@ export function TmgtFeatureModal({
   onClose,
   onSuccess,
   onOpenSetupGuide,
+  onRowMismatch,
 }: TmgtFeatureModalProps) {
   const [day, setDay] = useState('');
   const [name, setName] = useState('');
@@ -70,6 +74,7 @@ export function TmgtFeatureModal({
           action: mode === 'add' ? 'add' : 'update',
           sheet: 'features',
           rowIndex: mode === 'edit' ? feature?.rowIndex : undefined,
+          match: mode === 'edit' && feature ? rowMatchFor.features(feature) : undefined,
           values: [
             String(Math.floor(dayNum)),
             name.trim(),
@@ -80,8 +85,11 @@ export function TmgtFeatureModal({
           ],
         }),
       });
-      const json = (await res.json()) as { error?: string; data?: TmgtSheetsPayload };
-      if (!res.ok) throw new Error(json.error || 'Không thể lưu mốc tính năng');
+      const json = (await res.json()) as { error?: string; code?: string; data?: TmgtSheetsPayload };
+      if (!res.ok) {
+        if (json.code === ROW_MISMATCH_CODE) onRowMismatch?.();
+        throw new Error(json.error || 'Không thể lưu mốc tính năng');
+      }
       await onSuccess(json.data, `Ngày ${Math.floor(dayNum)} - ${name.trim()}`);
       onClose();
     } catch (err: unknown) {

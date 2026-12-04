@@ -21,6 +21,7 @@ import {
   parseVnNumber,
   toDriveThumbUrl,
 } from './tmgtHttp';
+import { ROW_MISMATCH_CODE, TmgtRowMismatchError, ROW_MISMATCH_MESSAGE, rowMatches } from './tmgtRowMatch';
 
 export * from './tmgtTypes';
 
@@ -398,6 +399,7 @@ export async function mutateTmgtSheet(
         gid,
         sheetName,
         rowIndex: payload.rowIndex,
+        match: payload.match,
         values: payload.values || [],
         notes: payload.notes,
         secondaryAdd: secondaryPayload,
@@ -414,6 +416,7 @@ export async function mutateTmgtSheet(
     let parsed: {
       ok?: boolean;
       error?: string;
+      code?: string;
       deletedRows?: number;
       syncedServer?: string | null;
       removedFromServers?: string[];
@@ -429,6 +432,10 @@ export async function mutateTmgtSheet(
       throw new Error(
         `Apps Script chưa được cấp quyền Web App (HTTP ${res.status}). Hãy mở Apps Script Editor → Triển khai → Quản lý bản triển khai → Cấp quyền truy cập 1 lần.`
       );
+    }
+
+    if (parsed.code === ROW_MISMATCH_CODE) {
+      throw new TmgtRowMismatchError(parsed.error || ROW_MISMATCH_MESSAGE);
     }
 
     if (res.status < 200 || res.status >= 300 || parsed.error) {
@@ -475,6 +482,20 @@ export async function mutateTmgtSheet(
   if (!auth) throw new Error('Service Account không hợp lệ');
   const sheets = google.sheets({ version: 'v4', auth });
   const quotedName = `'${sheetName.replace(/'/g, "''")}'`;
+
+  // Service Account path only verifies the row (no relocation like Apps Script does).
+  if ((payload.action === 'update' || payload.action === 'delete') && payload.match) {
+    const rIdx = payload.rowIndex!;
+    const rowRes = await sheets.spreadsheets.values.get({
+      spreadsheetId: TMGT_SHEET_ID,
+      range: `${quotedName}!${rIdx}:${rIdx}`,
+      valueRenderOption: 'FORMATTED_VALUE',
+    });
+    const rowValues = ((rowRes.data.values || [])[0] || []).map((v) => String(v ?? ''));
+    if (!rowMatches(rowValues, payload.match)) {
+      throw new TmgtRowMismatchError(ROW_MISMATCH_MESSAGE);
+    }
+  }
 
   if (payload.action === 'add') {
     const rawVals = payload.values || [];

@@ -310,6 +310,78 @@ function writeRowPreservingFormulas_(sheet, rowIndex, values, isNewRow) {
   flushSegment();
 }
 
+/**
+ * Row identity check for update/delete. `match` = { "<0-based col>": "<expected display value>" }
+ * sent by the dashboard (lib/tmgtRowMatch.ts — keep normalization in sync).
+ * Rows shift when someone inserts/deletes directly in the Sheet, so a stale rowIndex would hit
+ * the wrong record. Returns the row to write: rowIndex if it still matches, otherwise the single
+ * other row that matches; refuses when none or several rows match.
+ */
+function normalizeCell_(raw) {
+  var s = String(raw === null || raw === undefined ? '' : raw)
+    .trim()
+    .replace(/^'+/, '')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+  var dmy = s.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})$/);
+  if (dmy) return dmy[3] + '-' + ('0' + dmy[2]).slice(-2) + '-' + ('0' + dmy[1]).slice(-2);
+  var iso = s.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+  if (iso) return iso[1] + '-' + ('0' + iso[2]).slice(-2) + '-' + ('0' + iso[3]).slice(-2);
+  return s;
+}
+
+function cellMatches_(actual, expected) {
+  var a = normalizeCell_(actual);
+  var e = normalizeCell_(expected);
+  if (a === e) return true;
+  if (/^-?[\d.,]+$/.test(a) && /^-?[\d.,]+$/.test(e)) {
+    return Number(a.replace(/[.,]/g, '')) === Number(e.replace(/[.,]/g, ''));
+  }
+  return false;
+}
+
+function rowMatches_(rowValues, matchCols, match) {
+  for (var i = 0; i < matchCols.length; i++) {
+    var c = matchCols[i];
+    if (!cellMatches_(rowValues[c], match[String(c)])) return false;
+  }
+  return true;
+}
+
+function resolveTargetRow_(sheet, rowIndex, match) {
+  if (!match || typeof match !== 'object') return { row: rowIndex };
+  var matchCols = Object.keys(match)
+    .map(Number)
+    .filter(function (c) { return !isNaN(c) && c >= 0; });
+  if (!matchCols.length) return { row: rowIndex };
+
+  var width = Math.max.apply(null, matchCols) + 1;
+  var lastRow = Math.max(findLastDataRow_(sheet, Math.max(4, width)), rowIndex);
+  if (rowIndex >= 2 && rowIndex <= lastRow) {
+    var current = sheet.getRange(rowIndex, 1, 1, width).getDisplayValues()[0];
+    if (rowMatches_(current, matchCols, match)) return { row: rowIndex };
+  }
+  if (lastRow < 2) return { error: true };
+
+  var grid = sheet.getRange(2, 1, lastRow - 1, width).getDisplayValues();
+  var found = [];
+  for (var r = 0; r < grid.length; r++) {
+    if (rowMatches_(grid[r], matchCols, match)) found.push(r + 2);
+  }
+  if (found.length === 1) return { row: found[0], relocatedFrom: rowIndex };
+  return { error: true, candidates: found.length };
+}
+
+function rowMismatchResponse_(candidates) {
+  return jsonResponse_({
+    code: 'ROW_MISMATCH',
+    error:
+      'Google Sheet vừa thay đổi nên dòng cần sửa/xóa không còn khớp' +
+      (candidates > 1 ? ' (có ' + candidates + ' dòng trùng thông tin)' : '') +
+      '. Chưa có gì bị ghi, hãy tải lại dữ liệu.',
+  });
+}
+
 function doGet(e) {
   try {
     var params = (e && e.parameter) || {};
@@ -447,12 +519,18 @@ function doPost(e) {
       if (!values.length) {
         return jsonResponse_({ error: 'Empty row values' });
       }
+      var updTarget = resolveTargetRow_(targetSheet, rowIndex, payload.match);
+      if (updTarget.error) return rowMismatchResponse_(updTarget.candidates);
+      rowIndex = updTarget.row;
       writeRowPreservingFormulas_(targetSheet, rowIndex, values, false);
       applyRowNotes_(targetSheet, rowIndex, payload.notes);
     } else if (action === 'delete') {
       if (rowIndex < 2) {
         return jsonResponse_({ error: 'Invalid rowIndex for delete' });
       }
+      var delTarget = resolveTargetRow_(targetSheet, rowIndex, payload.match);
+      if (delTarget.error) return rowMismatchResponse_(delTarget.candidates);
+      rowIndex = delTarget.row;
       targetSheet.deleteRow(rowIndex);
 
       if (
