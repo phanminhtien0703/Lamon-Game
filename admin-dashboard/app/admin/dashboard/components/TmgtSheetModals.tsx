@@ -1,4 +1,5 @@
-export { TmgtCrudModal, APPS_SCRIPT_SNIPPET, type CrudTargetRecord } from './TmgtCrudModal';
+export { TmgtCrudModal, type CrudTargetRecord } from './TmgtCrudModal';
+export { APPS_SCRIPT_SNIPPET } from './tmgtAppsScriptSnippet';
 export { TmgtSetupModal } from './TmgtSetupModal';
 export { TmgtDeleteConfirmModal } from './TmgtDeleteConfirmModal';
 export { TmgtRedemptionDetailModal } from './TmgtRedemptionDetailModal';

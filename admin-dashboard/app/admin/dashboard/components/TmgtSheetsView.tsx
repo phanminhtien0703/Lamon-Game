@@ -1,27 +1,6 @@
 'use client';
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import {
-  Package,
-  Server,
-  Coins,
-  Users,
-  Search,
-  RefreshCw,
-  ExternalLink,
-  AlertCircle,
-  Eye,
-  Copy,
-  Check,
-  FileSpreadsheet,
-  Terminal,
-  Sparkles,
-  Plus,
-  Pencil,
-  Trash2,
-  KeyRound,
-  StickyNote,
-} from 'lucide-react';
 import type {
   TmgtSheetsPayload,
   TmgtSheetKey,
@@ -30,7 +9,6 @@ import type {
   TmgtRechargeUser,
   TmgtAccountUser,
   TmgtFeatureMilestone,
-  TmgtSupportLog,
 } from '@/lib/tmgtSheets';
 import {
   TmgtCrudModal,
@@ -46,16 +24,46 @@ import { TmgtRechargesTab } from './TmgtRechargesTab';
 import { TmgtAccountsTab } from './TmgtAccountsTab';
 import { TmgtFeaturesTab } from './TmgtFeaturesTab';
 import { TmgtFeatureModal } from './TmgtFeatureModal';
-import { groupFeaturesByDay } from '../utils/featureSchedule';
-import { paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
 import { TmgtToast, type TmgtToastData } from './TmgtToast';
+import { renderHudKpiCard } from './TmgtHudKpiCard';
+import { TmgtCopyButton, TmgtCrudButtons, TmgtRedemptionActions } from './TmgtRowActions';
+import {
+  TmgtConsoleHeader,
+  TmgtSheetTabsBar,
+  TmgtLoadErrorBanner,
+  TmgtMutationErrorBanner,
+} from './TmgtConsoleHeader';
+import { getSheetTabMeta, type TmgtSheetTabKey } from './tmgtSheetTabs';
+import { paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
+import { groupFeaturesByDay } from '../utils/featureSchedule';
+import { copyTextToClipboard } from '../utils/clipboard';
+import { buildTmgtSheetCsvTable, downloadCsvTable } from '../utils/tmgtCsvExport';
+import { useTmgtSheetMutations } from '../utils/useTmgtSheetMutations';
+import {
+  filterItems,
+  computeServerStats,
+  filterServers,
+  filterRecharges,
+  computeAccountStats,
+  filterAccounts,
+  buildVipUserNames,
+  findMatchedAccPreview,
+  findServersContainingUser,
+  type ItemSort,
+  type ItemViewMode,
+  type ServerSort,
+  type RechargeSort,
+  type AccountFilter,
+  type AccountSort,
+} from '../utils/tmgtSheetFilters';
 
-export type TmgtSheetTabKey =
-  | 'sheet_items'
-  | 'sheet_servers'
-  | 'sheet_features'
-  | 'sheet_recharges'
-  | 'sheet_accounts';
+export type { TmgtSheetTabKey } from './tmgtSheetTabs';
+
+type EditTarget =
+  | { sheet: 'items'; data: TmgtExchangeItem }
+  | { sheet: 'servers'; data: TmgtServerItem }
+  | { sheet: 'recharges'; data: TmgtRechargeUser }
+  | { sheet: 'accounts'; data: TmgtAccountUser };
 
 interface TmgtSheetsViewProps {
   activeSheetTab: TmgtSheetTabKey;
@@ -65,19 +73,7 @@ interface TmgtSheetsViewProps {
   onDataUpdated?: (data: TmgtSheetsPayload) => void;
 }
 
-const SHEET_TABS: {
-  key: TmgtSheetTabKey;
-  label: string;
-  shortLabel: string;
-  code: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { key: 'sheet_items', label: 'Vật Phẩm Quy Đổi', shortLabel: 'Vật Phẩm', code: 'VẬT PHẨM', icon: Package },
-  { key: 'sheet_servers', label: 'Ngày Mở Server', shortLabel: 'Server', code: 'MÁY CHỦ', icon: Server },
-  { key: 'sheet_features', label: 'Lịch Tính Năng', shortLabel: 'Tính Năng', code: 'TÍNH NĂNG', icon: Sparkles },
-  { key: 'sheet_recharges', label: 'Điểm Nạp User', shortLabel: 'Điểm Nạp', code: 'ĐIỂM NẠP', icon: Coins },
-  { key: 'sheet_accounts', label: 'Acc User', shortLabel: 'Acc User', code: 'TÀI KHOẢN', icon: Users },
-];
+const TOAST_DURATION_MS = 4200;
 
 export default function TmgtSheetsView({
   activeSheetTab,
@@ -95,73 +91,59 @@ export default function TmgtSheetsView({
   const pendingSearchRef = useRef<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
-  // Tab 1: Items state
+  // Tab: Items
   const [selectedCategory, setSelectedCategory] = useState('ALL');
-  const [itemViewMode, setItemViewMode] = useState<'grid' | 'table'>('grid');
-  const [itemSort, setItemSort] = useState<'default' | 'pts_desc' | 'pts_asc'>('default');
+  const [itemViewMode, setItemViewMode] = useState<ItemViewMode>('grid');
+  const [itemSort, setItemSort] = useState<ItemSort>('default');
   const [itemPage, setItemPage] = useState(1);
 
-  // Tab 2: Servers state
+  // Tab: Servers
   const [serverStage, setServerStage] = useState<ServerStageFilter>('all');
-  const [serverSort, setServerSort] = useState<'newest' | 'oldest'>('newest');
+  const [serverSort, setServerSort] = useState<ServerSort>('newest');
   const [serverPage, setServerPage] = useState(1);
 
-  // Tab 3: Recharges state
-  const [rechargeSort, setRechargeSort] = useState<'default' | 'newest' | 'topup_desc' | 'remain_desc'>('topup_desc');
+  // Tab: Recharges
+  const [rechargeSort, setRechargeSort] = useState<RechargeSort>('topup_desc');
   const [rechargePage, setRechargePage] = useState(1);
 
-  // Tab 4: Accounts state
-  const [accountFilter, setAccountFilter] = useState<'all' | 'lt10' | 'gte10' | 'gte15'>('all');
-  const [accountSort, setAccountSort] = useState<'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc'>('default');
+  // Tab: Accounts
+  const [accountFilter, setAccountFilter] = useState<AccountFilter>('all');
+  const [accountSort, setAccountSort] = useState<AccountSort>('default');
   const [accountPage, setAccountPage] = useState(1);
   const [showPasswords, setShowPasswords] = useState(false);
 
-  // CRUD Modal & Write State
+  // Modals
   const [crudOpen, setCrudOpen] = useState(false);
   const [crudMode, setCrudMode] = useState<'add' | 'edit'>('add');
   const [crudTarget, setCrudTarget] = useState<CrudTargetRecord | null>(null);
   const [setupOpen, setSetupOpen] = useState(false);
-  const [deleteTarget, setDeleteTarget] = useState<{
-    sheet: TmgtSheetKey;
-    rowIndex: number;
-    label: string;
-    characterId?: string;
-  } | null>(null);
   const [redemptionHistoryRowIndex, setRedemptionHistoryRowIndex] = useState<number | null>(null);
   const [addRedemptionUser, setAddRedemptionUser] = useState<TmgtRechargeUser | null>(null);
   const [featureModalOpen, setFeatureModalOpen] = useState(false);
   const [featureModalMode, setFeatureModalMode] = useState<'add' | 'edit'>('add');
   const [featureEditTarget, setFeatureEditTarget] = useState<TmgtFeatureMilestone | undefined>(undefined);
-  const [cleaningSheet, setCleaningSheet] = useState(false);
-  const [deletingKey, setDeletingKey] = useState<string | null>(null);
   const [mutationError, setMutationError] = useState<string | null>(null);
   const [toast, setToast] = useState<TmgtToastData | null>(null);
+
+  const activeMeta = getSheetTabMeta(activeSheetTab);
+  const activeSheetKey: TmgtSheetKey = activeMeta.sheetKey;
 
   useEffect(() => {
     if (!toast) return;
     const timer = window.setTimeout(() => {
       setToast((prev) => (prev?.id === toast.id ? null : prev));
-    }, 4200);
+    }, TOAST_DURATION_MS);
     return () => window.clearTimeout(timer);
   }, [toast]);
 
   const showSuccessToast = useCallback(
-    (variant: 'add' | 'edit' | 'delete', title: string, detail?: string) => {
+    (variant: TmgtToastData['variant'], title: string, detail?: string) => {
       setToast({ id: Date.now(), title, detail, variant });
     },
     []
   );
 
-  const activeSheetKey: TmgtSheetKey =
-    activeSheetTab === 'sheet_items'
-      ? 'items'
-      : activeSheetTab === 'sheet_servers'
-      ? 'servers'
-      : activeSheetTab === 'sheet_features'
-      ? 'features'
-      : activeSheetTab === 'sheet_recharges'
-      ? 'recharges'
-      : 'accounts';
+  const openSetupGuide = useCallback(() => setSetupOpen(true), []);
 
   const fetchSheets = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
@@ -177,7 +159,9 @@ export default function TmgtSheetsView({
             return;
           }
           const errJson = await res.json().catch(() => ({}));
-          lastErrMsg = errJson?.details ? `${errJson.error || lastErrMsg} (${errJson.details})` : (errJson?.error || lastErrMsg);
+          lastErrMsg = errJson?.details
+            ? `${errJson.error || lastErrMsg} (${errJson.details})`
+            : errJson?.error || lastErrMsg;
         } catch (innerErr) {
           lastErrMsg = innerErr instanceof Error ? innerErr.message : lastErrMsg;
         }
@@ -193,6 +177,31 @@ export default function TmgtSheetsView({
       if (isManual) setRefreshing(false);
     }
   }, []);
+
+  const refetchSheets = useCallback(() => fetchSheets(true), [fetchSheets]);
+
+  const applyFreshData = useCallback(
+    async (fresh?: TmgtSheetsPayload) => {
+      if (fresh) {
+        setData(fresh);
+        setError(null);
+      } else {
+        await fetchSheets(true);
+      }
+    },
+    [fetchSheets]
+  );
+
+  const mutations = useTmgtSheetMutations({
+    setData,
+    setError,
+    applyFreshData,
+    refetch: refetchSheets,
+    setMutationError,
+    openSetupGuide,
+    showSuccessToast,
+    activeSheetLabel: activeMeta.label,
+  });
 
   useEffect(() => {
     if (initialData) {
@@ -231,597 +240,113 @@ export default function TmgtSheetsView({
     [onSelectSheetTab]
   );
 
-  useEffect(() => {
-    setItemPage(1);
-  }, [search, selectedCategory, itemSort]);
-
-  useEffect(() => {
-    setServerPage(1);
-  }, [search, serverStage, serverSort]);
-
-  useEffect(() => {
-    setRechargePage(1);
-  }, [search, rechargeSort]);
-
-  useEffect(() => {
-    setAccountPage(1);
-  }, [search, accountFilter, accountSort]);
+  useEffect(() => setItemPage(1), [search, selectedCategory, itemSort]);
+  useEffect(() => setServerPage(1), [search, serverStage, serverSort]);
+  useEffect(() => setRechargePage(1), [search, rechargeSort]);
+  useEffect(() => setAccountPage(1), [search, accountFilter, accountSort]);
 
   const handleCopy = async (text: string, key: string) => {
     if (!text) return;
     try {
-      if (navigator?.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        ta.remove();
-      }
+      await copyTextToClipboard(text);
       setCopiedKey(key);
       setTimeout(() => setCopiedKey((prev) => (prev === key ? null : prev)), 1500);
     } catch {}
   };
 
-  // Filtered & sorted items
-  const filteredItems = useMemo(() => {
-    if (!data?.items) return [];
-    const q = search.toLowerCase().trim();
-    const list = data.items.filter((it) => {
-      if (selectedCategory !== 'ALL' && it.category !== selectedCategory) return false;
-      if (q && !it.name.toLowerCase().includes(q) && !it.category.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
-    if (itemSort === 'pts_desc') return [...list].sort((a, b) => b.pointsNum - a.pointsNum);
-    if (itemSort === 'pts_asc') return [...list].sort((a, b) => a.pointsNum - b.pointsNum);
-    return list;
-  }, [data?.items, selectedCategory, search, itemSort]);
-
-  const { paged: pagedItems, currentPage: currentItemPage, totalPages: totalItemPages } = useMemo(
-    () => paginateList(filteredItems, itemPage, TMGT_PAGE_SIZE),
-    [filteredItems, itemPage]
+  // ---- Derived lists -------------------------------------------------------
+  const filteredItems = useMemo(
+    () => filterItems(data?.items || [], { search, category: selectedCategory, sort: itemSort }),
+    [data?.items, selectedCategory, search, itemSort]
+  );
+  const serverStats = useMemo(() => computeServerStats(data?.servers || []), [data?.servers]);
+  const filteredServers = useMemo(
+    () => filterServers(data?.servers || [], { search, stage: serverStage, sort: serverSort }),
+    [data?.servers, serverStage, serverSort, search]
+  );
+  const filteredRecharges = useMemo(
+    () => filterRecharges(data?.recharges || [], { search, sort: rechargeSort }),
+    [data?.recharges, search, rechargeSort]
+  );
+  const accountStats = useMemo(() => computeAccountStats(data?.accounts || []), [data?.accounts]);
+  const filteredAccounts = useMemo(
+    () => filterAccounts(data?.accounts || [], { search, filter: accountFilter, sort: accountSort }),
+    [data?.accounts, accountFilter, accountSort, search]
   );
 
-  // Filtered & sorted servers
-  const serverStats = useMemo(() => {
-    const list = data?.servers || [];
-    const launch = list.filter((s) => s.daysRunning <= 7).length;
-    const growth = list.filter((s) => s.daysRunning > 7 && s.daysRunning <= 30).length;
-    const mature = list.filter((s) => s.daysRunning > 30).length;
-    const withUsers = list.filter((s) => s.users.length > 0).length;
-    const totalUsers = list.reduce((sum, s) => sum + s.users.length, 0);
-    const maxDays = Math.max(...list.map((s) => s.daysRunning), 1);
-    return { launch, growth, mature, withUsers, totalUsers, maxDays };
-  }, [data?.servers]);
-
-  const filteredServers = useMemo(() => {
-    if (!data?.servers) return [];
-    const q = search.toLowerCase().trim();
-    const list = data.servers.filter((sv) => {
-      if (serverStage === 'launch' && sv.daysRunning > 7) return false;
-      if (serverStage === 'growth' && (sv.daysRunning <= 7 || sv.daysRunning > 30)) return false;
-      if (serverStage === 'mature' && sv.daysRunning <= 30) return false;
-      if (serverStage === 'has_users' && sv.users.length === 0) return false;
-      if (
-        q &&
-        !sv.name.toLowerCase().includes(q) &&
-        !sv.openDate.toLowerCase().includes(q) &&
-        !sv.users.some((u) => u.toLowerCase().includes(q))
-      ) {
-        return false;
-      }
-      return true;
-    });
-    return serverSort === 'oldest'
-      ? [...list].sort((a, b) => b.daysRunning - a.daysRunning)
-      : [...list].sort((a, b) => a.daysRunning - b.daysRunning);
-  }, [data?.servers, serverStage, serverSort, search]);
-
-  // Filtered & sorted recharges
-  const filteredRecharges = useMemo(() => {
-    if (!data?.recharges) return [];
-    const q = search.toLowerCase().trim();
-    const list = data.recharges.filter((u) => {
-      if (!q) return true;
-      return (
-        u.character.toLowerCase().includes(q) ||
-        u.account.toLowerCase().includes(q) ||
-        u.characterId.toLowerCase().includes(q) ||
-        u.redemptions.some((r) => (r.note || '').toLowerCase().includes(q))
-      );
-    });
-    if (rechargeSort === 'newest') return [...list].sort((a, b) => b.rowIndex - a.rowIndex);
-    if (rechargeSort === 'topup_desc') return [...list].sort((a, b) => b.totalTopupNum - a.totalTopupNum);
-    if (rechargeSort === 'remain_desc') return [...list].sort((a, b) => b.remainingPointsNum - a.remainingPointsNum);
-    return list;
-  }, [data?.recharges, search, rechargeSort]);
-
-  // Retention stats & filtered accounts (<10d, >=10d, >=15d)
-  const accountStats = useMemo(() => {
-    const list = data?.accounts || [];
-    const lt10 = list.filter((a) => a.daysInactiveNum !== null && a.daysInactiveNum < 10).length;
-    const gte10 = list.filter((a) => a.daysInactiveNum !== null && a.daysInactiveNum >= 10).length;
-    const gte15 = list.filter((a) => a.daysInactiveNum !== null && a.daysInactiveNum >= 15).length;
-    const between10And14 = list.filter(
-      (a) => a.daysInactiveNum !== null && a.daysInactiveNum >= 10 && a.daysInactiveNum < 15
-    ).length;
-    return { lt10, gte10, gte15, between10And14, total: list.length || 1 };
-  }, [data?.accounts]);
-
-  const filteredAccounts = useMemo(() => {
-    if (!data?.accounts) return [];
-    const q = search.toLowerCase().trim();
-    const list = data.accounts.filter((a) => {
-      if (accountFilter === 'lt10' && (a.daysInactiveNum === null || a.daysInactiveNum >= 10)) return false;
-      if (accountFilter === 'gte10' && (a.daysInactiveNum === null || a.daysInactiveNum < 10)) return false;
-      if (accountFilter === 'gte15' && (a.daysInactiveNum === null || a.daysInactiveNum < 15)) return false;
-      if (q) {
-        return (
-          a.character.toLowerCase().includes(q) ||
-          a.account.toLowerCase().includes(q) ||
-          a.characterId.toLowerCase().includes(q) ||
-          a.zalo.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-    if (accountSort === 'newest') return [...list].sort((a, b) => b.rowIndex - a.rowIndex);
-    if (accountSort === 'topup_desc') return [...list].sort((a, b) => b.totalTopupNum - a.totalTopupNum);
-    if (accountSort === 'inactive_desc') {
-      return [...list].sort((a, b) => (b.daysInactiveNum ?? -1) - (a.daysInactiveNum ?? -1));
-    }
-    if (accountSort === 'inactive_asc') {
-      return [...list].sort((a, b) => (a.daysInactiveNum ?? 9999) - (b.daysInactiveNum ?? 9999));
-    }
-    return list;
-  }, [data?.accounts, accountFilter, accountSort, search]);
-
-  const { paged: pagedServers, currentPage: currentServerPage, totalPages: totalServerPages } = useMemo(
+  const itemsPage = useMemo(() => paginateList(filteredItems, itemPage, TMGT_PAGE_SIZE), [filteredItems, itemPage]);
+  const serversPage = useMemo(
     () => paginateList(filteredServers, serverPage, TMGT_PAGE_SIZE),
     [filteredServers, serverPage]
   );
-
-  const { paged: pagedRecharges, currentPage: currentRechargePage, totalPages: totalRechargePages } = useMemo(
+  const rechargesPage = useMemo(
     () => paginateList(filteredRecharges, rechargePage, TMGT_PAGE_SIZE),
     [filteredRecharges, rechargePage]
   );
-
-  const { paged: pagedAccounts, currentPage: currentAccountPage, totalPages: totalAccountPages } = useMemo(
+  const accountsPage = useMemo(
     () => paginateList(filteredAccounts, accountPage, TMGT_PAGE_SIZE),
     [filteredAccounts, accountPage]
   );
 
-  const vipUserNames = useMemo(
-    () =>
-      new Set(
-        (data?.recharges || [])
-          .map((r) => r.character.trim().toLowerCase())
-          .filter(Boolean)
-      ),
-    [data?.recharges]
-  );
-
-  const featuresByDay = useMemo(
-    () => groupFeaturesByDay(data?.features || []),
-    [data?.features]
-  );
-
+  const vipUserNames = useMemo(() => buildVipUserNames(data?.recharges || []), [data?.recharges]);
+  const featuresByDay = useMemo(() => groupFeaturesByDay(data?.features || []), [data?.features]);
   const featureCategories = useMemo(
     () => Array.from(new Set((data?.features || []).map((f) => f.category).filter(Boolean))),
     [data?.features]
   );
-
-  // Export current filtered sheet view to CSV
-  const handleExportCurrentCsv = () => {
-    if (!data) return;
-    let headers: string[] = [];
-    let rows: (string | number)[][] = [];
-    let name = 'tmgt-export';
-
-    if (activeSheetTab === 'sheet_items') {
-      name = 'tmgt-vat-pham';
-      headers = ['Loại', 'Tên Vật Phẩm', 'Điểm Quy Đổi', 'Link Ảnh'];
-      rows = filteredItems.map((i) => [i.category, i.name, i.points, i.imageUrl]);
-    } else if (activeSheetTab === 'sheet_servers') {
-      name = 'tmgt-servers';
-      const maxUsers = Math.max(1, ...filteredServers.map((s) => s.users.length));
-      const userHeaders = Array.from({ length: maxUsers }, (_, idx) => `User ${idx + 1}`);
-      headers = ['Tên Server', 'Ngày Mở', 'Số Ngày Hoạt Động', ...userHeaders];
-      rows = filteredServers.map((s) => [
-        s.name,
-        s.openDate,
-        s.daysRunning,
-        ...Array.from({ length: maxUsers }, (_, idx) => s.users[idx] || ''),
-      ]);
-    } else if (activeSheetTab === 'sheet_features') {
-      name = 'tmgt-tinh-nang-theo-ngay';
-      headers = ['Ngày', 'Tên Tính Năng', 'Nhóm', 'Gói / Giá', 'Ảnh', 'Ghi Chú CSKH'];
-      rows = (data.features || []).map((f) => [
-        f.day,
-        f.name,
-        f.category,
-        f.packageInfo,
-        f.imageUrl,
-        f.note,
-      ]);
-    } else if (activeSheetTab === 'sheet_recharges') {
-      name = 'tmgt-diem-nap';
-      const dynHeaders = data.rechargeRedemptionHeaders || [];
-      headers = [
-        'Nhân Vật',
-        'Tài Khoản',
-        'ID',
-        'Tổng Nạp',
-        'Tổng Điểm',
-        'Còn Lại',
-        ...dynHeaders,
-        'Ghi Chú Quy Đổi (Notes)',
-      ];
-      rows = filteredRecharges.map((u) => {
-        const byCol = new Map<number, { value: string; note?: string }>();
-        u.redemptions.forEach((r, idx) => {
-          const cIdx = typeof r.colIndex === 'number' ? r.colIndex : 6 + idx;
-          byCol.set(cIdx, { value: r.value, note: r.note });
-        });
-        const dynCols = dynHeaders.map((_, idx) => byCol.get(6 + idx)?.value || '');
-        const notesSummary = u.redemptions
-          .filter((r) => Boolean(r.note))
-          .map((r) => `[${r.label}] ${r.note}`)
-          .join('\n---\n');
-        return [
-          u.character,
-          u.account,
-          u.characterId,
-          u.totalTopup,
-          u.totalPoints,
-          u.remainingPoints,
-          ...dynCols,
-          notesSummary,
-        ];
-      });
-    } else {
-      name = 'tmgt-acc-user';
-      headers = ['Nhân Vật', 'Tài Khoản', 'ID', 'Thiết Bị', 'Đăng Nhập Cuối', 'Ngày Chưa Vào', 'Tổng Nạp', 'Facebook', 'Zalo'];
-      rows = filteredAccounts.map((a) => [
-        a.character,
-        a.account,
-        a.characterId,
-        a.device,
-        a.lastLogin,
-        a.daysInactive,
-        a.totalTopup,
-        a.facebook,
-        a.zalo,
-      ]);
-    }
-
-    const escape = (v: string | number) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-    const csv = '\uFEFF' + [headers.map(escape).join(','), ...rows.map((r) => r.map(escape).join(','))].join('\r\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-  };
-
-  const activeMeta = SHEET_TABS.find((t) => t.key === activeSheetTab) || SHEET_TABS[0];
-
-  const openAddModal = () => {
-    setMutationError(null);
-    if (activeSheetKey === 'features') {
-      setFeatureModalMode('add');
-      setFeatureEditTarget(undefined);
-      setFeatureModalOpen(true);
-      return;
-    }
-    setCrudMode('add');
-    setCrudTarget({ sheet: activeSheetKey } as CrudTargetRecord);
-    setCrudOpen(true);
-  };
-
-  const openEditModal = (
-    target:
-      | { sheet: 'items'; data: TmgtExchangeItem }
-      | { sheet: 'servers'; data: TmgtServerItem }
-      | { sheet: 'recharges'; data: TmgtRechargeUser }
-      | { sheet: 'accounts'; data: TmgtAccountUser }
-  ) => {
-    setMutationError(null);
-    setCrudMode('edit');
-    setCrudTarget(target);
-    setCrudOpen(true);
-  };
-
-  const handleDelete = (sheet: TmgtSheetKey, rowIndex: number, label: string, characterId?: string) => {
-    setMutationError(null);
-    setDeleteTarget({ sheet, rowIndex, label, characterId });
-  };
-
-  const confirmDelete = async ({
-    syncDeleteAccUser,
-    syncDeleteServerUser,
-  }: {
-    syncDeleteAccUser: boolean;
-    syncDeleteServerUser: boolean;
-  }) => {
-    if (!deleteTarget) return;
-    const { sheet, rowIndex, label, characterId } = deleteTarget;
-    const dKey = `${sheet}-${rowIndex}`;
-    setDeletingKey(dKey);
-    setMutationError(null);
-    try {
-      const secondaryDelete =
-        syncDeleteAccUser && sheet === 'recharges' && characterId?.trim()
-          ? { sheet: 'accounts' as TmgtSheetKey, matchColIndex: 2, matchValue: characterId.trim() }
-          : undefined;
-      const serverUserDelete =
-        syncDeleteServerUser && (sheet === 'recharges' || sheet === 'accounts') && label.trim()
-          ? { userName: label.trim() }
-          : undefined;
-
-      const res = await fetch('/api/admin/tmgt-sheets', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'delete',
-          sheet,
-          rowIndex,
-          secondaryDelete,
-          serverUserDelete,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        if (json?.code === 'READONLY_NO_CREDENTIALS') {
-          setDeleteTarget(null);
-          setSetupOpen(true);
-        } else {
-          setDeleteTarget(null);
-        }
-        setMutationError(json?.error || 'Không thể xóa dòng trên Google Sheet.');
-        return;
-      }
-      if (json?.data) {
-        setData(json.data);
-        setError(null);
-      } else {
-        await fetchSheets(true);
-      }
-      setDeleteTarget(null);
-      const syncParts: string[] = [];
-      if (secondaryDelete) syncParts.push('Acc User');
-      if (Array.isArray(json?.removedFromServers) && json.removedFromServers.length > 0) {
-        syncParts.push(`Server ${json.removedFromServers.join(', ')}`);
-      }
-      const syncMsg = syncParts.length ? ` (đã gỡ khỏi ${syncParts.join(' & ')})` : '';
-      showSuccessToast(
-        'delete',
-        'Đã xóa khỏi Google Sheet',
-        `Đã xóa "${label}" khỏi ${activeMeta.label}${syncMsg}.`
-      );
-    } catch (err: unknown) {
-      setDeleteTarget(null);
-      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi xóa dòng');
-    } finally {
-      setDeletingKey(null);
-    }
-  };
 
   const redemptionHistoryUser = useMemo(() => {
     if (redemptionHistoryRowIndex === null || !data?.recharges) return null;
     return data.recharges.find((u) => u.rowIndex === redemptionHistoryRowIndex) || null;
   }, [data?.recharges, redemptionHistoryRowIndex]);
 
-  const handleCleanupEmptyRows = async (sheet: TmgtSheetKey) => {
-    setCleaningSheet(true);
-    setMutationError(null);
-    try {
-      const res = await fetch('/api/admin/tmgt-sheets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'cleanup', sheet }),
-      });
-      const json = (await res.json()) as {
-        error?: string;
-        code?: string;
-        deletedRows?: number;
-        data?: TmgtSheetsPayload;
-      };
-      if (!res.ok) {
-        if (json?.code === 'READONLY_NO_CREDENTIALS') {
-          setSetupOpen(true);
-        }
-        setMutationError(json?.error || 'Không thể dọn dòng trống thừa.');
-        return;
-      }
-      if (json.data) {
-        setData(json.data);
-        setError(null);
-      } else {
-        await fetchSheets(true);
-      }
-      const deletedCount = json.deletedRows || 0;
-      showSuccessToast(
-        'edit',
-        'Đã tối ưu Google Sheet',
-        deletedCount > 0
-          ? `Đã dọn ${deletedCount.toLocaleString()} dòng trống thừa trong ${activeMeta.label}.`
-          : `Sheet ${activeMeta.label} đã gọn sẵn (không có dòng trống thừa).`
-      );
-    } catch (err: unknown) {
-      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi dọn sheet');
-    } finally {
-      setCleaningSheet(false);
-    }
-  };
-
-  const handleSaveSupportLog = async ({
-    existingLog,
-    values,
-    label,
-    silent = false,
-  }: {
-    existingLog?: TmgtSupportLog;
-    values: (string | number)[];
-    label: string;
-    silent?: boolean;
-  }): Promise<TmgtSupportLog[] | null> => {
-    setMutationError(null);
-    const isUpdate = Boolean(existingLog && existingLog.rowIndex >= 2);
-    try {
-      const res = await fetch('/api/admin/tmgt-sheets', {
-        method: isUpdate ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: isUpdate ? 'update' : 'add',
-          sheet: 'supportLogs',
-          rowIndex: isUpdate ? existingLog!.rowIndex : undefined,
-          values: values.map((v) => String(v)),
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
-        setMutationError(json?.error || 'Không thể lưu trạng thái hỗ trợ lên Google Sheet.');
-        return null;
-      }
-      let nextLogs: TmgtSupportLog[] = [];
-      if (Array.isArray(json?.supportLogs)) {
-        nextLogs = json.supportLogs as TmgtSupportLog[];
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                supportLogs: nextLogs,
-                ...(json.supportLogsGid ? { supportLogsGid: json.supportLogsGid } : {}),
-              }
-            : prev
-        );
-        setError(null);
-      } else if (json?.data) {
-        nextLogs = json.data.supportLogs || [];
-        setData(json.data);
-        setError(null);
-      } else {
-        await fetchSheets(true);
-      }
-      if (!silent) {
-        showSuccessToast(
-          isUpdate ? 'edit' : 'add',
-          isUpdate ? 'Đã cập nhật ghi chú hỗ trợ' : 'Đã đánh dấu hỗ trợ lên Sheet',
-          `${label} đã được ghi vào tab HỖ TRỢ TÍNH NĂNG.`
-        );
-      }
-      return nextLogs;
-    } catch (err: unknown) {
-      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi lưu hỗ trợ');
-      return null;
-    }
-  };
-
-  const handleDeleteSupportLog = async (
-    log: TmgtSupportLog,
-    silent = false
-  ): Promise<TmgtSupportLog[] | null> => {
-    setMutationError(null);
-    try {
-      const res = await fetch('/api/admin/tmgt-sheets', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'delete',
-          sheet: 'supportLogs',
-          rowIndex: log.rowIndex,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
-        setMutationError(json?.error || 'Không thể bỏ đánh dấu hỗ trợ trên Google Sheet.');
-        return null;
-      }
-      let nextLogs: TmgtSupportLog[] = [];
-      if (Array.isArray(json?.supportLogs)) {
-        nextLogs = json.supportLogs as TmgtSupportLog[];
-        setData((prev) =>
-          prev
-            ? {
-                ...prev,
-                supportLogs: nextLogs,
-                ...(json.supportLogsGid ? { supportLogsGid: json.supportLogsGid } : {}),
-              }
-            : prev
-        );
-        setError(null);
-      } else if (json?.data) {
-        nextLogs = json.data.supportLogs || [];
-        setData(json.data);
-        setError(null);
-      } else {
-        await fetchSheets(true);
-      }
-      if (!silent) {
-        showSuccessToast(
-          'delete',
-          'Đã bỏ đánh dấu hỗ trợ',
-          `Đã gỡ log hỗ trợ của ${log.character} (${log.serverName}) khỏi Sheet.`
-        );
-      }
-      return nextLogs;
-    } catch (err: unknown) {
-      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi gỡ hỗ trợ');
-      return null;
-    }
-  };
-
-  const renderRedemptionActions = (u: TmgtRechargeUser, centered = false) => {
-    const count = u.redemptions.length;
-    const hasNotes = u.redemptions.some((r) => Boolean(r.note));
-    return (
-      <div className={`flex flex-wrap items-center gap-1.5 ${centered ? 'justify-center' : ''}`}>
-        <button
-          type="button"
-          onClick={() => setRedemptionHistoryRowIndex(u.rowIndex)}
-          title={`Xem chi tiết ${count} lần đổi điểm`}
-          className={`inline-flex items-center gap-1.5 text-xs font-mono font-bold px-2.5 py-1 rounded-lg border transition cursor-pointer ${
-            count > 0
-              ? hasNotes
-                ? 'bg-amber-500/10 hover:bg-amber-500/20 border-amber-400/40 text-amber-200'
-                : 'bg-cyan-500/10 hover:bg-cyan-500/20 border-cyan-500/35 text-cyan-200'
-              : 'bg-[#040c1f] hover:bg-slate-800 border-slate-600/40 text-slate-400'
-          }`}
-        >
-          <Eye className="w-3.5 h-3.5" />
-          <span>Xem chi tiết</span>
-          {count > 0 && (
-            <span className="px-1.5 py-0.2 rounded bg-white/10 text-white text-[10px]">
-              {count}
-            </span>
-          )}
-          {hasNotes && <StickyNote className="w-3 h-3 text-amber-300" />}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setAddRedemptionUser(u)}
-          title="Thêm lần đổi điểm mới cho user này"
-          className="inline-flex items-center gap-1 text-xs font-mono font-bold px-2.5 py-1 rounded-lg border border-dashed border-emerald-400/50 bg-emerald-500/10 hover:bg-emerald-500/25 text-emerald-300 transition cursor-pointer"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Đổi điểm</span>
-        </button>
-      </div>
+  // ---- Actions -------------------------------------------------------------
+  const handleExportCurrentCsv = () => {
+    if (!data) return;
+    downloadCsvTable(
+      buildTmgtSheetCsvTable(activeSheetTab, data, {
+        items: filteredItems,
+        servers: filteredServers,
+        recharges: filteredRecharges,
+        accounts: filteredAccounts,
+      })
     );
   };
+
+  const openFeatureModal = (mode: 'add' | 'edit', feature?: TmgtFeatureMilestone) => {
+    setMutationError(null);
+    setFeatureModalMode(mode);
+    setFeatureEditTarget(feature);
+    setFeatureModalOpen(true);
+  };
+
+  const openAddModal = () => {
+    if (activeSheetKey === 'features') {
+      openFeatureModal('add');
+      return;
+    }
+    setMutationError(null);
+    setCrudMode('add');
+    setCrudTarget({ sheet: activeSheetKey } as CrudTargetRecord);
+    setCrudOpen(true);
+  };
+
+  const openEditModal = (target: EditTarget) => {
+    setMutationError(null);
+    setCrudMode('edit');
+    setCrudTarget(target);
+    setCrudOpen(true);
+  };
+
+  // ---- Render props for the tab components --------------------------------
+  const renderRedemptionActions = (u: TmgtRechargeUser, centered = false) => (
+    <TmgtRedemptionActions
+      user={u}
+      centered={centered}
+      onViewHistory={() => setRedemptionHistoryRowIndex(u.rowIndex)}
+      onAddRedemption={() => setAddRedemptionUser(u)}
+    />
+  );
 
   const renderCrudButtons = (
     sheet: TmgtSheetKey,
@@ -830,315 +355,58 @@ export default function TmgtSheetsView({
     onEdit: () => void,
     compact = false,
     characterId?: string
-  ) => {
-    const isDeleting = deletingKey === `${sheet}-${rowIndex}`;
-    const btnPad = compact ? 'p-1' : 'p-1.5';
-    return (
-      <>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit();
-          }}
-          title="Sửa dòng này"
-          className={`${btnPad} rounded bg-indigo-500/15 hover:bg-indigo-500/30 border border-indigo-400/35 text-indigo-200 hover:text-white transition cursor-pointer`}
-        >
-          <Pencil className="w-3 h-3" />
-        </button>
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            handleDelete(sheet, rowIndex, label, characterId);
-          }}
-          disabled={isDeleting}
-          title="Xóa dòng này"
-          className={`${btnPad} rounded bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/35 text-rose-200 hover:text-white transition cursor-pointer disabled:opacity-50`}
-        >
-          <Trash2 className="w-3 h-3" />
-        </button>
-      </>
-    );
-  };
+  ) => (
+    <TmgtCrudButtons
+      compact={compact}
+      deleting={mutations.deletingKey === `${sheet}-${rowIndex}`}
+      onEdit={onEdit}
+      onDelete={() => mutations.requestDelete(sheet, rowIndex, label, characterId)}
+    />
+  );
 
-  const renderCopyBtn = (value: string, idKey: string, label?: string) => {
-    if (!value) return null;
-    const isCopied = copiedKey === idKey;
-    return (
-      <button
-        type="button"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleCopy(value, idKey);
-        }}
-        title={`Copy ${value}`}
-        className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] transition cursor-pointer ${
-          isCopied
-            ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-            : 'bg-[#040c1f] text-cyan-200 border border-cyan-500/25 hover:border-cyan-400/60 hover:text-white'
-        }`}
-      >
-        {label && <span>{label}</span>}
-        {isCopied ? <Check className="w-3 h-3 text-emerald-300" /> : <Copy className="w-3 h-3 opacity-75" />}
-      </button>
-    );
-  };
+  const renderCopyBtn = (value: string, idKey: string, label?: string) => (
+    <TmgtCopyButton
+      value={value}
+      label={label}
+      copied={copiedKey === idKey}
+      onCopy={() => handleCopy(value, idKey)}
+    />
+  );
 
-  const renderHudKpiCard = ({
-    title,
-    value,
-    badge,
-    subtext,
-    accent = 'cyan',
-    icon,
-  }: {
-    title: string;
-    value: string | number;
-    badge: string;
-    subtext: string;
-    accent?: 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
-    icon?: React.ReactNode;
-  }) => {
-    const palette = {
-      cyan: {
-        title: 'text-cyan-200',
-        val: 'text-white',
-        badge: 'bg-cyan-500/15 text-cyan-300 border-cyan-400/35',
-        line: 'from-cyan-400/70 via-sky-400/30 to-transparent',
-      },
-      emerald: {
-        title: 'text-emerald-200',
-        val: 'text-emerald-300',
-        badge: 'bg-emerald-500/15 text-emerald-300 border-emerald-400/35',
-        line: 'from-emerald-400/70 via-teal-400/30 to-transparent',
-      },
-      amber: {
-        title: 'text-amber-200',
-        val: 'text-amber-300',
-        badge: 'bg-amber-500/15 text-amber-300 border-amber-400/35',
-        line: 'from-amber-400/70 via-orange-400/30 to-transparent',
-      },
-      rose: {
-        title: 'text-rose-200',
-        val: 'text-rose-300',
-        badge: 'bg-rose-500/15 text-rose-300 border-rose-400/35',
-        line: 'from-rose-400/70 via-pink-400/30 to-transparent',
-      },
-      indigo: {
-        title: 'text-indigo-200',
-        val: 'text-indigo-300',
-        badge: 'bg-indigo-500/15 text-indigo-300 border-indigo-400/35',
-        line: 'from-indigo-400/70 via-blue-400/30 to-transparent',
-      },
-    }[accent];
-
-    return (
-      <div className="hud-panel hud-corners rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-200">
-        <div className="p-3 sm:p-4 text-left">
-          <div className="flex items-center justify-between gap-1.5 mb-1.5">
-            <span className={`text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider truncate flex items-center gap-1 ${palette.title}`}>
-              {icon}
-              <span className="truncate">{title}</span>
-            </span>
-            <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${palette.badge}`}>
-              {badge}
-            </span>
-          </div>
-          <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums ${palette.val}`}>
-            {value}
-          </div>
-          <div className="text-[11px] sm:text-xs text-slate-300 mt-1 truncate">{subtext}</div>
-        </div>
-        <div className={`h-0.5 w-full bg-gradient-to-r ${palette.line}`} />
-      </div>
-    );
-  };
+  const { deleteTarget } = mutations;
+  const isUserSheetDelete = deleteTarget?.sheet === 'recharges' || deleteTarget?.sheet === 'accounts';
 
   return (
     <div className="space-y-4">
-      {/* LiveOps Console Header (Aligned with Main Dashboard HUD) */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-        <div className="flex items-start sm:items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/40 shadow-[0_0_18px_rgba(34,211,238,0.22)] flex items-center justify-center flex-shrink-0">
-            <Terminal className="w-5 h-5 text-cyan-300" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans">
-                TMGT // LiveOps Console
-              </h1>
-              <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
-                {activeMeta.code}
-              </span>
-            </div>
-            <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-              {activeMeta.label} • Đồng bộ trực tiếp Google Sheets lúc <span className="font-mono text-cyan-200">{data?.lastUpdated || '--:--:--'}</span>
-            </p>
-          </div>
-        </div>
+      <TmgtConsoleHeader
+        activeMeta={activeMeta}
+        data={data}
+        refreshing={refreshing}
+        onAdd={openAddModal}
+        onOpenSetupGuide={openSetupGuide}
+        onRefresh={refetchSheets}
+        onExportCsv={handleExportCurrentCsv}
+        onBackToDashboard={onBackToDashboard}
+      />
 
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={openAddModal}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Thêm Mới</span>
-          </button>
+      <TmgtSheetTabsBar
+        activeSheetTab={activeSheetTab}
+        onSelectSheetTab={onSelectSheetTab}
+        summary={data?.summary}
+        search={search}
+        onSearchChange={setSearch}
+        searchPlaceholder={activeMeta.searchPlaceholder}
+      />
 
-          {data && !data.canWrite && (
-            <button
-              type="button"
-              onClick={() => setSetupOpen(true)}
-              title="Cấu hình Apps Script hoặc Service Account để lưu Thêm/Sửa/Xóa vào Google Sheet"
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-xs font-bold text-amber-200 transition cursor-pointer"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-              <span>Kết nối Ghi Sheet</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => fetchSheets(true)}
-            disabled={refreshing}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
-            <span>Đồng bộ</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleExportCurrentCsv}
-            disabled={!data}
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.14)] transition cursor-pointer disabled:opacity-40"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
-            <span>Xuất CSV</span>
-          </button>
-
-          <a
-            href={`https://docs.google.com/spreadsheets/d/${data?.sheetId || '16QEoVxN0rJ5SOIbn9GXI7O9n7Fsy1r_RGOornO-k0dE'}/edit`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-cyan-200 hover:text-white transition"
-          >
-            <span>Google Sheet</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
-
-          <button
-            type="button"
-            onClick={onBackToDashboard}
-            className="px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
-          >
-            ← Dashboard
-          </button>
-        </div>
-      </div>
-
-      {/* Navigation Tabs + Global Search (Sticky below TopNav on tablet/desktop, normal flow on mobile) */}
-      <section className="hud-panel hud-corners rounded-xl p-3 sm:p-3.5 md:sticky md:top-16 md:z-20 bg-[#051026]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(2,6,23,0.65)]">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="flex items-center p-1 bg-[#040c1f] rounded-lg border border-cyan-500/25 gap-1 overflow-x-auto no-scrollbar">
-            {SHEET_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeSheetTab === tab.key;
-              const count =
-                tab.key === 'sheet_items'
-                  ? data?.summary.totalItems
-                  : tab.key === 'sheet_servers'
-                  ? data?.summary.totalServers
-                  : tab.key === 'sheet_features'
-                  ? data?.summary.totalFeatures
-                  : tab.key === 'sheet_recharges'
-                  ? data?.summary.totalRechargeUsers
-                  : data?.summary.totalAccounts;
-
-              return (
-                <button
-                  key={tab.key}
-                  type="button"
-                  onClick={() => onSelectSheetTab(tab.key)}
-                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition cursor-pointer flex-shrink-0 ${
-                    isActive
-                      ? 'bg-cyan-500 text-slate-950 font-black shadow-[0_0_12px_rgba(34,211,238,0.4)]'
-                      : 'text-slate-200 hover:text-white font-semibold'
-                  }`}
-                >
-                  <Icon className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{tab.label}</span>
-                  <span className="sm:hidden">{tab.shortLabel}</span>
-                  {count !== undefined && (
-                    <span
-                      className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
-                        isActive ? 'bg-slate-950/20 text-slate-950 font-black' : 'bg-cyan-500/15 text-cyan-300'
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="relative w-full lg:w-72">
-            <Search className="w-3.5 h-3.5 text-cyan-400/80 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={
-                activeSheetTab === 'sheet_items'
-                  ? 'Tìm tên vật phẩm, loại...'
-                  : activeSheetTab === 'sheet_servers'
-                  ? 'Tìm mã server (S202), ngày hoặc tên User...'
-                  : activeSheetTab === 'sheet_features'
-                  ? 'Tìm tính năng, server (S202), user hoặc ngày...'
-                  : 'Tìm nhân vật, tài khoản, ID, ghi chú...'
-              }
-              className="w-full pl-8 pr-3 py-2 bg-[#040c1f]/95 border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-xs text-white placeholder-slate-400 focus:outline-none font-mono"
-            />
-          </div>
-        </div>
-      </section>
-
-      {error && (
-        <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-400/40 text-rose-200 text-xs sm:text-sm flex items-center gap-2.5">
-          <AlertCircle className="w-4 h-4 text-rose-400 flex-shrink-0" />
-          <span>{error}</span>
-        </div>
-      )}
+      {error && <TmgtLoadErrorBanner message={error} />}
 
       {mutationError && (
-        <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2.5">
-          <div className="flex items-center gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-400 flex-shrink-0" />
-            <span>{mutationError}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            {data && !data.canWrite && (
-              <button
-                type="button"
-                onClick={() => setSetupOpen(true)}
-                className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
-              >
-                Mở hướng dẫn 2 phút
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setMutationError(null)}
-              className="px-2 py-1 rounded bg-[#040c1f] border border-amber-400/30 text-xs font-bold text-amber-200 cursor-pointer"
-            >
-              Đóng
-            </button>
-          </div>
-        </div>
+        <TmgtMutationErrorBanner
+          message={mutationError}
+          showSetupGuide={Boolean(data && !data.canWrite)}
+          onOpenSetupGuide={openSetupGuide}
+          onDismiss={() => setMutationError(null)}
+        />
       )}
 
       {loading && !data ? (
@@ -1147,17 +415,14 @@ export default function TmgtSheetsView({
         </div>
       ) : data ? (
         <>
-          {/* ============================================================ */}
-          {/* TAB 1: VẬT PHẨM QUY ĐỔI                                      */}
-          {/* ============================================================ */}
           {activeSheetTab === 'sheet_items' && (
             <TmgtItemsTab
               allItems={data.items}
               categories={data.categories}
               filteredCount={filteredItems.length}
-              pagedItems={pagedItems}
-              page={currentItemPage}
-              totalPages={totalItemPages}
+              pagedItems={itemsPage.paged}
+              page={itemsPage.currentPage}
+              totalPages={itemsPage.totalPages}
               onPageChange={setItemPage}
               selectedCategory={selectedCategory}
               onSelectCategory={setSelectedCategory}
@@ -1172,18 +437,15 @@ export default function TmgtSheetsView({
             />
           )}
 
-          {/* ============================================================ */}
-          {/* TAB 2: SERVER CLUSTER (NGÀY MỞ SERVER)                       */}
-          {/* ============================================================ */}
           {activeSheetTab === 'sheet_servers' && (
             <TmgtServersTab
               totalServers={data.summary.totalServers}
               newestServer={data.summary.newestServer}
               serverStats={serverStats}
-              filteredServers={pagedServers}
+              filteredServers={serversPage.paged}
               totalFilteredServers={filteredServers.length}
-              page={currentServerPage}
-              totalPages={totalServerPages}
+              page={serversPage.currentPage}
+              totalPages={serversPage.totalPages}
               onPageChange={setServerPage}
               vipUserNames={vipUserNames}
               serverStage={serverStage}
@@ -1201,9 +463,6 @@ export default function TmgtSheetsView({
             />
           )}
 
-          {/* ============================================================ */}
-          {/* TAB 2B: LỊCH TÍNH NĂNG THEO NGÀY                             */}
-          {/* ============================================================ */}
           {activeSheetTab === 'sheet_features' && (
             <TmgtFeaturesTab
               features={data.features || []}
@@ -1214,38 +473,23 @@ export default function TmgtSheetsView({
               search={search}
               copiedKey={copiedKey}
               onCopyText={handleCopy}
-              onAddFeature={() => {
-                setMutationError(null);
-                setFeatureModalMode('add');
-                setFeatureEditTarget(undefined);
-                setFeatureModalOpen(true);
-              }}
-              onEditFeature={(f) => {
-                setMutationError(null);
-                setFeatureModalMode('edit');
-                setFeatureEditTarget(f);
-                setFeatureModalOpen(true);
-              }}
-              onDeleteFeature={(f) =>
-                handleDelete('features', f.rowIndex, `Ngày ${f.day} - ${f.name}`)
-              }
-              onSaveSupportLog={handleSaveSupportLog}
-              onDeleteSupportLog={handleDeleteSupportLog}
+              onAddFeature={() => openFeatureModal('add')}
+              onEditFeature={(f) => openFeatureModal('edit', f)}
+              onDeleteFeature={(f) => mutations.requestDelete('features', f.rowIndex, `Ngày ${f.day} - ${f.name}`)}
+              onSaveSupportLog={mutations.saveSupportLog}
+              onDeleteSupportLog={mutations.deleteSupportLog}
               onOpenAccount={handleOpenAccUser}
               renderHudKpiCard={renderHudKpiCard}
             />
           )}
 
-          {/* ============================================================ */}
-          {/* TAB 3: VIP LEDGER (ĐIỂM NẠP USER)                            */}
-          {/* ============================================================ */}
           {activeSheetTab === 'sheet_recharges' && (
             <TmgtRechargesTab
               totalRechargeUsers={data.summary.totalRechargeUsers}
               filteredCount={filteredRecharges.length}
-              pagedRecharges={pagedRecharges}
-              page={currentRechargePage}
-              totalPages={totalRechargePages}
+              pagedRecharges={rechargesPage.paged}
+              page={rechargesPage.currentPage}
+              totalPages={rechargesPage.totalPages}
               onPageChange={setRechargePage}
               rechargeSort={rechargeSort}
               onChangeSort={setRechargeSort}
@@ -1256,17 +500,14 @@ export default function TmgtSheetsView({
             />
           )}
 
-          {/* ============================================================ */}
-          {/* TAB 4: PLAYER RETENTION & ACCOUNT INSPECTOR (ACC USER)       */}
-          {/* ============================================================ */}
           {activeSheetTab === 'sheet_accounts' && (
             <TmgtAccountsTab
               totalAccounts={data.accounts.length}
               accountStats={accountStats}
               filteredCount={filteredAccounts.length}
-              pagedAccounts={pagedAccounts}
-              page={currentAccountPage}
-              totalPages={totalAccountPages}
+              pagedAccounts={accountsPage.paged}
+              page={accountsPage.currentPage}
+              totalPages={accountsPage.totalPages}
               onPageChange={setAccountPage}
               accountFilter={accountFilter}
               onChangeFilter={setAccountFilter}
@@ -1274,8 +515,8 @@ export default function TmgtSheetsView({
               onChangeSort={setAccountSort}
               showPasswords={showPasswords}
               onTogglePasswords={() => setShowPasswords((prev) => !prev)}
-              cleaningSheet={cleaningSheet}
-              onCleanupEmptyRows={() => handleCleanupEmptyRows('accounts')}
+              cleaningSheet={mutations.cleaningSheet}
+              onCleanupEmptyRows={() => mutations.cleanupEmptyRows('accounts')}
               onEditAccount={(a) => openEditModal({ sheet: 'accounts', data: a })}
               renderHudKpiCard={renderHudKpiCard}
               renderCopyBtn={renderCopyBtn}
@@ -1301,12 +542,7 @@ export default function TmgtSheetsView({
         canWrite={data?.canWrite ?? false}
         onClose={() => setCrudOpen(false)}
         onSuccess={async (freshData, savedLabel, extra) => {
-          if (freshData) {
-            setData(freshData);
-            setError(null);
-          } else {
-            await fetchSheets(true);
-          }
+          await applyFreshData(freshData);
           const targetDesc = savedLabel ? `"${savedLabel}"` : 'bản ghi';
           if (crudMode === 'add') {
             const parts: string[] = [];
@@ -1318,7 +554,7 @@ export default function TmgtSheetsView({
             showSuccessToast('edit', 'Cập nhật thành công', `Đã lưu thay đổi cho ${targetDesc} trong ${activeMeta.label}.`);
           }
         }}
-        onOpenSetupGuide={() => setSetupOpen(true)}
+        onOpenSetupGuide={openSetupGuide}
       />
 
       <TmgtFeatureModal
@@ -1329,20 +565,16 @@ export default function TmgtSheetsView({
         canWrite={data?.canWrite ?? false}
         onClose={() => setFeatureModalOpen(false)}
         onSuccess={async (freshData, savedLabel) => {
-          if (freshData) {
-            setData(freshData);
-            setError(null);
-          } else {
-            await fetchSheets(true);
-          }
+          await applyFreshData(freshData);
           const desc = savedLabel ? `"${savedLabel}"` : 'mốc tính năng';
+          const isAdd = featureModalMode === 'add';
           showSuccessToast(
-            featureModalMode === 'add' ? 'add' : 'edit',
-            featureModalMode === 'add' ? 'Đã thêm mốc tính năng' : 'Đã cập nhật mốc tính năng',
+            isAdd ? 'add' : 'edit',
+            isAdd ? 'Đã thêm mốc tính năng' : 'Đã cập nhật mốc tính năng',
             `Đã lưu ${desc} vào Google Sheet.`
           );
         }}
-        onOpenSetupGuide={() => setSetupOpen(true)}
+        onOpenSetupGuide={openSetupGuide}
       />
 
       <TmgtSetupModal open={setupOpen} onClose={() => setSetupOpen(false)} />
@@ -1355,33 +587,16 @@ export default function TmgtSheetsView({
         rowIndex={deleteTarget?.rowIndex}
         characterId={deleteTarget?.characterId}
         matchedAccPreview={
-          deleteTarget?.sheet === 'recharges' && deleteTarget.characterId?.trim()
-            ? (() => {
-                const targetNorm = deleteTarget.characterId.trim().toLowerCase();
-                const matches = (data?.accounts || []).filter(
-                  (a) => a.characterId.trim().toLowerCase() === targetNorm
-                );
-                if (matches.length === 0) return null;
-                return {
-                  character: matches[0].character || matches[0].account,
-                  account: matches[0].account,
-                  count: matches.length,
-                };
-              })()
+          deleteTarget?.sheet === 'recharges'
+            ? findMatchedAccPreview(data?.accounts || [], deleteTarget.characterId)
             : null
         }
         matchedServerNames={
-          deleteTarget && (deleteTarget.sheet === 'recharges' || deleteTarget.sheet === 'accounts')
-            ? (data?.servers || [])
-                .filter((sv) =>
-                  sv.users.some((u) => u.trim().toLowerCase() === deleteTarget.label.trim().toLowerCase())
-                )
-                .map((sv) => sv.name)
-            : []
+          deleteTarget && isUserSheetDelete ? findServersContainingUser(data?.servers || [], deleteTarget.label) : []
         }
-        deleting={Boolean(deleteTarget && deletingKey === `${deleteTarget.sheet}-${deleteTarget.rowIndex}`)}
-        onCancel={() => setDeleteTarget(null)}
-        onConfirm={confirmDelete}
+        deleting={Boolean(deleteTarget && mutations.deletingKey === `${deleteTarget.sheet}-${deleteTarget.rowIndex}`)}
+        onCancel={mutations.cancelDelete}
+        onConfirm={mutations.confirmDelete}
       />
 
       <TmgtRedemptionDetailModal
@@ -1391,15 +606,10 @@ export default function TmgtSheetsView({
         onEdit={(u) => openEditModal({ sheet: 'recharges', data: u })}
         onAddRedemption={(u) => setAddRedemptionUser(u)}
         onMutated={async (freshData, title, detail, variant) => {
-          if (freshData) {
-            setData(freshData);
-            setError(null);
-          } else {
-            await fetchSheets(true);
-          }
+          await applyFreshData(freshData);
           showSuccessToast(variant, title, detail);
         }}
-        onOpenSetupGuide={() => setSetupOpen(true)}
+        onOpenSetupGuide={openSetupGuide}
       />
 
       <TmgtAddRedemptionModal
@@ -1409,22 +619,16 @@ export default function TmgtSheetsView({
         onClose={() => setAddRedemptionUser(null)}
         onSuccess={async (freshData, slotLabel, pointsValue) => {
           const targetName = addRedemptionUser?.character || addRedemptionUser?.account || 'User';
-          if (freshData) {
-            setData(freshData);
-            setError(null);
-          } else {
-            await fetchSheets(true);
-          }
+          await applyFreshData(freshData);
           showSuccessToast(
             'add',
             'Thêm lịch sử đổi điểm thành công',
             `Đã thêm ${slotLabel} (${pointsValue} điểm) cho "${targetName}".`
           );
         }}
-        onOpenSetupGuide={() => setSetupOpen(true)}
+        onOpenSetupGuide={openSetupGuide}
       />
 
-      {/* Center -> Top Toast Notification */}
       <TmgtToast toast={toast} onClose={() => setToast(null)} />
     </div>
   );

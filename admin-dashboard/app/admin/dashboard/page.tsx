@@ -35,6 +35,7 @@ import {
   calculateTotals,
   exportToCSV,
 } from './utils/analytics';
+import { copyTextToClipboard } from './utils/clipboard';
 
 import Sidebar from './components/Sidebar';
 import TopNav from './components/TopNav';
@@ -375,20 +376,7 @@ export default function AdminDashboardPage() {
 
     const tsvContent = [headers.join('\t'), ...rows.map((r) => r.join('\t')), totalsRow.join('\t')].join('\n');
     try {
-      if (navigator?.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(tsvContent);
-      } else {
-        const textArea = document.createElement('textarea');
-        textArea.value = tsvContent;
-        textArea.style.position = 'fixed';
-        textArea.style.left = '-999999px';
-        textArea.style.top = '-999999px';
-        document.body.appendChild(textArea);
-        textArea.focus();
-        textArea.select();
-        document.execCommand('copy');
-        textArea.remove();
-      }
+      await copyTextToClipboard(tsvContent);
       setCopiedSuccess(true);
       setTimeout(() => setCopiedSuccess(false), 2500);
     } catch {

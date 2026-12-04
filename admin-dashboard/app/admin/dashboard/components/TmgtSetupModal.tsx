@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { Check, Code2, Copy, KeyRound, X } from 'lucide-react';
-import { APPS_SCRIPT_SNIPPET } from './TmgtCrudModal';
+import { APPS_SCRIPT_SNIPPET } from './tmgtAppsScriptSnippet';
 
 interface TmgtSetupModalProps {
   open: boolean;
