@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, Plus, Save, StickyNote, X } from 'lucide-react';
 import type { TmgtRechargeUser, TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { ROW_MISMATCH_CODE, rowMatchFor } from '@/lib/tmgtRowMatch';
 
 interface TmgtAddRedemptionModalProps {
   user: TmgtRechargeUser | null;
@@ -11,6 +12,8 @@ interface TmgtAddRedemptionModalProps {
   onClose: () => void;
   onSuccess: (freshData: TmgtSheetsPayload | undefined, slotLabel: string, pointsValue: string) => void | Promise<void>;
   onOpenSetupGuide: () => void;
+  /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
+  onRowMismatch?: () => void;
 }
 
 export function TmgtAddRedemptionModal({
@@ -20,6 +23,7 @@ export function TmgtAddRedemptionModal({
   onClose,
   onSuccess,
   onOpenSetupGuide,
+  onRowMismatch,
 }: TmgtAddRedemptionModalProps) {
   const [points, setPoints] = useState('');
   const [note, setNote] = useState('');
@@ -83,6 +87,7 @@ export function TmgtAddRedemptionModal({
           action: 'update',
           sheet: 'recharges',
           rowIndex: user.rowIndex,
+          match: rowMatchFor.recharges(user),
           values,
           notes,
         }),
@@ -95,6 +100,7 @@ export function TmgtAddRedemptionModal({
           onOpenSetupGuide();
           return;
         }
+        if (json.code === ROW_MISMATCH_CODE) onRowMismatch?.();
         throw new Error(json.error || 'Không thể lưu lần đổi điểm mới');
       }
 

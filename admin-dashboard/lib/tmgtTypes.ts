@@ -126,6 +126,8 @@ export interface TmgtMutationPayload {
   action: 'add' | 'update' | 'delete' | 'cleanup';
   sheet: TmgtSheetKey;
   rowIndex?: number;
+  /** Identity of the row at rowIndex (see lib/tmgtRowMatch.ts); checked before update/delete. */
+  match?: Record<number, string>;
   values?: (string | null)[];
   notes?: Record<number, string>;
   secondaryAdd?: {

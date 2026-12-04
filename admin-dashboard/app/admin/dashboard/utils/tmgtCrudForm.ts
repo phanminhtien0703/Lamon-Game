@@ -5,6 +5,7 @@ import type {
   TmgtAccountUser,
   TmgtSheetKey,
 } from '@/lib/tmgtSheets';
+import { rowMatchFor, type TmgtRowMatch } from '@/lib/tmgtRowMatch';
 
 export type CrudTargetRecord =
   | { sheet: 'items'; data?: TmgtExchangeItem }
@@ -176,6 +177,20 @@ export function buildAccountValues(
   ];
 }
 
+/** Identity of the record being edited (undefined when adding). */
+export function rowMatchForCrudTarget(target: CrudTargetRecord): TmgtRowMatch | undefined {
+  switch (target.sheet) {
+    case 'items':
+      return target.data && rowMatchFor.items(target.data);
+    case 'servers':
+      return target.data && rowMatchFor.servers(target.data);
+    case 'recharges':
+      return target.data && rowMatchFor.recharges(target.data);
+    case 'accounts':
+      return target.data && rowMatchFor.accounts(target.data);
+  }
+}
+
 /** Extracts the server code from character names like "Tên - S203 - TMGT". */
 export const detectServerCode = (character: string) => character.match(/\b(S\d+)\b/i)?.[1]?.toUpperCase() || '';
 
@@ -183,6 +198,7 @@ export interface CrudSubmitBody {
   action: 'add' | 'update';
   sheet: TmgtSheetKey;
   rowIndex?: number;
+  match?: TmgtRowMatch;
   values: CellValue[];
   notes?: Record<number, string>;
   secondaryAdd?: { sheet: TmgtSheetKey; values: CellValue[] };

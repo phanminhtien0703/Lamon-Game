@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Check, Copy, Loader2, Pencil, Plus, Save, StickyNote, Trash2, X } from 'lucide-react';
 import type { TmgtRechargeUser, TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { ROW_MISMATCH_CODE, rowMatchFor } from '@/lib/tmgtRowMatch';
 
 interface TmgtRedemptionDetailModalProps {
   user: TmgtRechargeUser | null;
@@ -17,6 +18,8 @@ interface TmgtRedemptionDetailModalProps {
     variant: 'edit' | 'delete'
   ) => void | Promise<void>;
   onOpenSetupGuide: () => void;
+  /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
+  onRowMismatch?: () => void;
 }
 
 function formatRedemptionPoints(raw: string): string {
@@ -40,6 +43,7 @@ export function TmgtRedemptionDetailModal({
   onAddRedemption,
   onMutated,
   onOpenSetupGuide,
+  onRowMismatch,
 }: TmgtRedemptionDetailModalProps) {
   const [copiedIdx, setCopiedIdx] = useState<number | null>(null);
   const [editingColIdx, setEditingColIdx] = useState<number | null>(null);
@@ -83,6 +87,7 @@ export function TmgtRedemptionDetailModal({
           action: 'update',
           sheet: 'recharges',
           rowIndex: user.rowIndex,
+          match: rowMatchFor.recharges(user),
           values,
           notes: { [colIndex]: nextNote },
         }),
@@ -94,6 +99,7 @@ export function TmgtRedemptionDetailModal({
           onOpenSetupGuide();
           return;
         }
+        if (json.code === ROW_MISMATCH_CODE) onRowMismatch?.();
         throw new Error(json.error || 'Không thể cập nhật lần đổi điểm');
       }
 

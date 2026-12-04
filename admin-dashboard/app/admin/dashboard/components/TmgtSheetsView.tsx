@@ -36,6 +36,7 @@ import {
 import { getSheetTabMeta, type TmgtSheetTabKey } from './tmgtSheetTabs';
 import { paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
 import { groupFeaturesByDay } from '../utils/featureSchedule';
+import { rowMatchFor, rowMatchFromPayload } from '@/lib/tmgtRowMatch';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { buildTmgtSheetCsvTable, downloadCsvTable } from '../utils/tmgtCsvExport';
 import { useTmgtSheetMutations } from '../utils/useTmgtSheetMutations';
@@ -360,7 +361,15 @@ export default function TmgtSheetsView({
       compact={compact}
       deleting={mutations.deletingKey === `${sheet}-${rowIndex}`}
       onEdit={onEdit}
-      onDelete={() => mutations.requestDelete(sheet, rowIndex, label, characterId)}
+      onDelete={() =>
+        mutations.requestDelete({
+          sheet,
+          rowIndex,
+          label,
+          characterId,
+          match: rowMatchFromPayload(data, sheet, rowIndex),
+        })
+      }
     />
   );
 
@@ -475,7 +484,14 @@ export default function TmgtSheetsView({
               onCopyText={handleCopy}
               onAddFeature={() => openFeatureModal('add')}
               onEditFeature={(f) => openFeatureModal('edit', f)}
-              onDeleteFeature={(f) => mutations.requestDelete('features', f.rowIndex, `Ngày ${f.day} - ${f.name}`)}
+              onDeleteFeature={(f) =>
+                mutations.requestDelete({
+                  sheet: 'features',
+                  rowIndex: f.rowIndex,
+                  label: `Ngày ${f.day} - ${f.name}`,
+                  match: rowMatchFor.features(f),
+                })
+              }
               onSaveSupportLog={mutations.saveSupportLog}
               onDeleteSupportLog={mutations.deleteSupportLog}
               onOpenAccount={handleOpenAccUser}
@@ -555,6 +571,7 @@ export default function TmgtSheetsView({
           }
         }}
         onOpenSetupGuide={openSetupGuide}
+        onRowMismatch={refetchSheets}
       />
 
       <TmgtFeatureModal
@@ -575,6 +592,7 @@ export default function TmgtSheetsView({
           );
         }}
         onOpenSetupGuide={openSetupGuide}
+        onRowMismatch={refetchSheets}
       />
 
       <TmgtSetupModal open={setupOpen} onClose={() => setSetupOpen(false)} />
@@ -610,6 +628,7 @@ export default function TmgtSheetsView({
           showSuccessToast(variant, title, detail);
         }}
         onOpenSetupGuide={openSetupGuide}
+        onRowMismatch={refetchSheets}
       />
 
       <TmgtAddRedemptionModal
@@ -627,6 +646,7 @@ export default function TmgtSheetsView({
           );
         }}
         onOpenSetupGuide={openSetupGuide}
+        onRowMismatch={refetchSheets}
       />
 
       <TmgtToast toast={toast} onClose={() => setToast(null)} />

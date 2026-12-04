@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, Save, Loader2, AlertCircle } from 'lucide-react';
 import type { TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { ROW_MISMATCH_CODE } from '@/lib/tmgtRowMatch';
 import {
   CRUD_SHEET_TITLES,
   initItemForm,
@@ -16,6 +17,7 @@ import {
   buildRechargeNotes,
   buildAccountValues,
   detectServerCode,
+  rowMatchForCrudTarget,
   type CrudMode,
   type CrudTargetRecord,
   type CrudSubmitBody,
@@ -47,6 +49,8 @@ interface TmgtCrudModalProps {
     extra?: { syncedAccUser?: boolean; syncedServer?: string }
   ) => void | Promise<void>;
   onOpenSetupGuide: () => void;
+  /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
+  onRowMismatch?: () => void;
 }
 
 function usePatchState<T>(initial: T) {
@@ -67,6 +71,7 @@ export function TmgtCrudModal({
   onClose,
   onSuccess,
   onOpenSetupGuide,
+  onRowMismatch,
 }: TmgtCrudModalProps) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +151,7 @@ export function TmgtCrudModal({
         action: mode === 'add' ? 'add' : 'update',
         sheet: target.sheet,
         rowIndex: mode === 'edit' ? target.data?.rowIndex : undefined,
+        match: mode === 'edit' ? rowMatchForCrudTarget(target) : undefined,
         values: buildValues(),
         notes: isRecharge ? buildRechargeNotes(rechargeForm, maxRedemptionSlots) : undefined,
         secondaryAdd: willSyncAccUser
@@ -164,10 +170,12 @@ export function TmgtCrudModal({
 
       const json = (await res.json()) as {
         error?: string;
+        code?: string;
         syncedServer?: string;
         data?: TmgtSheetsPayload;
       };
       if (!res.ok) {
+        if (json.code === ROW_MISMATCH_CODE) onRowMismatch?.();
         throw new Error(json.error || 'Không thể lưu dữ liệu');
       }
 

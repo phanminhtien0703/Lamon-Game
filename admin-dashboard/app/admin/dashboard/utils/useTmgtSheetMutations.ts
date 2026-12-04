@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import type { TmgtSheetKey, TmgtSheetsPayload, TmgtSupportLog } from '@/lib/tmgtSheets';
 import type { TmgtToastData } from '../components/TmgtToast';
+import { ROW_MISMATCH_CODE, rowMatchFor, type TmgtRowMatch } from '@/lib/tmgtRowMatch';
 
 const TMGT_SHEETS_API = '/api/admin/tmgt-sheets';
 
@@ -30,12 +31,15 @@ async function callTmgtSheetsApi(
 }
 
 const isReadonlyError = (json: TmgtMutationResponse) => json?.code === 'READONLY_NO_CREDENTIALS';
+const isRowMismatch = (json: TmgtMutationResponse) => json?.code === ROW_MISMATCH_CODE;
 
 export interface TmgtDeleteTarget {
   sheet: TmgtSheetKey;
   rowIndex: number;
   label: string;
   characterId?: string;
+  /** Identity of the row, checked server-side so a shifted row is never deleted. */
+  match?: TmgtRowMatch;
 }
 
 interface UseTmgtSheetMutationsParams {
@@ -69,9 +73,9 @@ export function useTmgtSheetMutations({
   const [cleaningSheet, setCleaningSheet] = useState(false);
 
   const requestDelete = useCallback(
-    (sheet: TmgtSheetKey, rowIndex: number, label: string, characterId?: string) => {
+    (target: TmgtDeleteTarget) => {
       setMutationError(null);
-      setDeleteTarget({ sheet, rowIndex, label, characterId });
+      setDeleteTarget(target);
     },
     [setMutationError]
   );
@@ -86,7 +90,7 @@ export function useTmgtSheetMutations({
     syncDeleteServerUser: boolean;
   }) => {
     if (!deleteTarget) return;
-    const { sheet, rowIndex, label, characterId } = deleteTarget;
+    const { sheet, rowIndex, label, characterId, match } = deleteTarget;
     setDeletingKey(`${sheet}-${rowIndex}`);
     setMutationError(null);
     try {
@@ -103,12 +107,14 @@ export function useTmgtSheetMutations({
         action: 'delete',
         sheet,
         rowIndex,
+        match,
         secondaryDelete,
         serverUserDelete,
       });
       if (!ok) {
         setDeleteTarget(null);
         if (isReadonlyError(json)) openSetupGuide();
+        if (isRowMismatch(json)) void refetch();
         setMutationError(json?.error || 'Không thể xóa dòng trên Google Sheet.');
         return;
       }
@@ -203,10 +209,12 @@ export function useTmgtSheetMutations({
           action: isUpdate ? 'update' : 'add',
           sheet: 'supportLogs',
           rowIndex: isUpdate ? existingLog!.rowIndex : undefined,
+          match: isUpdate ? rowMatchFor.supportLogs(existingLog!) : undefined,
           values: values.map((v) => String(v)),
         });
         if (!ok) {
           if (isReadonlyError(json)) openSetupGuide();
+          if (isRowMismatch(json)) void refetch();
           setMutationError(json?.error || 'Không thể lưu trạng thái hỗ trợ lên Google Sheet.');
           return null;
         }
@@ -224,7 +232,7 @@ export function useTmgtSheetMutations({
         return null;
       }
     },
-    [applySupportLogsResponse, openSetupGuide, setMutationError, showSuccessToast]
+    [applySupportLogsResponse, openSetupGuide, refetch, setMutationError, showSuccessToast]
   );
 
   const deleteSupportLog = useCallback(
@@ -235,9 +243,11 @@ export function useTmgtSheetMutations({
           action: 'delete',
           sheet: 'supportLogs',
           rowIndex: log.rowIndex,
+          match: rowMatchFor.supportLogs(log),
         });
         if (!ok) {
           if (isReadonlyError(json)) openSetupGuide();
+          if (isRowMismatch(json)) void refetch();
           setMutationError(json?.error || 'Không thể bỏ đánh dấu hỗ trợ trên Google Sheet.');
           return null;
         }
@@ -255,7 +265,7 @@ export function useTmgtSheetMutations({
         return null;
       }
     },
-    [applySupportLogsResponse, openSetupGuide, setMutationError, showSuccessToast]
+    [applySupportLogsResponse, openSetupGuide, refetch, setMutationError, showSuccessToast]
   );
 
   return {
