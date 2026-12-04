@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, CalendarClock, Loader2, Save, X } from 'lucide-react';
 import type { TmgtFeatureMilestone, TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { TMGT_INPUT_CLS, TMGT_LABEL_CLS } from './TmgtFormFields';
 
 interface TmgtFeatureModalProps {
   open: boolean;
@@ -90,9 +91,8 @@ export function TmgtFeatureModal({
     }
   };
 
-  const inputCls =
-    'w-full px-3 py-2 bg-[#040c1f] border border-cyan-500/30 focus:border-cyan-400 rounded-lg text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none font-mono';
-  const labelCls = 'block text-[11px] font-mono font-bold text-cyan-200 uppercase mb-1';
+  const inputCls = TMGT_INPUT_CLS;
+  const labelCls = TMGT_LABEL_CLS;
 
   return (
     <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
