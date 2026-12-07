@@ -107,6 +107,39 @@
 
     <!-- Tracking Scripts -->
     <script defer src="/next/static/chunks/track.js"></script>
+    <!-- Structured data (schema.org JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://lamongame.com/#organization",
+          "name": "Lamon Game",
+          "url": "https://lamongame.com/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://lamongame.com/images/logo.png",
+            "width": 128,
+            "height": 132
+          },
+          "sameAs": [
+            "https://www.facebook.com/lamongame"
+          ]
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://lamongame.com/#website",
+          "name": "Lamon Game",
+          "url": "https://lamongame.com/",
+          "inLanguage": "vi",
+          "publisher": {
+            "@id": "https://lamongame.com/#organization"
+          }
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body class="__className_73ee6c">

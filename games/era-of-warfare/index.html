@@ -233,6 +233,57 @@
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
+    <!-- Structured data (schema.org JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "VideoGame",
+          "@id": "https://lamongame.com/games/era-of-warfare/#game",
+          "name": "Era of Warfare",
+          "url": "https://lamongame.com/games/era-of-warfare/",
+          "description": "Era of Warfare — Epic 3D MMORPG with fiery battlegrounds, cross-server arenas, and generous novice rewards. Download Era of Warfare today!",
+          "image": "https://lamongame.com/images/tmgt/tmgt-banner-size-16,9.jpg",
+          "genre": [
+            "MMORPG",
+            "Role-playing"
+          ],
+          "gamePlatform": [
+            "Android",
+            "iOS",
+            "Windows"
+          ],
+          "operatingSystem": "Android, iOS, Windows",
+          "applicationCategory": "GameApplication",
+          "inLanguage": "en",
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://lamongame.com/#organization",
+            "name": "Lamon Game",
+            "url": "https://lamongame.com/"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Home",
+              "item": "https://lamongame.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Era of Warfare",
+              "item": "https://lamongame.com/games/era-of-warfare/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body class="tmgt-body">
