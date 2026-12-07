@@ -44,15 +44,33 @@
         href="https://fonts.googleapis.com/css2?family=Alegreya+SC:ital,wght@0,700;0,800;0,900;1,700&family=Cinzel:wght@700;800;900&family=Philosopher:wght@700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
         rel="stylesheet">
 
-    <!-- Google Tag Manager & Single GA4 Script with Multi-Config -->
-    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-MWFF33CD"></script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J"></script>
+    <!-- Google Tag Manager & Analytics (deferred: load after the page settles or on first interaction, same as the TMGT page) -->
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { window.dataLayer.push(arguments); }
         gtag('js', new Date());
         gtag('config', 'G-QWZDCG2D5J');
         gtag('config', 'G-MR75NX67PE');
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
+
+        function initTracking() {
+            if (window._trackingLoaded) return;
+            window._trackingLoaded = true;
+            ['https://www.googletagmanager.com/gtm.js?id=GTM-MWFF33CD',
+             'https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J'].forEach(function (src) {
+                var s = document.createElement('script');
+                s.async = true;
+                s.src = src;
+                document.head.appendChild(s);
+            });
+        }
+        function scheduleTracking() { setTimeout(initTracking, 7000); }
+        if (document.readyState === 'complete') scheduleTracking();
+        else window.addEventListener('load', scheduleTracking, { once: true });
+        window.addEventListener('scroll', function () { if (window.scrollY > 150) initTracking(); }, { passive: true });
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) {
+            window.addEventListener(t, initTracking, { once: true, passive: true });
+        });
     </script>
 
     <!-- Hotjar (Deferred to idle / user interaction for performance) -->
@@ -450,7 +468,7 @@
                             <picture>
                                 <source srcset="/images/welfare/ho-tro-nap-x4.webp?v=2" type="image/webp">
                                 <img src="/images/welfare/ho-tro-nap-x4.png?v=2" alt="Sự kiện hỗ trợ nạp x4" width="800"
-                                    height="450" loading="lazy" decoding="async">
+                                    height="450" decoding="async">
                             </picture>
                         </a>
                         <a class="portal-promo-card" href="https://www.facebook.com/share/p/18Cjx6PyqD/" target="_blank"
@@ -458,7 +476,7 @@
                             <picture>
                                 <source srcset="/images/welfare/nguoi-cu-quay-ve.webp?v=2" type="image/webp">
                                 <img src="/images/welfare/nguoi-cu-quay-ve.png?v=2"
-                                    alt="Sự kiện người cũ quay về nhận quà VIP" width="800" height="450" loading="lazy"
+                                    alt="Sự kiện người cũ quay về nhận quà VIP" width="800" height="450"
                                     decoding="async">
                             </picture>
                         </a>

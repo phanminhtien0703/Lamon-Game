@@ -51,30 +51,38 @@
     <link rel="icon" href="https://lamongame.com/images/tmgt/tmgt-logo.jpg" type="image/x-icon" sizes="32x32">
     <link rel="preload" as="image" imagesrcset="/images/tmgt/tmgt-banner-w800.webp 800w, /images/tmgt/tmgt-banner-w1200.webp 1200w" imagesizes="(max-width: 1000px) 100vw, 980px" fetchpriority="high">
 
-    <!-- Google Analytics (GA4) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J"></script>
+    <!-- Google Tag Manager & Analytics (deferred: load after the page settles or on first interaction, same as the TMGT page) -->
     <script>
         window.dataLayer = window.dataLayer || [];
         function gtag() { window.dataLayer.push(arguments); }
         gtag('js', new Date());
         gtag('config', 'G-QWZDCG2D5J');
-    </script>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-MR75NX67PE"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { window.dataLayer.push(arguments); }
-        gtag('js', new Date());
         gtag('config', 'G-MR75NX67PE');
-    </script>
+        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
 
-    <!-- Google Tag Manager -->
-    <script>(function (w, d, s, l, i) { w[l] = w[l] || []; w[l].push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' }); var f = d.getElementsByTagName(s)[0], j = d.createElement(s), dl = l != 'dataLayer' ? '&l=' + l : ''; j.async = true; j.src = 'https://www.googletagmanager.com/gtm.js?id=' + i + dl; f.parentNode.insertBefore(j, f); })(window, document, 'script', 'dataLayer', 'GTM-MWFF33CD');</script>
+        function initTracking() {
+            if (window._trackingLoaded) return;
+            window._trackingLoaded = true;
+            ['https://www.googletagmanager.com/gtm.js?id=GTM-MWFF33CD',
+             'https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J'].forEach(function (src) {
+                var s = document.createElement('script');
+                s.async = true;
+                s.src = src;
+                document.head.appendChild(s);
+            });
+        }
+        function scheduleTracking() { setTimeout(initTracking, 7000); }
+        if (document.readyState === 'complete') scheduleTracking();
+        else window.addEventListener('load', scheduleTracking, { once: true });
+        window.addEventListener('scroll', function () { if (window.scrollY > 150) initTracking(); }, { passive: true });
+        ['pointerdown', 'keydown', 'touchstart'].forEach(function (t) {
+            window.addEventListener(t, initTracking, { once: true, passive: true });
+        });
+    </script>
 
     <!-- Next CSS Bundles -->
     <link rel="stylesheet" href="../../../next/static/css/9599bda9420163a6.css" data-precedence="next">
-    <link rel="stylesheet" href="../../../next/static/css/89c9f9bed05f369f.css" data-precedence="next">
     <link rel="stylesheet" href="../../../next/static/css/cfb18acb3accb3c3.css" data-precedence="next">
-    <link rel="stylesheet" href="../../../next/static/css/c4fa705542f67be7.css" data-precedence="next">
     <link rel="stylesheet" href="../../../next/static/css/e6b54ef23715d9a1.css" data-precedence="next">
     <link rel="stylesheet" href="../../../next/static/css/9706cae02c06bb94.css" data-precedence="next">
     <link rel="stylesheet" href="../../public/game.css">
