@@ -61,6 +61,57 @@
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
+    <!-- Structured data (schema.org JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "VideoGame",
+          "@id": "https://lamongame.com/games/chien-binh-thuc-tinh/#game",
+          "name": "Chiến Binh Thức Tỉnh",
+          "url": "https://lamongame.com/games/chien-binh-thuc-tinh/",
+          "description": "Tập hợp đội hình siêu chiến binh, thức tỉnh sức mạnh tối thượng và chinh phục mọi đấu trường. Tải game Chiến Binh Thức Tỉnh ngay hôm nay!",
+          "image": "https://lamongame.com/images/tbtt/tbtt-banner-size-16,9.jpg",
+          "genre": [
+            "Chiến thuật",
+            "Nhập vai"
+          ],
+          "gamePlatform": [
+            "Android",
+            "iOS",
+            "Windows"
+          ],
+          "operatingSystem": "Android, iOS, Windows",
+          "applicationCategory": "GameApplication",
+          "inLanguage": "vi",
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://lamongame.com/#organization",
+            "name": "Lamon Game",
+            "url": "https://lamongame.com/"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Trang chủ",
+              "item": "https://lamongame.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Chiến Binh Thức Tỉnh",
+              "item": "https://lamongame.com/games/chien-binh-thuc-tinh/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body class="tbtt-body">

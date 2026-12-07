@@ -233,6 +233,58 @@
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
+    <!-- Structured data (schema.org JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "VideoGame",
+          "@id": "https://lamongame.com/games/than-ma-giang-the/#game",
+          "name": "Thần Ma Giáng Thế",
+          "url": "https://lamongame.com/games/than-ma-giang-the/",
+          "description": "Thần Ma Giáng Thế — Siêu phẩm MMORPG 3D Tiên Ma với 8 class tự do chuyển phái, không chiến rực lửa, ấp trứng hóa rồng và phúc lợi 3.000 Ruby miễn phí. Tải game ngay hôm nay!",
+          "image": "https://lamongame.com/images/tmgt/tmgt-banner-size-16,9.jpg",
+          "genre": [
+            "MMORPG",
+            "Nhập vai",
+            "Tiên ma"
+          ],
+          "gamePlatform": [
+            "Android",
+            "iOS",
+            "Windows"
+          ],
+          "operatingSystem": "Android, iOS, Windows",
+          "applicationCategory": "GameApplication",
+          "inLanguage": "vi",
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://lamongame.com/#organization",
+            "name": "Lamon Game",
+            "url": "https://lamongame.com/"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Trang chủ",
+              "item": "https://lamongame.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Thần Ma Giáng Thế",
+              "item": "https://lamongame.com/games/than-ma-giang-the/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body class="tmgt-body">
@@ -408,8 +460,7 @@
             <div class="tmgt-gallery-track" id="galleryTrack">
                 <!-- Card 1: tmgt-1 -->
                 <div class="tmgt-gallery-card" data-full="/images/tmgt/tmgt-1.webp">
-                    <img src="/images/tmgt/tmgt-1-thumb.webp" alt="Không Chiến Tự Do" width="400" height="225"
-                        loading="lazy" decoding="async">
+                    <img src="/images/tmgt/tmgt-1-thumb.webp" alt="Không Chiến Tự Do" width="400" height="225" decoding="async">
                     <div class="tmgt-card-zoom-overlay">
                         <span class="tmgt-card-caption">Không Chiến Tự Do</span>
                     </div>
@@ -417,8 +468,7 @@
 
                 <!-- Card 2: tmgt-2 -->
                 <div class="tmgt-gallery-card" data-full="/images/tmgt/tmgt-2.webp">
-                    <img src="/images/tmgt/tmgt-2-thumb.webp" alt="Đại Chiến Tiên Ma" width="400" height="225"
-                        loading="lazy" decoding="async">
+                    <img src="/images/tmgt/tmgt-2-thumb.webp" alt="Đại Chiến Tiên Ma" width="400" height="225" decoding="async">
                     <div class="tmgt-card-zoom-overlay">
                         <span class="tmgt-card-caption">Đại Chiến Tiên Ma</span>
                     </div>

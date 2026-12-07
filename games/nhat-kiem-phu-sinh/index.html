@@ -236,6 +236,58 @@
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
+    <!-- Structured data (schema.org JSON-LD) -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "VideoGame",
+          "@id": "https://lamongame.com/games/nhat-kiem-phu-sinh/#game",
+          "name": "Nhất Kiếm Phù Sinh",
+          "url": "https://lamongame.com/games/nhat-kiem-phu-sinh/",
+          "description": "Nhất Kiếm Phù Sinh — Tuyệt tác MMORPG Tiên Hiệp 3D mở ra thế giới tu tiên đích thực, kết duyên tiên lữ, ngự kiếm phi hành và vạn giới tranh hùng. Tải game miễn phí cho Android, iOS và PC.",
+          "image": "https://lamongame.com/images/psm/psm-hero-xianxia.jpg",
+          "genre": [
+            "MMORPG",
+            "Nhập vai",
+            "Tiên hiệp"
+          ],
+          "gamePlatform": [
+            "Android",
+            "iOS",
+            "Windows"
+          ],
+          "operatingSystem": "Android, iOS, Windows",
+          "applicationCategory": "GameApplication",
+          "inLanguage": "vi",
+          "publisher": {
+            "@type": "Organization",
+            "@id": "https://lamongame.com/#organization",
+            "name": "Lamon Game",
+            "url": "https://lamongame.com/"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Trang chủ",
+              "item": "https://lamongame.com/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Nhất Kiếm Phù Sinh",
+              "item": "https://lamongame.com/games/nhat-kiem-phu-sinh/"
+            }
+          ]
+        }
+      ]
+    }
+    </script>
 </head>
 
 <body class="psm-body">
@@ -419,8 +471,7 @@
             <div class="psm-gallery-track" id="galleryTrack">
                 <!-- Card 1 -->
                 <div class="psm-gallery-card" data-full="/images/psm/psm-1.webp">
-                    <img src="/images/psm/psm-1-thumb.webp" alt="Tiên Cảnh Phù Sinh 01" width="400" height="225"
-                        loading="lazy" decoding="async">
+                    <img src="/images/psm/psm-1-thumb.webp" alt="Tiên Cảnh Phù Sinh 01" width="400" height="225" decoding="async">
                     <div class="psm-card-zoom-overlay">
                         <span class="psm-card-caption">Tiên Cảnh 01</span>
                     </div>
@@ -428,8 +479,7 @@
 
                 <!-- Card 2 -->
                 <div class="psm-gallery-card" data-full="/images/psm/psm-2.webp">
-                    <img src="/images/psm/psm-2-thumb.webp" alt="Tiên Cảnh Phù Sinh 02" width="400" height="225"
-                        loading="lazy" decoding="async">
+                    <img src="/images/psm/psm-2-thumb.webp" alt="Tiên Cảnh Phù Sinh 02" width="400" height="225" decoding="async">
                     <div class="psm-card-zoom-overlay">
                         <span class="psm-card-caption">Tiên Cảnh 02</span>
                     </div>
