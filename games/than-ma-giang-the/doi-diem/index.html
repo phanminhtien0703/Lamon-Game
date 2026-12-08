@@ -632,65 +632,71 @@
 
                 <!-- Image Display Box with Zoom & Pan Support -->
                 <div id="modalImageWrapper"
-                    class="w-full flex items-center justify-center rounded-2xl bg-slate-950/70 border border-white/5 p-2 overflow-hidden min-h-[240px] relative group select-none">
-                    <!-- Image counter badge (Hiển thị khi có nhiều ảnh) -->
-                    <div id="modalImageCounter"
-                        class="hidden absolute top-3 left-3 flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-[11px] font-extrabold text-amber-400 z-20 shadow-lg select-none">
-                        <span>🖼️</span>
-                        <span id="modalImageCounterText">1 / 1</span>
+                    class="w-full flex flex-col items-center justify-center gap-2 rounded-2xl bg-slate-950/70 border border-white/5 p-2.5 sm:p-3 overflow-hidden min-h-[240px] relative group select-none">
+                    <!-- Top Controls Bar (tách riêng khỏi vùng ảnh để không che nội dung ảnh) -->
+                    <div class="w-full flex items-center justify-between gap-2">
+                        <!-- Image counter badge (Hiển thị khi có nhiều ảnh) -->
+                        <div id="modalImageCounter"
+                            class="hidden flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-slate-900/90 backdrop-blur-md border border-white/10 text-[11px] font-extrabold text-amber-400 shadow-lg select-none">
+                            <span>🖼️</span>
+                            <span id="modalImageCounterText">1 / 1</span>
+                        </div>
+
+                        <!-- Zoom Toolbar controls -->
+                        <div id="modalZoomControls"
+                            class="ml-auto flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-white/10 shadow-lg transition-opacity">
+                            <button type="button" id="btnZoomOut"
+                                class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition-all disabled:opacity-30 disabled:hover:bg-slate-800"
+                                title="Thu nhỏ (-)">
+                                －
+                            </button>
+                            <span id="zoomLevelIndicator"
+                                class="text-[11px] font-mono font-bold text-amber-400 px-1 select-none min-w-[36px] text-center">100%</span>
+                            <button type="button" id="btnZoomIn"
+                                class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition-all"
+                                title="Phóng to (+)">
+                                ＋
+                            </button>
+                            <button type="button" id="btnZoomReset"
+                                class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 text-xs flex items-center justify-center transition-all"
+                                title="Đặt lại kích thước">
+                                ↺
+                            </button>
+                            <a id="btnOpenOriginalImage" href="#" target="_blank" rel="noopener noreferrer"
+                                class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-300 text-xs flex items-center justify-center transition-all"
+                                title="Mở ảnh gốc chất lượng cao trong tab mới">
+                                ↗
+                            </a>
+                        </div>
                     </div>
 
-                    <!-- Zoom Toolbar floating controls -->
-                    <div id="modalZoomControls"
-                        class="absolute top-3 right-3 flex items-center gap-1 bg-slate-900/90 backdrop-blur-md p-1 rounded-xl border border-white/10 shadow-lg z-20 transition-opacity">
-                        <button type="button" id="btnZoomOut"
-                            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition-all disabled:opacity-30 disabled:hover:bg-slate-800"
-                            title="Thu nhỏ (-)">
-                            －
+                    <!-- Image Viewport & Slider Arrows -->
+                    <div class="relative w-full flex items-center justify-center">
+                        <!-- Slider Prev / Next Buttons (Hiển thị khi có nhiều ảnh) -->
+                        <button type="button" id="btnPrevImage"
+                            class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 flex items-center justify-center transition-all shadow-xl backdrop-blur-md z-20 active:scale-90"
+                            title="Ảnh trước (Phím ❮ hoặc A)">
+                            ❮
                         </button>
-                        <span id="zoomLevelIndicator"
-                            class="text-[11px] font-mono font-bold text-amber-400 px-1 select-none min-w-[36px] text-center">100%</span>
-                        <button type="button" id="btnZoomIn"
-                            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center transition-all"
-                            title="Phóng to (+)">
-                            ＋
+                        <button type="button" id="btnNextImage"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 flex items-center justify-center transition-all shadow-xl backdrop-blur-md z-20 active:scale-90"
+                            title="Ảnh tiếp theo (Phím ❯ hoặc D)">
+                            ❯
                         </button>
-                        <button type="button" id="btnZoomReset"
-                            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-amber-300 text-xs flex items-center justify-center transition-all"
-                            title="Đặt lại kích thước">
-                            ↺
-                        </button>
-                        <a id="btnOpenOriginalImage" href="#" target="_blank" rel="noopener noreferrer"
-                            class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-emerald-300 text-xs flex items-center justify-center transition-all"
-                            title="Mở ảnh gốc chất lượng cao trong tab mới">
-                            ↗
-                        </a>
+
+                        <!-- Draggable & Zoomable Image Viewport -->
+                        <div id="modalImagePanContainer"
+                            class="w-full flex items-center justify-center overflow-hidden cursor-zoom-in transition-all rounded-xl"
+                            style="max-height: 48vh; min-height: 200px;">
+                            <img id="modalItemImage" src="" alt="Ảnh vật phẩm"
+                                class="max-h-[46vh] max-w-full object-contain rounded-xl shadow-lg transition-transform duration-150 select-none pointer-events-auto"
+                                draggable="false">
+                        </div>
                     </div>
 
-                    <!-- Slider Prev / Next Buttons (Hiển thị khi có nhiều ảnh) -->
-                    <button type="button" id="btnPrevImage"
-                        class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 flex items-center justify-center transition-all shadow-xl backdrop-blur-md z-20 active:scale-90"
-                        title="Ảnh trước (Phím ❮ hoặc A)">
-                        ❮
-                    </button>
-                    <button type="button" id="btnNextImage"
-                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-slate-900/80 hover:bg-amber-500 text-white hover:text-slate-950 border border-white/15 flex items-center justify-center transition-all shadow-xl backdrop-blur-md z-20 active:scale-90"
-                        title="Ảnh tiếp theo (Phím ❯ hoặc D)">
-                        ❯
-                    </button>
-
-                    <!-- Draggable & Zoomable Image Viewport -->
-                    <div id="modalImagePanContainer"
-                        class="w-full flex items-center justify-center overflow-hidden cursor-zoom-in transition-all"
-                        style="max-height: 52vh; min-height: 220px;">
-                        <img id="modalItemImage" src="" alt="Ảnh vật phẩm"
-                            class="max-h-[50vh] max-w-full object-contain rounded-xl shadow-lg transition-transform duration-150 select-none pointer-events-auto"
-                            draggable="false">
-                    </div>
-
-                    <!-- Floating hint: "Nhấp hoặc lăn chuột để phóng to" -->
+                    <!-- Zoom & navigation hint (desktop) -->
                     <div
-                        class="absolute bottom-2 left-1/2 -translate-x-1/2 pointer-events-none bg-slate-950/80 backdrop-blur-sm px-3 py-0.5 rounded-full border border-white/10 text-[10px] text-slate-400 opacity-80 hidden sm:block whitespace-nowrap">
+                        class="pointer-events-none bg-slate-950/80 backdrop-blur-sm px-3 py-0.5 rounded-full border border-white/10 text-[10px] text-slate-400 opacity-80 hidden sm:block whitespace-nowrap">
                         🔍 Lăn chuột để zoom • Kéo di chuyển • Phím ❮ ❯ chuyển ảnh
                     </div>
                 </div>
