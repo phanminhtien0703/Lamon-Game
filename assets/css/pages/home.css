@@ -419,7 +419,7 @@ body {
     color: #059669;
 }
 
-.portal-quick-text h4 {
+.portal-quick-text h3 {
     margin: 0;
     font-size: 14px;
     font-weight: 700;
@@ -1504,7 +1504,7 @@ body {
         height: 18px !important;
     }
 
-    .portal-quick-text h4 {
+    .portal-quick-text h3 {
         font-size: 10.5px !important;
         white-space: nowrap !important;
         overflow: hidden !important;
