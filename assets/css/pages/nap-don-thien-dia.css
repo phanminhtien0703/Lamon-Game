@@ -302,6 +302,7 @@ button, a { cursor: pointer; }
     .td-brand-sub { font-size: 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .td-home-btn { padding: 5px 12px; font-size: 0.74rem; gap: 5px; }
     .td-article-wrap { padding: 18px 14px 10px; }
+    .td-article-title { font-size: clamp(0.96rem, 4.35vw, 1.38rem); white-space: nowrap; letter-spacing: 0; }
     .td-search-wrap { max-width: none; }
     .tier-tab-frame { min-width: 86px; }
     .bonus-icon-box { width: 58px; height: 58px; }
