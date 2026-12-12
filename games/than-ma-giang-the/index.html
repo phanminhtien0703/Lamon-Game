@@ -230,6 +230,11 @@
 
     <!-- Master Stylesheet for Thần Ma Giáng Thế -->
     <link rel="stylesheet" href="/assets/css/pages/than-ma-giang-the.min.css?v=17">
+    <style>
+        .tmgt-nav-menu { gap: clamp(14px, 1.8vw, 28px); }
+        .tmgt-nav-link { white-space: nowrap; }
+        @media (max-width: 1120px) { .tmgt-nav-menu { display: none; } }
+    </style>
 
     <!-- Tracking Scripts & Telegram Notification -->
     <script defer src="/next/static/chunks/track.js"></script>
@@ -306,8 +311,9 @@
         <!-- Menu Navigation -->
         <nav class="tmgt-nav-menu">
             <a href="#hero" class="tmgt-nav-link active">Trang chủ</a>
-            <a href="#gallery" class="tmgt-nav-link">Hình ảnh</a>
-            <a href="#trust" class="tmgt-nav-link">Đặc sắc</a>
+            <a href="./dua-top-tinh-nang/" class="tmgt-nav-link">Đua Top</a>
+            <a href="./nap-don-thien-dia/" class="tmgt-nav-link">Nạp Đơn Thiên Địa</a>
+            <a href="./doi-diem/" class="tmgt-nav-link">Đổi Điểm</a>
             <a href="https://m.me/lamongame?text=M%C3%ACnh%20mu%E1%BB%91n%20nh%E1%BA%ADn%20code%20game%20Th%E1%BA%A7n%20Ma%20Gi%C3%A1ng%20Th%E1%BA%BF"
                 target="_blank" rel="noopener noreferrer" class="tmgt-nav-link" data-track="top-giftcode">Nhận Code</a>
             <a href="https://zalo.me/g/kbqnel556" target="_blank" rel="noopener noreferrer" class="tmgt-nav-link">Cộng

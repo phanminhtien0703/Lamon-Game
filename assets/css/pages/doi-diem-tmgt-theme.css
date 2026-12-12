@@ -129,6 +129,11 @@ body.dd-page-body { padding-top: 72px !important; }
 @media (min-width: 769px) {
     #sidebottom-root, .sidebottom { display: none !important; }
     #floatingCartTrigger { bottom: 24px !important; }
+    #imageModalBackdrop { padding: 12px !important; }
+    #imageModalBox { width: 96vw !important; max-width: 96vw !important; height: 94vh !important; max-height: 94vh !important; }
+    #modalImageWrapper { flex: 1 1 auto !important; min-height: 0 !important; justify-content: space-between !important; }
+    #modalImagePanContainer { flex: 1 1 auto !important; max-height: none !important; min-height: 0 !important; height: 100% !important; }
+    #modalItemImage { max-height: calc(94vh - 265px) !important; max-width: 100% !important; width: auto !important; }
 }
 @media (max-width: 1020px) { .td-nav-menu { display: none; } }
 @media (max-width: 768px) {

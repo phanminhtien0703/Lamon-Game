@@ -1,0 +1,73 @@
+/* ==========================================================================
+   LAMON GAME — SHARED TMGT HEADER OVERRIDES, SUPPORT TILES & FLOATING DOCK
+   File: assets/css/components/tmgt-shared-widgets.css
+   ========================================================================== */
+
+/* ===== HEADER PARITY WITH THẦN MA GIÁNG THẾ ===== */
+.td-nav-menu { gap: clamp(14px, 1.8vw, 28px) !important; }
+.td-nav-link { white-space: nowrap !important; }
+.td-nav-link::after { box-shadow: 0 0 8px #38bdf8; }
+.td-nav-link:hover, .td-nav-link.active { text-shadow: 0 0 8px rgba(255, 255, 255, 0.4); }
+@media (max-width: 1120px) { .td-nav-menu { display: none !important; } }
+
+/* ===== 4-TILE SUPPORT ROW (ĐỒNG BỘ NẠP ĐƠN THIÊN ĐỊA) ===== */
+.td-support-section { width: 100%; margin: 28px 0 8px; }
+.td-support-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.td-vng-card {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 26px 12px 16px; background: rgba(14, 18, 27, 0.88); border: 1px solid rgba(56, 189, 248, 0.32);
+    text-decoration: none; color: #f8fafc; min-height: 158px; transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); border-radius: 10px; box-sizing: border-box;
+}
+.td-vng-card::before { content: ''; position: absolute; inset: 4px; border: 1px solid rgba(56, 189, 248, 0.14); border-radius: 7px; pointer-events: none; }
+.td-vng-card:hover { transform: translateY(-3px); border-color: #38bdf8; box-shadow: 0 10px 26px rgba(56, 189, 248, 0.22); background: rgba(14, 24, 38, 0.95); color: #ffffff; }
+.td-vng-banner {
+    display: inline-block; padding: 5px 14px; width: 90%; text-align: center; margin-top: -12px;
+    background: linear-gradient(90deg, #0369a1, #0284c7, #38bdf8); color: #ffffff; font-size: 0.84rem; font-weight: 800; border-radius: 4px;
+}
+.td-vng-icon { color: #38bdf8; display: flex; align-items: center; justify-content: center; margin: 12px 0 8px; }
+.td-vng-label { font-size: 0.86rem; font-weight: 700; color: #f8fafc; text-align: center; }
+
+/* ===== FLOATING RIGHT DOCK (DESKTOP WIDGET) ===== */
+.td-float-dock { position: fixed; right: 12px; top: 52%; transform: translateY(-50%); z-index: 950; display: flex; flex-direction: column; align-items: center; width: 96px; }
+.td-dock-body { width: 100%; border-radius: 8px; overflow: hidden; background: rgba(14, 18, 27, 0.94); border: 1px solid rgba(56, 189, 248, 0.38); box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6); backdrop-filter: blur(10px); }
+.td-float-dock.collapsed .td-dock-body { display: none; }
+.td-dock-top {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 6px; text-decoration: none;
+    background: linear-gradient(180deg, #0ea5e9, #0369a1); color: #ffffff !important; font-size: 0.74rem; font-weight: 800; text-align: center; line-height: 1.25;
+}
+.td-dock-avt { width: 32px; height: 32px; border-radius: 8px; object-fit: contain; background: rgba(7, 9, 15, 0.45); padding: 2px; border: 1px solid rgba(186, 230, 253, 0.55); }
+.td-dock-links { display: flex; flex-direction: column; gap: 5px; padding: 7px 6px; }
+.td-dock-btn { display: block; text-align: center; padding: 5px 4px; border-radius: 4px; text-decoration: none; font-size: 0.76rem; font-weight: 700; color: #f8fafc !important; transition: filter 0.2s, border-color 0.2s; }
+.td-dock-btn:hover { filter: brightness(1.12); }
+.td-dock-btn.is-blue { background: linear-gradient(180deg, #0284c7, #0369a1); border: 1px solid rgba(56, 189, 248, 0.45); }
+.td-dock-btn.is-tan { background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.16); color: #e2e8f0 !important; }
+.td-dock-toggle {
+    margin-top: 8px; width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid rgba(56, 189, 248, 0.55);
+    background: #0e1726; color: #7dd3fc; font-size: 0.78rem; font-weight: 800; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+    cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+}
+
+#timeline,
+#searchInput { scroll-margin-top: 84px; }
+
+@media (min-width: 1241px) {
+    body.dd-page-body .portal-container,
+    body.dt-page-body .event-wrapper {
+        max-width: min(1440px, calc(100% - 220px)) !important;
+    }
+}
+@media (max-width: 1240px) {
+    .td-float-dock { display: none; }
+}
+@media (max-width: 920px) {
+    .td-support-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 768px) {
+    .td-support-section { margin: 22px 0 4px; }
+    .td-support-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .td-vng-card { min-height: 128px; padding: 20px 8px 12px; }
+    .td-vng-banner { width: 92%; font-size: 0.76rem; padding: 4px 6px; margin-top: -10px; }
+    .td-vng-icon svg { width: 34px; height: 34px; }
+    .td-vng-label { font-size: 0.78rem; }
+}

@@ -41,7 +41,8 @@
     <!-- Game Shared & Dedicated Dark Mode Stylesheets -->
     <link rel="stylesheet" href="/games/public/game.css">
     <link rel="stylesheet" href="/assets/css/pages/doi-diem.css?v=2.3">
-    <link rel="stylesheet" href="/assets/css/pages/doi-diem-tmgt-theme.css?v=4">
+    <link rel="stylesheet" href="/assets/css/pages/doi-diem-tmgt-theme.css?v=5">
+    <link rel="stylesheet" href="/assets/css/components/tmgt-shared-widgets.css?v=2">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -127,14 +128,16 @@
         </a>
         <nav class="td-nav-menu" aria-label="Điều hướng trang">
             <a href="../" class="td-nav-link">Trang chủ</a>
-            <a href="./" class="td-nav-link active">Đổi Điểm</a>
-            <a href="../nap-don-thien-dia/" class="td-nav-link">Nạp Đơn Thiên Địa</a>
             <a href="../dua-top-tinh-nang/" class="td-nav-link">Đua Top</a>
+            <a href="../nap-don-thien-dia/" class="td-nav-link">Nạp Đơn Thiên Địa</a>
+            <a href="./" class="td-nav-link active">Đổi Điểm</a>
             <a href="https://m.me/lamongame?text=M%C3%ACnh%20mu%E1%BB%91n%20nh%E1%BA%ADn%20code%20game%20Th%E1%BA%A7n%20Ma%20Gi%C3%A1ng%20Th%E1%BA%BF"
                 target="_blank" rel="noopener noreferrer" class="td-nav-link" data-track="doi-diem-nav-giftcode">Nhận
                 Code</a>
             <a href="https://zalo.me/g/kbqnel556" target="_blank" rel="noopener noreferrer" class="td-nav-link">Cộng
                 đồng</a>
+            <a href="https://www.facebook.com/lamongame" target="_blank" rel="noopener noreferrer"
+                class="td-nav-link">Fanpage</a>
         </nav>
         <a href="/" class="td-home-btn" title="Quay lại cổng game Lamon">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -510,6 +513,9 @@
 
         </main>
 
+        <!-- Support Tiles (Đồng bộ Nạp Đơn Thiên Địa) -->
+        <div id="tmgt-support-root"></div>
+
         <!-- Footer -->
         <footer class="dd-footer mt-10 pt-5 pb-2 text-center text-xs text-slate-400">
             <p>© 2026 Lamon Game · Thần Ma Giáng Thế. Bảng quy đổi vật phẩm — Liên hệ Fanpage để đổi quà.</p>
@@ -794,7 +800,8 @@
         <!-- Injected dynamically -->
     </div>
 
-    <!-- Root container for dynamic sidebottom component -->
+    <!-- Floating Right Dock & Mobile Sidebottom -->
+    <div id="tmgt-dock-root"></div>
     <div id="sidebottom-root"></div>
 
     <!-- Application Script Logic -->
@@ -2225,6 +2232,7 @@
 
     <!-- Sidebottom Navigation Component & Script -->
     <script src="/components/sidebottom.js"></script>
+    <script src="/components/tmgt-widgets.js?v=1"></script>
     <script>
         renderSidebottom({
             items: [
@@ -2234,6 +2242,12 @@
                 { href: 'https://www.facebook.com/lamongame/', icon: 'support', label: 'Hỗ trợ', track: 'side-support', target: '_blank', rel: 'noopener noreferrer' },
                 { href: '/games/than-ma-giang-the/', icon: 'moreGames', label: 'Tải Game', track: 'side-dl-game' }
             ]
+        });
+        renderTmgtWidgets({
+            trackPrefix: 'doi-diem',
+            topHref: '#searchInput',
+            topLabel: 'TÌM VẬT PHẨM',
+            topTitle: 'Tìm nhanh vật phẩm đổi điểm'
         });
     </script>
     <!-- Theme Manager Core Script -->
