@@ -49,7 +49,9 @@
     <meta name="twitter:image" content="https://lamongame.com/images/tmgt/tmgt-banner-size-16,9.jpg">
 
     <link rel="icon" href="https://lamongame.com/images/tmgt/tmgt-logo.jpg" type="image/x-icon" sizes="32x32">
-    <link rel="preload" as="image" imagesrcset="/images/tmgt/tmgt-banner-w800.webp 800w, /images/tmgt/tmgt-banner-w1200.webp 1200w" imagesizes="(max-width: 1000px) 100vw, 980px" fetchpriority="high">
+    <link rel="preload" as="image"
+        imagesrcset="/images/tmgt/tmgt-banner-w800.webp 800w, /images/tmgt/tmgt-banner-w1200.webp 1200w"
+        imagesizes="(max-width: 1000px) 100vw, 980px" fetchpriority="high">
 
     <!-- Google Tag Manager & Analytics (deferred: load after the page settles or on first interaction, same as the TMGT page) -->
     <script>
@@ -64,12 +66,12 @@
             if (window._trackingLoaded) return;
             window._trackingLoaded = true;
             ['https://www.googletagmanager.com/gtm.js?id=GTM-MWFF33CD',
-             'https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J'].forEach(function (src) {
-                var s = document.createElement('script');
-                s.async = true;
-                s.src = src;
-                document.head.appendChild(s);
-            });
+                'https://www.googletagmanager.com/gtag/js?id=G-QWZDCG2D5J'].forEach(function (src) {
+                    var s = document.createElement('script');
+                    s.async = true;
+                    s.src = src;
+                    document.head.appendChild(s);
+                });
         }
         function scheduleTracking() { setTimeout(initTracking, 7000); }
         if (document.readyState === 'complete') scheduleTracking();
@@ -91,7 +93,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
-        href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Cinzel:wght@700;800;900&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&family=Cinzel:wght@700;800;900&display=swap"
         rel="stylesheet">
 
     <!-- Theme Manager Init (Anti-FOUC) -->
@@ -104,15 +106,71 @@
 
     <!-- Modern Refined Styling -->
     <link rel="stylesheet" href="/assets/css/pages/dua-top-tinh-nang.css?v=2">
-    <link rel="stylesheet" href="/assets/css/components/theme-light.css">
+    <link rel="stylesheet" href="/assets/css/pages/dua-top-tmgt-theme.css?v=5">
+    <link rel="stylesheet" href="/assets/css/components/tmgt-shared-widgets.css?v=2">
+    <script>
+        (function () {
+            try { localStorage.setItem('lamon_game_theme', 'dark'); } catch (e) { }
+            document.documentElement.setAttribute('data-theme', 'dark');
+            document.documentElement.classList.add('dark');
+        })();
+    </script>
 
     <!-- Next.js Script Chunks -->
     <script src="../../../next/static/chunks/app/download-flow.js" async></script>
     <script defer src="/next/static/chunks/track.js"></script>
 </head>
 
-<body>
+<body class="dt-page-body">
+    <!-- Top Navigation Bar (Đồng bộ Header Thần Ma Giáng Thế & Nạp Đơn Thiên Địa) -->
+    <header class="td-header" id="tdHeader">
+        <a href="/" class="td-brand" title="Về trang chủ Lamon Game">
+            <div class="td-brand-icon">
+                <img src="/images/logo.webp?v=4" alt="Avatar Lamon Game" width="40" height="40">
+            </div>
+            <div class="td-brand-text">
+                <span class="td-brand-name">LAMON GAME</span>
+                <span class="td-brand-sub">Thế giới tu tiên trong tầm tay</span>
+            </div>
+        </a>
+        <nav class="td-nav-menu" aria-label="Điều hướng trang">
+            <a href="../" class="td-nav-link">Trang chủ</a>
+            <a href="./" class="td-nav-link active">Đua Top</a>
+            <a href="../nap-don-thien-dia/" class="td-nav-link">Nạp Đơn Thiên Địa</a>
+            <a href="../doi-diem/" class="td-nav-link">Đổi Điểm</a>
+            <a href="https://m.me/lamongame?text=M%C3%ACnh%20mu%E1%BB%91n%20nh%E1%BA%ADn%20code%20game%20Th%E1%BA%A7n%20Ma%20Gi%C3%A1ng%20Th%E1%BA%BF"
+                target="_blank" rel="noopener noreferrer" class="td-nav-link" data-track="dua-top-nav-giftcode">Nhận
+                Code</a>
+            <a href="https://zalo.me/g/kbqnel556" target="_blank" rel="noopener noreferrer" class="td-nav-link">Cộng
+                đồng</a>
+            <a href="https://www.facebook.com/lamongame" target="_blank" rel="noopener noreferrer"
+                class="td-nav-link">Fanpage</a>
+        </nav>
+        <a href="/" class="td-home-btn" title="Quay lại cổng game Lamon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+            </svg>
+            <span>Trang chính</span>
+        </a>
+    </header>
+
     <div class="event-wrapper">
+        <nav class="dt-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Trang chủ</a>
+            <span>/</span>
+            <a href="../">Thần Ma Giáng Thế</a>
+            <span>/</span>
+            <span class="current">Đua Top Tính Năng</span>
+        </nav>
+
+        <h1 class="dt-page-title">【Sự Kiện】 Đua Top Tính Năng</h1>
+        <hr class="dt-title-rule">
+        <div class="dt-page-meta">
+            <span>8 ngày đầu mở Server</span>
+            <span>•</span>
+            <span>Chốt BXH lúc 23H59</span>
+            <span class="dt-live-pill"><span class="pulse-circle"></span> Đang Diễn Ra</span>
+        </div>
 
         <!-- Top Navigation -->
         <div class="event-nav-bar">
@@ -140,65 +198,41 @@
             </div>
         </div>
 
-        <!-- Main Hero Card -->
-        <div class="event-hero-card">
-            <div class="event-banner-wrap">
-                <img src="/images/tmgt/tmgt-banner-w1200.webp" srcset="/images/tmgt/tmgt-banner-w800.webp 800w, /images/tmgt/tmgt-banner-w1200.webp 1200w" sizes="(max-width: 1000px) 100vw, 980px" alt="Đua Top Mở Server Thần Ma Giáng Thế" width="1200"
-                    height="400" fetchpriority="high">
-                <div class="event-banner-overlay">
-                    <span class="event-banner-tag">SỰ KIỆN MỞ SERVER MỚI</span>
-                </div>
-            </div>
+        <p class="dt-article-intro">
+            Sự kiện mở Server mới dành cho chư vị Tiên Hữu! Áp dụng trong <strong>8 ngày đầu mở Server</strong> — căn
+            cứ BXH Tính Năng vào lúc <strong>23H59 hàng ngày</strong>, phần thưởng được phát tự động qua Thư hệ thống
+            vào ngày tiếp theo.
+        </p>
 
-            <div class="event-hero-body">
-                <h1 class="event-main-title">🔥 [CẬP NHẬT SỰ KIỆN] QUÀ ĐUA TOP TÍNH NĂNG MỞ SERVER 🔥</h1>
-                <p class="event-main-desc">
-                    Áp dụng trong 8 ngày đầu mở Server — Căn cứ BXH Tính Năng vào lúc 23H59 hàng ngày, phần thưởng được
-                    phát tự động qua Thư hệ thống vào ngày tiếp theo!
-                </p>
+        <section id="rules" class="dt-rules-block">
+            <h2 class="dt-subhead">Nội dung &amp; Quy tắc sự kiện</h2>
+            <ul class="dt-editorial-list">
+                <li><strong>Thời gian &amp; Hình thức nhận:</strong> Diễn ra trong <strong>8 ngày đầu mở Server</strong>
+                    (chốt BXH lúc <strong>23H59</strong> hàng ngày); trao thưởng qua <strong>Thư hệ thống</strong> vào
+                    ngày hôm sau.</li>
+            </ul>
+        </section>
 
-                <!-- 3 Highlights Info Pills -->
-                <div class="event-info-board">
-                    <div class="info-pill-box">
-                        <div class="info-pill-icon">⏰</div>
-                        <div>
-                            <div class="info-pill-title">Thời Gian Diễn Ra</div>
-                            <p class="info-pill-text">8 ngày đầu mở Server</p>
-                        </div>
-                    </div>
-
-                    <div class="info-pill-box">
-                        <div class="info-pill-icon">🌟</div>
-                        <div>
-                            <div class="info-pill-title">Hình Thức Nhận</div>
-                            <p class="info-pill-text">Qua Thư vào ngày hôm sau</p>
-                        </div>
-                    </div>
-
-                    <div class="info-pill-box">
-                        <div class="info-pill-icon">💢</div>
-                        <div>
-                            <div class="info-pill-title">Thời Gian Chốt Top</div>
-                            <p class="info-pill-text">Chốt BXH lúc 23H59</p>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Scope Details Box -->
-                <div class="event-scope-card">
-                    <strong>💥 PHẠM VI ÁP DỤNG &amp; LƯU Ý:</strong>
-                    <ul>
-                        <li>Đối với những server đang trong lộ trình đua top 8 ngày mở server sẽ áp dụng theo lộ trình
-                            tương ứng và phần thưởng sẽ cập nhật bắt đầu tính từ ngày cập nhật sự kiện (Tức sẽ tính từ
-                            ngày <strong>05/11/2025</strong>), những server đã qua top trước đó đều không hỗ trợ chỉ hỗ
-                            trợ tương ứng lộ trình đang diễn ra trong server.</li>
-                    </ul>
-                </div>
-            </div>
+        <!-- Showcase 3 ảnh đồng bộ Nạp Đơn Thiên Địa -->
+        <div class="td-showcase-grid" aria-label="Ảnh nổi bật Thần Ma Giáng Thế">
+            <figure class="td-side-promo is-left">
+                <img src="/images/tmgt/chung-yen-thanh-long.webp?v=1"
+                    alt="Tọa Kỵ Hồng Hoang Chung Yên Thánh Long - Thần Ma Giáng Thế" width="682" height="1024"
+                    loading="eager">
+            </figure>
+            <figure class="td-showcase-frame">
+                <img src="/images/tmgt/tmgt-banner-size-16,9.webp" alt="Sự kiện Đua Top Tính Năng - Thần Ma Giáng Thế"
+                    width="1200" height="675" fetchpriority="high" loading="eager">
+            </figure>
+            <figure class="td-side-promo is-right">
+                <img src="/images/tmgt/thuong-lan-xich-ky.webp?v=1"
+                    alt="Tọa Kỵ Hồng Hoang Thương Lan Xích Kỳ Lân - Thần Ma Giáng Thế" width="682" height="1024"
+                    loading="eager">
+            </figure>
         </div>
 
         <!-- Section Controller (Title & View Switcher) -->
-        <div class="event-control-bar">
+        <div class="event-control-bar" id="timeline">
             <h2 class="section-heading">
                 <span>🌟</span> LỘ TRÌNH PHẦN THƯỞNG 8 NGÀY
             </h2>
@@ -484,8 +518,8 @@
                     class="cta-action-btn android" data-track="download-android">
                     <span>📱</span> Tải Bản Android (APK)
                 </a>
-                <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank" rel="noopener noreferrer" class="cta-action-btn ios"
-                    data-track="download-ios">
+                <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank"
+                    rel="noopener noreferrer" class="cta-action-btn ios" data-track="download-ios">
                     <span>🍎</span> Cài Đặt Bản iOS
                 </a>
                 <a href="https://m.me/lamongame?text=M%C3%ACnh%20mu%E1%BB%91n%20nh%E1%BA%ADn%20code%20game%20Th%E1%BA%A7n%20Ma%20Gi%C3%A1ng%20Th%E1%BA%BF"
@@ -499,11 +533,21 @@
             </div>
         </div>
 
+        <!-- Support Tiles (Đồng bộ Nạp Đơn Thiên Địa) -->
+        <div id="tmgt-support-root"></div>
+
         <!-- Bottom Navigation Dock -->
         <div id="sidebottom-root"></div>
     </div>
 
+    <div id="tmgt-dock-root"></div>
+
+    <footer class="dt-footer">
+        <div>© 2026 Lamon Game · Thần Ma Giáng Thế. Sự kiện Đua Top Tính Năng Mở Server.</div>
+    </footer>
+
     <script src="/components/sidebottom.js"></script>
+    <script src="/components/tmgt-widgets.js?v=1"></script>
     <script>
         renderSidebottom({
             items: [
@@ -514,13 +558,16 @@
                 { href: '', icon: 'moreGames', label: 'Game khác', track: 'side-more-games' }
             ]
         });
+        renderTmgtWidgets({
+            trackPrefix: 'dua-top',
+            topHref: '#timeline',
+            topLabel: 'XEM LỘ TRÌNH',
+            topTitle: 'Xem nhanh lộ trình 8 ngày'
+        });
     </script>
 
     <!-- Interaction Script -->
     <script src="/assets/js/pages/dua-top-tinh-nang.js"></script>
-
-    <!-- Theme Manager Core Script -->
-    <script src="/assets/js/core/theme-manager.js"></script>
     <!-- Download Notice & Giftcode Modal -->
     <script src="/components/download-notice-modal.js" defer></script>
 </body>

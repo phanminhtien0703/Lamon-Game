@@ -45,10 +45,10 @@ button, a { cursor: pointer; }
 .td-brand-text { display: flex; flex-direction: column; }
 .td-brand-name { font-family: 'Playfair Display', 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 800; letter-spacing: 2px; color: #ffffff; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85); line-height: 1.15; }
 .td-brand-sub { font-size: 0.72rem; color: #cbd5e1; letter-spacing: 0.5px; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
-.td-nav-menu { display: flex; align-items: center; gap: 28px; }
-.td-nav-link { color: #f1f5f9; text-decoration: none; font-size: 0.92rem; font-weight: 600; position: relative; padding: 6px 2px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); transition: color 0.25s; }
-.td-nav-link:hover, .td-nav-link.active { color: #ffffff; }
-.td-nav-link::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%) scaleX(0); width: 100%; height: 2px; background: #38bdf8; border-radius: 2px; transition: transform 0.25s; }
+.td-nav-menu { display: flex; align-items: center; gap: clamp(14px, 1.8vw, 28px); }
+.td-nav-link { color: #f1f5f9; text-decoration: none; font-size: 0.92rem; font-weight: 600; position: relative; padding: 6px 2px; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9); transition: color 0.25s; white-space: nowrap; }
+.td-nav-link:hover, .td-nav-link.active { color: #ffffff; text-shadow: 0 0 8px rgba(255, 255, 255, 0.4); }
+.td-nav-link::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%) scaleX(0); width: 100%; height: 2px; background: #38bdf8; border-radius: 2px; transition: transform 0.25s; box-shadow: 0 0 8px #38bdf8; }
 .td-nav-link:hover::after, .td-nav-link.active::after { transform: translateX(-50%) scaleX(1); }
 .td-home-btn {
     display: inline-flex; align-items: center; gap: 8px; padding: 8px 18px; border-radius: 999px;
@@ -282,8 +282,8 @@ button, a { cursor: pointer; }
     .td-article-wrap { max-width: min(1440px, calc(100% - 220px)); }
 }
 @media (max-width: 1240px) { .td-float-dock { display: none; } }
+@media (max-width: 1120px) { .td-nav-menu { display: none; } }
 @media (max-width: 920px) {
-    .td-nav-menu { display: none; }
     .td-showcase-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
     .td-showcase-frame { grid-column: 1 / -1; order: -1; }
     .td-side-promo { aspect-ratio: 682 / 1024; }
