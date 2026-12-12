@@ -7,7 +7,7 @@
     <title>Đổi Điểm | Thần Ma Giáng Thế - Lamon Game</title>
     <meta name="description"
         content="Đổi điểm tra cứu và tính điểm quy đổi vật phẩm game Thần Ma Giáng Thế trực tiếp từ Google Sheets. Tự động cập nhật, lọc danh mục, tìm kiếm và xuất danh sách đổi thưởng.">
-    <meta name="theme-color" content="#070b14">
+    <meta name="theme-color" content="#07090f">
     <link rel="icon" href="/images/tmgt/tmgt-logo.jpg" type="image/x-icon">
 
     <!-- Canonical & Open Graph -->
@@ -34,12 +34,14 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="dns-prefetch" href="https://docs.google.com">
     <link rel="dns-prefetch" href="https://cdnjs.cloudflare.com">
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    <link
+        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
         rel="stylesheet">
 
     <!-- Game Shared & Dedicated Dark Mode Stylesheets -->
     <link rel="stylesheet" href="/games/public/game.css">
     <link rel="stylesheet" href="/assets/css/pages/doi-diem.css?v=2.3">
+    <link rel="stylesheet" href="/assets/css/pages/doi-diem-tmgt-theme.css?v=4">
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -56,10 +58,10 @@
                             'gold-light': '#fde68a',
                             emerald: '#059669',
                             'emerald-dark': '#047857',
-                            dark: '#070b14',
-                            surface: '#0d1527',
-                            'surface-card': '#101a30',
-                            'surface-hover': '#162340',
+                            dark: '#07090f',
+                            surface: '#0e121b',
+                            'surface-card': '#0e121b',
+                            'surface-hover': '#131b2b',
                             border: 'rgba(255, 255, 255, 0.1)',
                         }
                     },
@@ -112,65 +114,73 @@
 
 <body class="dd-page-body font-sans min-h-screen antialiased flex flex-col">
 
+    <!-- Top Navigation Bar (Đồng bộ Header Thần Ma Giáng Thế & Nạp Đơn Thiên Địa) -->
+    <header class="td-header" id="tdHeader">
+        <a href="/" class="td-brand" title="Về trang chủ Lamon Game">
+            <div class="td-brand-icon">
+                <img src="/images/logo.webp?v=4" alt="Avatar Lamon Game" width="40" height="40">
+            </div>
+            <div class="td-brand-text">
+                <span class="td-brand-name">LAMON GAME</span>
+                <span class="td-brand-sub">Thế giới tu tiên trong tầm tay</span>
+            </div>
+        </a>
+        <nav class="td-nav-menu" aria-label="Điều hướng trang">
+            <a href="../" class="td-nav-link">Trang chủ</a>
+            <a href="./" class="td-nav-link active">Đổi Điểm</a>
+            <a href="../nap-don-thien-dia/" class="td-nav-link">Nạp Đơn Thiên Địa</a>
+            <a href="../dua-top-tinh-nang/" class="td-nav-link">Đua Top</a>
+            <a href="https://m.me/lamongame?text=M%C3%ACnh%20mu%E1%BB%91n%20nh%E1%BA%ADn%20code%20game%20Th%E1%BA%A7n%20Ma%20Gi%C3%A1ng%20Th%E1%BA%BF"
+                target="_blank" rel="noopener noreferrer" class="td-nav-link" data-track="doi-diem-nav-giftcode">Nhận
+                Code</a>
+            <a href="https://zalo.me/g/kbqnel556" target="_blank" rel="noopener noreferrer" class="td-nav-link">Cộng
+                đồng</a>
+        </nav>
+        <a href="/" class="td-home-btn" title="Quay lại cổng game Lamon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
+            </svg>
+            <span>Trang chính</span>
+        </a>
+    </header>
+
     <!-- Main Container -->
-    <div class="portal-container" style="max-width: 1280px; padding: 16px 14px 110px; margin: 0 auto; width: 100%;">
+    <div class="portal-container" style="max-width: 1400px; padding: 24px 24px 80px; margin: 0 auto; width: 100%;">
 
-        <!-- Hero Header Section -->
-        <section class="dd-hero-panel glass-panel rounded-2xl p-4 sm:p-6 mb-6 relative overflow-hidden">
-            <div class="absolute -top-12 -right-12 w-48 h-48 bg-sky-400/10 rounded-full blur-3xl pointer-events-none">
+        <nav class="dd-breadcrumb" aria-label="Breadcrumb">
+            <a href="/">Trang chủ</a>
+            <span>/</span>
+            <a href="../">Thần Ma Giáng Thế</a>
+            <span>/</span>
+            <span class="current">Đổi Điểm</span>
+        </nav>
+
+        <h1 class="dd-page-title">【Sự Kiện】 Đổi Điểm Vật Phẩm</h1>
+        <hr class="dd-title-rule">
+        <div class="dd-page-meta">
+            <span>360.000 VNĐ = 1.800 điểm</span>
+            <span>•</span>
+            <span>Hỗ trợ đến 20:30 mỗi ngày</span>
+        </div>
+
+        <!-- Quick Actions & Navigation Bar -->
+        <div class="dd-quick-bar">
+            <div class="dd-quick-links"></div>
+            <div class="dd-quick-actions">
+                <button id="btnSyncSheet" type="button" title="Làm mới & đồng bộ dữ liệu mới nhất từ Google Sheets"
+                    class="dd-btn-sync text-xs font-bold rounded-full px-3.5 py-2 flex items-center justify-center gap-1.5 transition-all active:scale-95">
+                    <span id="syncIcon" class="text-sm transition-transform">🔄</span>
+                    <span class="hidden sm:inline">Làm Mới</span>
+                </button>
+                <button id="btnOpenDrawer" type="button"
+                    class="dd-btn-cart-header text-xs sm:text-sm font-bold rounded-full px-4 py-2 flex items-center justify-center gap-2 transition-all active:scale-95">
+                    <span>🛒</span>
+                    <span>Giỏ Tính Điểm</span>
+                    <span id="headerCartCount"
+                        class="w-5 h-5 rounded-full bg-white/20 text-white text-xs font-black flex items-center justify-center">0</span>
+                </button>
             </div>
-
-            <!-- Top Action Row: Back to TMGT & Event Link -->
-            <div class="flex items-center justify-between gap-3 pb-3 mb-4 border-b border-white/10">
-                <a href="../"
-                    class="inline-flex items-center gap-1.5 text-xs text-slate-300 hover:text-sky-400 transition-colors font-bold">
-                    <span class="text-sky-400">❮</span>
-                    <span>Về Trang Game TMGT</span>
-                </a>
-                <div class="flex items-center gap-2">
-                    <a href="../dua-top-tinh-nang/"
-                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-sky-500/15 text-sky-300 border border-sky-400/30 hover:bg-sky-500/25 transition-all">
-                        <span>🏆</span>
-                        <span>Sự Kiện Đua Top</span>
-                    </a>
-                </div>
-            </div>
-
-            <!-- Main Title & Cart Action -->
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div class="flex items-center gap-3.5">
-                    <img src="/images/tmgt/tmgt-logo.jpg" alt="Thần Ma Giáng Thế" width="56" height="56"
-                        fetchpriority="high"
-                        class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl border-2 border-sky-400/40 object-cover shadow-md shadow-sky-950/40 shrink-0">
-                    <div>
-                        <div class="flex items-center gap-2 flex-wrap">
-                            <h1 class="dd-hero-title text-lg sm:text-2xl font-black tracking-wide">
-                                ĐỔI ĐIỂM
-                            </h1>
-                        </div>
-                        <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                            360.000 VNĐ = 1.800 điểm &bull; Hỗ trợ đến 20:30 mỗi ngày
-                        </p>
-                    </div>
-                </div>
-
-                <div class="shrink-0 flex items-center gap-2">
-                    <!-- Quick Sync / Refresh Cache Button -->
-                    <button id="btnSyncSheet" type="button" title="Làm mới & đồng bộ dữ liệu mới nhất từ Google Sheets"
-                        class="dd-btn-sync text-xs font-bold rounded-xl px-3 py-2.5 flex items-center justify-center gap-1.5 transition-all active:scale-95 shadow-sm">
-                        <span id="syncIcon" class="text-sm transition-transform">🔄</span>
-                        <span class="hidden sm:inline">Làm Mới</span>
-                    </button>
-                    <button id="btnOpenDrawer" type="button"
-                        class="dd-btn-cart-header w-full sm:w-auto text-xs sm:text-sm font-bold rounded-xl px-4 py-2.5 flex items-center justify-center gap-2 transition-all transform active:scale-95 shadow-md">
-                        <span class="text-base">🛒</span>
-                        <span>Giỏ Tính Điểm</span>
-                        <span id="headerCartCount"
-                            class="w-5 h-5 rounded-full bg-sky-500 text-white text-xs font-black flex items-center justify-center border border-sky-300/40">0</span>
-                    </button>
-                </div>
-            </div>
-        </section>
+        </div>
 
         <!-- Main Content Container -->
         <main class="w-full space-y-6">
@@ -294,7 +304,8 @@
                 <!-- Items Cards Grid -->
                 <div id="itemsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
                     <!-- Injected by JS. Static skeletons reserve space on first paint so the footer does not jump (CLS) -->
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -306,7 +317,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -318,7 +330,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -330,7 +343,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -342,7 +356,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -354,7 +369,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -366,7 +382,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -378,7 +395,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -390,7 +408,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -402,7 +421,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -414,7 +434,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -426,7 +447,8 @@
                             <div class="h-7 w-24 bg-slate-800 rounded-lg"></div>
                         </div>
                     </div>
-                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse" aria-hidden="true">
+                    <div class="glass-panel-card rounded-2xl p-4 border border-white/5 space-y-3 animate-pulse"
+                        aria-hidden="true">
                         <div class="flex items-center justify-between">
                             <div class="h-4 w-20 bg-slate-800 rounded-md"></div>
                             <div class="h-5 w-16 bg-slate-800 rounded-full"></div>
@@ -489,18 +511,23 @@
         </main>
 
         <!-- Footer -->
-        <footer class="glass-panel border-t border-white/10 mt-10 py-5 text-center text-xs text-slate-500 rounded-2xl">
-            <div class="px-4">
-                <p>© 2026 Thần Ma Giáng Thế — Lamon Game. Bảng quy đổi vật phẩm. Liên hệ Fanpage Lamon Game để đổi vật
-                    phẩm.
-                </p>
+        <footer class="dd-footer mt-10 pt-5 pb-2 text-center text-xs text-slate-400">
+            <p>© 2026 Lamon Game · Thần Ma Giáng Thế. Bảng quy đổi vật phẩm — Liên hệ Fanpage để đổi quà.</p>
+            <div class="mt-3 flex justify-center">
+                <a href="https://www.facebook.com/lamongame" target="_blank" rel="noopener noreferrer"
+                    class="dd-quick-pill is-blue" data-track="doi-diem-footer-fanpage">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                        <path d="M22 12c0-5.52-4.48-10-10-10S2 6.48 2 12c0 4.84 3.44 8.87 8 9.8V15H8v-3h2V9.5C10 7.57 11.57 6 13.5 6H16v3h-2c-.55 0-1 .45-1 1v2h3v3h-3v6.95c5.05-.5 9-4.76 9-9.95z" />
+                    </svg>
+                    <span>Fanpage Lamon Game</span>
+                </a>
             </div>
         </footer>
 
     </div> <!-- End .portal-container -->
 
     <!-- Floating Cart Bar (Sticky Bottom Button, above bottom navigation dock) -->
-    <div id="floatingCartTrigger" class="fixed bottom-20 right-4 sm:right-6 z-40">
+    <div id="floatingCartTrigger" class="hidden fixed bottom-20 right-4 sm:right-6 z-40">
         <button type="button" id="btnFloatingOpen"
             class="font-extrabold text-sm px-4 py-3 rounded-2xl flex items-center gap-3 transition-all transform hover:-translate-y-1 active:scale-95 animate-subtle-pulse">
             <span class="text-xl">🛒</span>
@@ -601,16 +628,14 @@
             class="rounded-3xl w-full max-w-lg shadow-2xl overflow-hidden transform scale-95 transition-all duration-300 flex flex-col max-h-[92vh]">
 
             <!-- Modal Header -->
-            <div class="dd-modal-header px-5 py-4 border-b border-white/10 flex items-center justify-between shrink-0">
-                <div class="flex items-center gap-2.5 min-w-0 pr-2">
-                    <span id="modalCategoryBadge"
-                        class="px-2.5 py-0.5 rounded-md text-[11px] font-bold border shrink-0">
-                        Vật phẩm
-                    </span>
-                    <h3 id="modalItemTitle" class="text-sm sm:text-base font-bold text-white truncate" title="">
-                        Tên vật phẩm
-                    </h3>
-                </div>
+            <div class="dd-modal-header px-4 sm:px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-2 shrink-0">
+                <span id="modalCategoryBadge"
+                    class="px-2.5 py-0.5 rounded-md text-[11px] font-bold border shrink-0">
+                    Vật phẩm
+                </span>
+                <h3 id="modalItemTitle" class="flex-1 min-w-0 text-center text-sm sm:text-base font-bold text-white truncate px-1" title="">
+                    Tên vật phẩm
+                </h3>
                 <button type="button" id="btnCloseImageModal"
                     class="w-8 h-8 rounded-xl bg-white/10 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-white/10 flex items-center justify-center transition-all shrink-0 active:scale-95"
                     title="Đóng (Phím ESC)">
@@ -688,7 +713,7 @@
                         <div id="modalImagePanContainer"
                             class="w-full flex items-center justify-center overflow-hidden cursor-zoom-in transition-all rounded-xl"
                             style="max-height: 48vh; min-height: 200px;">
-                            <img id="modalItemImage" src="" alt="Ảnh vật phẩm"
+                            <img id="modalItemImage" src="" alt="Ảnh vật phẩm" referrerpolicy="no-referrer"
                                 class="max-h-[46vh] max-w-full object-contain rounded-xl shadow-lg transition-transform duration-150 select-none pointer-events-auto"
                                 draggable="false">
                         </div>
@@ -731,14 +756,14 @@
 
                 <!-- Item Info Badges Row -->
                 <div
-                    class="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-xs">
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-slate-400">Hệ số quy đổi:</span>
-                        <span id="modalItemPoints" class="font-extrabold text-amber-400">0 Điểm</span>
+                    class="w-full grid grid-cols-2 gap-3 px-3.5 py-2.5 rounded-xl bg-slate-900/80 border border-white/10 text-xs">
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-1.5">
+                        <span class="text-slate-400 whitespace-nowrap">Hệ số quy đổi:</span>
+                        <span id="modalItemPoints" class="font-extrabold text-amber-400 whitespace-nowrap">0 Điểm</span>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <span class="text-slate-400">Trạng thái:</span>
-                        <span class="font-bold text-emerald-400 flex items-center gap-1">
+                    <div class="flex flex-col items-end sm:flex-row sm:items-center sm:justify-end gap-0.5 sm:gap-1.5">
+                        <span class="text-slate-400 whitespace-nowrap">Trạng thái:</span>
+                        <span class="font-bold text-emerald-400 inline-flex items-center gap-1 whitespace-nowrap">
                             <span class="w-2 h-2 rounded-full bg-emerald-500 inline-block animate-pulse"></span>
                             Khả dụng
                         </span>
@@ -1382,7 +1407,7 @@
             `;
 
             // Smart page numbers window
-            const maxVisible = 5;
+            const maxVisible = window.innerWidth < 480 ? 3 : 5;
             let startPage = Math.max(1, state.currentPage - Math.floor(maxVisible / 2));
             let endPage = Math.min(totalPages, startPage + maxVisible - 1);
             if (endPage - startPage + 1 < maxVisible) {
@@ -1454,9 +1479,7 @@
             elements.floatingBadgeCount.textContent = totalQty;
             elements.floatingPointsTotal.textContent = `${formatPoints(totalPts)} Điểm`;
 
-            if (totalQty > 0) {
-                elements.floatingCartTrigger.classList.remove('hidden');
-            }
+            elements.floatingCartTrigger.classList.toggle('hidden', totalQty === 0);
         }
 
         function renderCartDrawer() {
