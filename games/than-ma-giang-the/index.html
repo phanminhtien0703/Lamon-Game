@@ -5,7 +5,7 @@
     <script defer src="/assets/js/core/inapp-browser-helper.js"></script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Thần Ma Giáng Thế - Lamon Game | MMORPG 3D Tiên Ma</title>
+    <title>Thần Ma Giáng Thế - Lamon Game</title>
     <meta name="description"
         content="Thần Ma Giáng Thế - Lamon Game: MMORPG 3D Tiên Ma, 8 class tự do chuyển phái, không chiến, ấp trứng hóa rồng, nhận 3.000 Ruby miễn phí. Tải ngay!">
     <link rel="canonical" href="https://lamongame.com/games/than-ma-giang-the/">
@@ -230,10 +230,21 @@
 
     <!-- Master Stylesheet for Thần Ma Giáng Thế -->
     <link rel="stylesheet" href="/assets/css/pages/than-ma-giang-the.min.css?v=17">
+    <link rel="stylesheet" href="/assets/css/components/tmgt-shared-widgets.css?v=3">
     <style>
-        .tmgt-nav-menu { gap: clamp(14px, 1.8vw, 28px); }
-        .tmgt-nav-link { white-space: nowrap; }
-        @media (max-width: 1120px) { .tmgt-nav-menu { display: none; } }
+        .tmgt-nav-menu {
+            gap: clamp(14px, 1.8vw, 28px);
+        }
+
+        .tmgt-nav-link {
+            white-space: nowrap;
+        }
+
+        @media (max-width: 1120px) {
+            .tmgt-nav-menu {
+                display: none;
+            }
+        }
     </style>
 
     <!-- Tracking Scripts & Telegram Notification -->
@@ -299,8 +310,7 @@
         <!-- Brand Logo -->
         <a href="/" class="tmgt-brand" title="Về trang chủ Lamon Game">
             <div class="tmgt-brand-icon">
-                <img src="/images/logo.webp" alt="Logo Lamon Game" width="40" height="40"
-                    class="tmgt-brand-logo-img">
+                <img src="/images/logo.webp" alt="Logo Lamon Game" width="40" height="40" class="tmgt-brand-logo-img">
             </div>
             <div class="tmgt-brand-text">
                 <span class="tmgt-brand-name">LAMON GAME</span>
@@ -368,9 +378,9 @@
                         </svg>
                         <span>Android</span>
                     </a>
-                    <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank" rel="noopener noreferrer" class="tmgt-plat-btn"
-                        data-platform="ios" aria-label="Tải bản iOS" title="Tải game bản iOS"
-                        data-track="hero-plat-ios">
+                    <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank"
+                        rel="noopener noreferrer" class="tmgt-plat-btn" data-platform="ios" aria-label="Tải bản iOS"
+                        title="Tải game bản iOS" data-track="hero-plat-ios">
                         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                             <path
                                 d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M15.97 6.38c.62-.75 1.04-1.8 0.93-2.85-.9.04-1.99.6-2.63 1.35-.57.65-1.07 1.72-.94 2.74 1.01.08 2.03-.5 2.64-1.24" />
@@ -415,7 +425,8 @@
                 <!-- Thumbnail Switcher Carousel -->
                 <div class="tmgt-hero-thumbs">
                     <div class="tmgt-thumb-item active" data-index="0" title="Nguyệt Dạ Long Cảnh">
-                        <img src="/images/tmgt/tmgt-scene-3-thumb.webp" alt="Nguyệt Dạ Long Cảnh" width="82" height="48" decoding="async">
+                        <img src="/images/tmgt/tmgt-scene-3-thumb.webp" alt="Nguyệt Dạ Long Cảnh" width="82" height="48"
+                            decoding="async">
                     </div>
                     <div class="tmgt-thumb-item" data-index="1" title="Thiên Ngoại Tiên Cảnh">
                         <img src="/images/tmgt/tmgt-banner-thumb.webp" alt="Thiên Ngoại Tiên Cảnh" width="82"
@@ -466,7 +477,8 @@
             <div class="tmgt-gallery-track" id="galleryTrack">
                 <!-- Card 1: tmgt-1 -->
                 <div class="tmgt-gallery-card" data-full="/images/tmgt/tmgt-1.webp">
-                    <img src="/images/tmgt/tmgt-1-thumb.webp" alt="Không Chiến Tự Do" width="400" height="225" decoding="async">
+                    <img src="/images/tmgt/tmgt-1-thumb.webp" alt="Không Chiến Tự Do" width="400" height="225"
+                        decoding="async">
                     <div class="tmgt-card-zoom-overlay">
                         <span class="tmgt-card-caption">Không Chiến Tự Do</span>
                     </div>
@@ -474,7 +486,8 @@
 
                 <!-- Card 2: tmgt-2 -->
                 <div class="tmgt-gallery-card" data-full="/images/tmgt/tmgt-2.webp">
-                    <img src="/images/tmgt/tmgt-2-thumb.webp" alt="Đại Chiến Tiên Ma" width="400" height="225" decoding="async">
+                    <img src="/images/tmgt/tmgt-2-thumb.webp" alt="Đại Chiến Tiên Ma" width="400" height="225"
+                        decoding="async">
                     <div class="tmgt-card-zoom-overlay">
                         <span class="tmgt-card-caption">Đại Chiến Tiên Ma</span>
                     </div>
@@ -691,8 +704,8 @@
                 </a>
 
                 <!-- 3. iOS -->
-                <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank" rel="noopener noreferrer" class="tmgt-dl-card"
-                    data-platform="ios" data-track="dl-modal-ios">
+                <a href="https://new.yxtgym.com/y92.0l110/EdIf1XkalZCqknYO0sCRwA/C0mv.html" target="_blank"
+                    rel="noopener noreferrer" class="tmgt-dl-card" data-platform="ios" data-track="dl-modal-ios">
                     <div class="tmgt-dl-card-left">
                         <div class="tmgt-dl-card-title">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
@@ -797,6 +810,7 @@
 
     <!-- Sidebottom and Interactive Scripts -->
     <script src="/components/sidebottom.min.js"></script>
+    <script src="/components/tmgt-widgets.js?v=2"></script>
     <script>
         renderSidebottom({
             items: [

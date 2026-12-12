@@ -69,6 +69,81 @@
             '</aside>';
     }
 
+    function setToggleIcon(btn, isOpen) {
+        btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        btn.setAttribute('aria-label', isOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng');
+        btn.innerHTML = isOpen
+            ? '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>'
+            : '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>';
+    }
+
+    function initTmgtMobileNav() {
+        var header = document.querySelector('.tmgt-header, .td-header');
+        var nav = header && header.querySelector('.tmgt-nav-menu, .td-nav-menu');
+        if (!header || !nav || document.getElementById('tmgtMenuToggle')) return;
+
+        var toggleBtn = document.createElement('button');
+        toggleBtn.type = 'button';
+        toggleBtn.id = 'tmgtMenuToggle';
+        toggleBtn.className = 'tmgt-menu-toggle';
+        setToggleIcon(toggleBtn, false);
+        header.insertBefore(toggleBtn, header.firstChild);
+
+        var backdrop = document.createElement('div');
+        backdrop.id = 'tmgtMobileNavBackdrop';
+        backdrop.className = 'tmgt-mobile-backdrop';
+
+        var drawer = document.createElement('nav');
+        drawer.id = 'tmgtMobileNav';
+        drawer.className = 'tmgt-mobile-nav';
+        drawer.setAttribute('aria-label', 'Menu điều hướng di động');
+
+        Array.prototype.forEach.call(nav.querySelectorAll('a'), function (src) {
+            var a = document.createElement('a');
+            a.href = src.getAttribute('href') || '#';
+            a.className = 'tmgt-mobile-nav-link' + (src.classList.contains('active') ? ' active' : '');
+            if (src.target) a.target = src.target;
+            if (src.rel) a.rel = src.rel;
+            var track = src.getAttribute('data-track');
+            if (track) a.setAttribute('data-track', 'mob-' + track);
+            a.innerHTML = '<span>' + src.textContent.replace(/\s+/g, ' ').trim() + '</span><span class="tmgt-mobile-nav-arrow" aria-hidden="true">›</span>';
+            a.addEventListener('click', closeDrawer);
+            drawer.appendChild(a);
+        });
+
+        document.body.appendChild(backdrop);
+        document.body.appendChild(drawer);
+
+        function openDrawer() {
+            drawer.classList.add('open');
+            backdrop.classList.add('open');
+            setToggleIcon(toggleBtn, true);
+        }
+        function closeDrawer() {
+            drawer.classList.remove('open');
+            backdrop.classList.remove('open');
+            setToggleIcon(toggleBtn, false);
+        }
+
+        toggleBtn.addEventListener('click', function () {
+            if (drawer.classList.contains('open')) closeDrawer();
+            else openDrawer();
+        });
+        backdrop.addEventListener('click', closeDrawer);
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape' && drawer.classList.contains('open')) closeDrawer();
+        });
+        window.addEventListener('resize', function () {
+            if (window.innerWidth > 1120 && drawer.classList.contains('open')) closeDrawer();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initTmgtMobileNav);
+    } else {
+        initTmgtMobileNav();
+    }
+
     global.renderTmgtWidgets = function (cfg) {
         cfg = cfg || {};
         var prefix = cfg.trackPrefix || 'tmgt';
