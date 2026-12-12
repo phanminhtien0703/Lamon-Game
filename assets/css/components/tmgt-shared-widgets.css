@@ -8,7 +8,54 @@
 .td-nav-link { white-space: nowrap !important; }
 .td-nav-link::after { box-shadow: 0 0 8px #38bdf8; }
 .td-nav-link:hover, .td-nav-link.active { text-shadow: 0 0 8px rgba(255, 255, 255, 0.4); }
-@media (max-width: 1120px) { .td-nav-menu { display: none !important; } }
+@media (max-width: 1120px) {
+    .td-nav-menu, .tmgt-nav-menu { display: none !important; }
+    .tmgt-header, .td-header { justify-content: flex-start !important; gap: 10px; z-index: 1002 !important; }
+    .tmgt-brand, .td-brand { flex: 1 1 auto; min-width: 0; max-width: calc(100% - 148px) !important; margin-right: auto; }
+    .tmgt-home-btn, .td-home-btn { margin-left: auto; flex-shrink: 0; }
+    .tmgt-menu-toggle {
+        display: inline-flex !important; align-items: center; justify-content: center; flex-shrink: 0;
+        width: 34px; height: 34px; padding: 0; border-radius: 9px;
+        background: rgba(14, 18, 27, 0.72); border: 1px solid rgba(56, 189, 248, 0.42);
+        color: #f8fafc; cursor: pointer; backdrop-filter: blur(8px); transition: all 0.2s ease;
+    }
+    .tmgt-menu-toggle:hover,
+    .tmgt-menu-toggle[aria-expanded="true"] {
+        background: rgba(56, 189, 248, 0.22); border-color: #38bdf8; color: #7dd3fc;
+        box-shadow: 0 0 12px rgba(56, 189, 248, 0.3);
+    }
+}
+
+/* ===== MOBILE HAMBURGER TOGGLE & DROPDOWN DRAWER ===== */
+.tmgt-menu-toggle { display: none; }
+.tmgt-mobile-backdrop {
+    position: fixed; inset: 0; background: rgba(4, 6, 12, 0.65); backdrop-filter: blur(4px);
+    z-index: 1000; opacity: 0; pointer-events: none; transition: opacity 0.2s ease;
+}
+.tmgt-mobile-backdrop.open { opacity: 1; pointer-events: auto; }
+.tmgt-mobile-nav {
+    position: fixed; top: 72px; left: 0; right: 0; z-index: 1001;
+    background: rgba(10, 14, 23, 0.98); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(56, 189, 248, 0.4); box-shadow: 0 18px 40px rgba(0, 0, 0, 0.75);
+    padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 7px;
+    transform: translateY(-12px); opacity: 0; pointer-events: none; transition: transform 0.22s ease, opacity 0.2s ease;
+}
+.tmgt-mobile-nav.open { transform: translateY(0); opacity: 1; pointer-events: auto; }
+.tmgt-mobile-nav-link {
+    display: flex; align-items: center; justify-content: space-between; min-height: 42px; padding: 10px 14px;
+    border-radius: 10px; font-size: 0.94rem; font-weight: 700; text-decoration: none;
+    color: #e2e8f0 !important; background: rgba(14, 18, 27, 0.85); border: 1px solid rgba(255, 255, 255, 0.08);
+    transition: all 0.18s ease;
+}
+.tmgt-mobile-nav-link:hover { border-color: rgba(56, 189, 248, 0.45); color: #ffffff !important; }
+.tmgt-mobile-nav-link.active {
+    background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.55); color: #7dd3fc !important;
+}
+.tmgt-mobile-nav-arrow { font-size: 0.78rem; opacity: 0.65; }
+@media (max-width: 768px) {
+    .tmgt-header, .td-header { padding: 0 12px !important; gap: 8px; }
+    .tmgt-mobile-nav { top: 58px; padding: 10px 12px 14px; }
+}
 
 /* ===== 4-TILE SUPPORT ROW (ĐỒNG BỘ NẠP ĐƠN THIÊN ĐỊA) ===== */
 .td-support-section { width: 100%; margin: 28px 0 8px; }
