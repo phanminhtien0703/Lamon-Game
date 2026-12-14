@@ -241,14 +241,14 @@ export default function TrafficTable({
 
       {/* Desktop Table Container (hidden on mobile, 100% preserved on md+) */}
       <div className="hidden md:block w-full overflow-x-auto">
-        <table className="w-full text-left border-collapse table-auto">
+        <table className="w-full text-center border-collapse table-auto">
           <thead>
             <tr className="border-b border-cyan-500/25 bg-[#040c1f]/90 text-[11px] sm:text-xs font-mono font-bold text-cyan-200 uppercase tracking-tight select-none">
               <th
                 onClick={() => onSort('period')}
-                className="py-3 pl-3.5 pr-2 text-left whitespace-nowrap cursor-pointer hover:text-white transition group select-none"
+                className="py-3 px-3 text-center whitespace-nowrap cursor-pointer hover:text-white transition group select-none"
               >
-                <div className="flex items-center gap-1">
+                <div className="flex items-center justify-center gap-1">
                   <span>
                     {granularity === 'DAILY'
                       ? 'NGÀY'
@@ -294,9 +294,9 @@ export default function TrafficTable({
 
               <th
                 onClick={() => onSort('total')}
-                className="py-3 pr-3.5 pl-2 text-right whitespace-nowrap font-bold text-cyan-200 bg-cyan-500/10 cursor-pointer hover:text-white transition group select-none"
+                className="py-3 px-3 text-center whitespace-nowrap font-bold text-cyan-200 bg-cyan-500/10 cursor-pointer hover:text-white transition group select-none"
               >
-                <div className="flex items-center justify-end gap-0.5">
+                <div className="flex items-center justify-center gap-0.5">
                   <span>Tổng cộng</span>
                   {sortField === 'total' ? (
                     sortDirection === 'asc' ? (
@@ -338,10 +338,10 @@ export default function TrafficTable({
 
                 return (
                   <tr key={row.key} className="hover:bg-cyan-500/10 transition duration-100 group">
-                    <td className="py-2.5 pl-3.5 pr-2 font-medium text-slate-100 whitespace-nowrap">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-2.5 px-3 text-center font-medium text-slate-100 whitespace-nowrap">
+                      <div className="flex items-center justify-center gap-1.5">
                         <Calendar className="w-3.5 h-3.5 text-cyan-400 opacity-80 group-hover:opacity-100 flex-shrink-0" />
-                        <div className="leading-tight">
+                        <div className="leading-tight text-center">
                           <span className="font-bold block text-white text-xs sm:text-[13px] leading-tight">
                             {row.label}
                           </span>
@@ -396,8 +396,8 @@ export default function TrafficTable({
                       );
                     })}
 
-                    <td className="py-2.5 pr-3.5 pl-2 text-right font-mono font-bold text-cyan-200 bg-cyan-500/5 group-hover:bg-cyan-500/15 whitespace-nowrap transition">
-                      <div className="flex flex-col items-end">
+                    <td className="py-2.5 px-3 text-center font-mono font-bold text-cyan-200 bg-cyan-500/5 group-hover:bg-cyan-500/15 whitespace-nowrap transition">
+                      <div className="flex flex-col items-center justify-center">
                         <span className="text-xs sm:text-[13px] font-black text-white">
                           {row.total.toLocaleString()}
                         </span>
@@ -426,7 +426,7 @@ export default function TrafficTable({
 
           <tfoot>
             <tr className="border-t border-cyan-500/30 bg-[#040c1f]/95 font-bold text-xs uppercase text-slate-100">
-              <td className="py-3 pl-3.5 pr-2 text-cyan-300 font-mono font-extrabold tracking-tight whitespace-nowrap text-xs">
+              <td className="py-3 px-3 text-center text-cyan-300 font-mono font-extrabold tracking-tight whitespace-nowrap text-xs">
                 Tổng ({items.length})
               </td>
 
@@ -456,8 +456,8 @@ export default function TrafficTable({
                 );
               })}
 
-              <td className="py-3 pr-3.5 pl-2 text-right font-mono font-black text-sm text-cyan-300 bg-cyan-500/15 whitespace-nowrap">
-                <div className="flex flex-col items-end">
+              <td className="py-3 px-3 text-center font-mono font-black text-sm text-cyan-300 bg-cyan-500/15 whitespace-nowrap">
+                <div className="flex flex-col items-center justify-center">
                   <span>{totals.grandTotal.toLocaleString()}</span>
                   {compareEnabled && totals.comparison && (
                     <div
@@ -474,7 +474,7 @@ export default function TrafficTable({
             </tr>
 
             <tr className="border-t border-cyan-500/15 bg-[#030816] text-[11px] font-semibold text-slate-300">
-              <td className="py-2.5 pl-3.5 pr-2 font-mono font-bold uppercase tracking-tight text-cyan-200 whitespace-nowrap">
+              <td className="py-2.5 px-3 text-center font-mono font-bold uppercase tracking-tight text-cyan-200 whitespace-nowrap">
                 % Tỷ Trọng
               </td>
 
@@ -492,7 +492,7 @@ export default function TrafficTable({
                 );
               })}
 
-              <td className="py-2.5 pr-3.5 pl-2 text-right font-mono font-bold text-white bg-cyan-500/10 whitespace-nowrap text-xs">
+              <td className="py-2.5 px-3 text-center font-mono font-bold text-white bg-cyan-500/10 whitespace-nowrap text-xs">
                 100%
               </td>
             </tr>

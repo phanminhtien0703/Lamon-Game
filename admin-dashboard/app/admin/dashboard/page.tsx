@@ -42,9 +42,7 @@ import TopNav from './components/TopNav';
 import SparklineCard from './components/SparklineCard';
 import TrafficTable from './components/TrafficTable';
 import AcquisitionCard from './components/AcquisitionCard';
-import ConversionFunnelCard from './components/ConversionFunnelCard';
 import OrbitalTrafficHub from './components/OrbitalTrafficHub';
-import GamePerformanceCard from './components/GamePerformanceCard';
 import TmgtSheetsView, { TmgtSheetTabKey } from './components/TmgtSheetsView';
 import { TmgtTodaySummaryWidget } from './components/TmgtTodaySummaryWidget';
 import { summarizeTodayFeatureSupport } from './utils/featureSchedule';
@@ -80,13 +78,12 @@ export default function AdminDashboardPage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
-  const [mobileCockpitTab, setMobileCockpitTab] = useState<'orbital' | 'conversion' | 'acquisition'>('orbital');
+  const [mobileCockpitTab, setMobileCockpitTab] = useState<'orbital' | 'acquisition'>('orbital');
   const [tmgtData, setTmgtData] = useState<TmgtSheetsPayload | null>(null);
 
   // Sync mobile cockpit tab when navigating from mobile Sidebar drawer
   useEffect(() => {
     if (activeTab === 'orbital') setMobileCockpitTab('orbital');
-    else if (activeTab === 'conversion') setMobileCockpitTab('conversion');
   }, [activeTab]);
 
   useEffect(() => {
@@ -508,7 +505,7 @@ export default function AdminDashboardPage() {
                 </span>
               </h1>
               <p className="hidden sm:block text-xs sm:text-sm text-slate-300 mt-0.5">
-                Theo dõi dữ liệu Google Sheets đa kênh &amp; phân bổ lượt tải Lamon Game
+                Theo dõi dữ liệu Google Sheets đa kênh &amp; nguồn truy cập Lamon Game
               </p>
             </div>
 
@@ -833,16 +830,15 @@ export default function AdminDashboardPage() {
           </section>
 
           {/* MOBILE COCKPIT TAB SWITCHER (Hidden on desktop lg+) */}
-          <div className="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-[#050e23] border border-cyan-500/25 lg:hidden">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#050e23] border border-cyan-500/25 lg:hidden">
             {[
               { key: 'orbital', label: 'Orbital HUD' },
-              { key: 'conversion', label: 'Tải & Thiết Bị' },
               { key: 'acquisition', label: 'Nay vs Qua' },
             ].map((t) => (
               <button
                 key={t.key}
                 type="button"
-                onClick={() => setMobileCockpitTab(t.key as 'orbital' | 'conversion' | 'acquisition')}
+                onClick={() => setMobileCockpitTab(t.key as 'orbital' | 'acquisition')}
                 className={`py-2 px-2 rounded-lg text-xs font-bold transition cursor-pointer ${
                   mobileCockpitTab === t.key
                     ? 'bg-cyan-500 text-slate-950 shadow-[0_0_12px_rgba(34,211,238,0.4)]'
@@ -854,21 +850,9 @@ export default function AdminDashboardPage() {
             ))}
           </div>
 
-          {/* ROW 2: ORBITAL 3-COLUMN COCKPIT (Desktop: 3 cols side-by-side | Mobile: active tab only) */}
+          {/* ROW 2: ORBITAL 2-COLUMN COCKPIT (Desktop: 2 cols side-by-side | Mobile: active tab only) */}
           <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch" id="orbitalHubSection">
-            <div className={`lg:col-span-3 flex-col ${mobileCockpitTab === 'conversion' ? 'flex' : 'hidden lg:flex'}`}>
-              <div className="flex-1 flex flex-col [&>div]:flex-1">
-                <ConversionFunnelCard
-                  items={currentGroupedItems}
-                  grandTotal={aggregatedTotals.grandTotal}
-                  granularityLabel={granularityLabel}
-                  compareEnabled={compareEnabled}
-                  channels={dashboardChannels}
-                />
-              </div>
-            </div>
-
-            <div className={`lg:col-span-5 flex-col ${mobileCockpitTab === 'orbital' ? 'flex' : 'hidden lg:flex'}`}>
+            <div className={`lg:col-span-7 flex-col ${mobileCockpitTab === 'orbital' ? 'flex' : 'hidden lg:flex'}`}>
               <div className="flex-1 flex flex-col [&>div]:flex-1">
                 <OrbitalTrafficHub
                   items={currentGroupedItems}
@@ -882,7 +866,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className={`lg:col-span-4 flex-col ${mobileCockpitTab === 'acquisition' ? 'flex' : 'hidden lg:flex'}`}>
+            <div className={`lg:col-span-5 flex-col ${mobileCockpitTab === 'acquisition' ? 'flex' : 'hidden lg:flex'}`}>
               <div className="flex-1 flex flex-col [&>div]:flex-1">
                 <AcquisitionCard chronologicalItems={rawChronologicalItems} channels={dashboardChannels} />
               </div>
@@ -912,9 +896,6 @@ export default function AdminDashboardPage() {
               lastUpdated={data?.lastUpdated}
             />
           </section>
-
-          {/* ROW 4: 4 GAMES HUD MATRIX */}
-          <GamePerformanceCard items={currentGroupedItems} grandTotal={aggregatedTotals.grandTotal} />
             </>
           )}
         </main>
