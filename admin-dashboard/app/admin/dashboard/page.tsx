@@ -19,7 +19,7 @@ import {
   SortField,
   SortDirection,
   CHANNELS,
-  ChannelKey,
+  ChannelConfig,
   AggregatedTotals,
 } from './types';
 
@@ -52,19 +52,12 @@ import type { TmgtSheetsPayload } from '@/lib/tmgtSheets';
 
 interface DailyDashboardData {
   items: DailyTrackingItem[];
+  channels?: ChannelConfig[];
   totals: {
-    direct: number;
-    facebook: number;
-    google: number;
-    internal: number;
-    kenhGameZ: number;
-    other: number;
-    webGameLau: number;
-    youtube: number;
-    zalo: number;
     grandTotal: number;
+    [key: string]: number;
   };
-  sourcesSummary: { name: string; clicks: number; color: string; percent: number }[];
+  sourcesSummary: { name: string; key?: string; clicks: number; color: string; percent: number }[];
   topSource: { name: string; clicks: number };
   peakDay: { date: string; clicks: number };
   latestDay: DailyTrackingItem | null;
@@ -278,45 +271,44 @@ export default function AdminDashboardPage() {
     return filterItemsByDateRange(rawChronologicalItems, compareStartDate, compareEndDate);
   }, [compareEnabled, compareStartDate, compareEndDate, rawChronologicalItems]);
 
+  const dashboardChannels = useMemo<ChannelConfig[]>(() => {
+    return data?.channels && data.channels.length > 0 ? data.channels : CHANNELS;
+  }, [data?.channels]);
+
   const currentGroupedItems = useMemo(() => {
-    return groupItemsByGranularity(filteredRawItems, granularity);
-  }, [filteredRawItems, granularity]);
+    return groupItemsByGranularity(filteredRawItems, granularity, dashboardChannels);
+  }, [filteredRawItems, granularity, dashboardChannels]);
 
   const compareGroupedItems = useMemo(() => {
     if (!compareEnabled || filteredCompareRawItems.length === 0) return [];
-    return groupItemsByGranularity(filteredCompareRawItems, granularity);
-  }, [compareEnabled, filteredCompareRawItems, granularity]);
+    return groupItemsByGranularity(filteredCompareRawItems, granularity, dashboardChannels);
+  }, [compareEnabled, filteredCompareRawItems, granularity, dashboardChannels]);
 
   const itemsWithComparison = useMemo(() => {
     if (!compareEnabled || compareGroupedItems.length === 0) {
       return currentGroupedItems;
     }
-    return attachComparisons(currentGroupedItems, compareGroupedItems, granularity);
-  }, [currentGroupedItems, compareGroupedItems, compareEnabled, granularity]);
+    return attachComparisons(currentGroupedItems, compareGroupedItems, granularity, dashboardChannels);
+  }, [currentGroupedItems, compareGroupedItems, compareEnabled, granularity, dashboardChannels]);
 
   const compareTotalsRaw = useMemo(() => {
     if (!compareEnabled || filteredCompareRawItems.length === 0) return undefined;
-    return filteredCompareRawItems.reduce(
-      (acc, curr) => {
-        acc.direct += curr.direct;
-        acc.facebook += curr.facebook;
-        acc.google += curr.google;
-        acc.internal += curr.internal;
-        acc.kenhGameZ += curr.kenhGameZ;
-        acc.other += curr.other;
-        acc.webGameLau += curr.webGameLau;
-        acc.youtube += curr.youtube;
-        acc.zalo += curr.zalo;
-        acc.grandTotal += curr.total;
-        return acc;
-      },
-      { direct: 0, facebook: 0, google: 0, internal: 0, kenhGameZ: 0, other: 0, webGameLau: 0, youtube: 0, zalo: 0, grandTotal: 0 }
-    );
-  }, [compareEnabled, filteredCompareRawItems]);
+    const init: { grandTotal: number; [key: string]: number } = { grandTotal: 0 };
+    dashboardChannels.forEach((c) => {
+      init[c.key] = 0;
+    });
+    return filteredCompareRawItems.reduce((acc, curr) => {
+      dashboardChannels.forEach((c) => {
+        acc[c.key] = (acc[c.key] || 0) + (Number(curr[c.key]) || 0);
+      });
+      acc.grandTotal += curr.total;
+      return acc;
+    }, init);
+  }, [compareEnabled, filteredCompareRawItems, dashboardChannels]);
 
   const aggregatedTotals: AggregatedTotals = useMemo(() => {
-    return calculateTotals(currentGroupedItems, compareTotalsRaw);
-  }, [currentGroupedItems, compareTotalsRaw]);
+    return calculateTotals(currentGroupedItems, compareTotalsRaw, dashboardChannels);
+  }, [currentGroupedItems, compareTotalsRaw, dashboardChannels]);
 
   const finalDisplayItems = useMemo(() => {
     let list = itemsWithComparison;
@@ -337,8 +329,8 @@ export default function AdminDashboardPage() {
         valA = Number(a.total) || 0;
         valB = Number(b.total) || 0;
       } else {
-        valA = Number(a[sortField as ChannelKey]) || 0;
-        valB = Number(b[sortField as ChannelKey]) || 0;
+        valA = Number(a[sortField]) || 0;
+        valB = Number(b[sortField]) || 0;
       }
 
       if (sortDirection === 'asc') return valA - valB;
@@ -358,19 +350,19 @@ export default function AdminDashboardPage() {
   const handleExportCSV = () => {
     const granularityName = granularity === 'DAILY' ? 'ngay' : granularity === 'WEEKLY' ? 'tuan' : 'thang';
     const filename = `lamon-traffic-${granularityName}-${new Date().toISOString().slice(0, 10)}.csv`;
-    exportToCSV(finalDisplayItems, aggregatedTotals, granularity, compareEnabled, filename);
+    exportToCSV(finalDisplayItems, aggregatedTotals, granularity, compareEnabled, filename, dashboardChannels);
   };
 
   const handleCopyClipboard = async () => {
-    const headers = ['Thời gian', ...CHANNELS.map((c) => c.label), 'Tổng cộng'];
+    const headers = ['Thời gian', ...dashboardChannels.map((c) => c.label), 'Tổng cộng'];
     const rows = finalDisplayItems.map((item) => [
       item.label,
-      ...CHANNELS.map((c) => item[c.key as ChannelKey] ?? 0),
+      ...dashboardChannels.map((c) => Number(item[c.key]) || 0),
       item.total,
     ]);
     const totalsRow = [
       'TỔNG CỘNG',
-      ...CHANNELS.map((c) => aggregatedTotals[c.key as ChannelKey] ?? 0),
+      ...dashboardChannels.map((c) => Number(aggregatedTotals[c.key]) || 0),
       aggregatedTotals.grandTotal,
     ];
 
@@ -423,10 +415,10 @@ export default function AdminDashboardPage() {
 
   const topCurrentSource = useMemo(() => {
     let topName = 'Direct';
-    let topKey: ChannelKey = 'direct';
+    let topKey = 'direct';
     let topClicks = 0;
-    CHANNELS.forEach((c) => {
-      const clicks = aggregatedTotals[c.key as ChannelKey];
+    dashboardChannels.forEach((c) => {
+      const clicks = Number(aggregatedTotals[c.key]) || 0;
       if (clicks > topClicks) {
         topClicks = clicks;
         topName = c.label;
@@ -435,7 +427,7 @@ export default function AdminDashboardPage() {
     });
     const share = aggregatedTotals.grandTotal > 0 ? Math.round((topClicks / aggregatedTotals.grandTotal) * 1000) / 10 : 0;
     return { name: topName, key: topKey, clicks: topClicks, share };
-  }, [aggregatedTotals]);
+  }, [aggregatedTotals, dashboardChannels]);
 
   const granularityLabel = granularity === 'DAILY' ? 'Theo Ngày' : granularity === 'WEEKLY' ? 'Theo Tuần' : 'Theo Tháng';
 
@@ -446,7 +438,7 @@ export default function AdminDashboardPage() {
 
   const topChannelSparklinePoints = useMemo(() => {
     const key = topCurrentSource.key || 'facebook';
-    const pts = finalDisplayItems.map((i) => i[key] || 0);
+    const pts = finalDisplayItems.map((i) => Number(i[key]) || 0);
     return pts.length > 0 ? pts.slice(-10) : [];
   }, [finalDisplayItems, topCurrentSource.key]);
 
@@ -871,6 +863,7 @@ export default function AdminDashboardPage() {
                   grandTotal={aggregatedTotals.grandTotal}
                   granularityLabel={granularityLabel}
                   compareEnabled={compareEnabled}
+                  channels={dashboardChannels}
                 />
               </div>
             </div>
@@ -880,6 +873,7 @@ export default function AdminDashboardPage() {
                 <OrbitalTrafficHub
                   items={currentGroupedItems}
                   totals={aggregatedTotals}
+                  channels={dashboardChannels}
                   topSource={topCurrentSource}
                   peakItem={peakItem}
                   bestDayName={bestDayOfWeek?.name}
@@ -890,7 +884,7 @@ export default function AdminDashboardPage() {
 
             <div className={`lg:col-span-4 flex-col ${mobileCockpitTab === 'acquisition' ? 'flex' : 'hidden lg:flex'}`}>
               <div className="flex-1 flex flex-col [&>div]:flex-1">
-                <AcquisitionCard chronologicalItems={rawChronologicalItems} />
+                <AcquisitionCard chronologicalItems={rawChronologicalItems} channels={dashboardChannels} />
               </div>
             </div>
           </section>
@@ -900,6 +894,7 @@ export default function AdminDashboardPage() {
             <TrafficTable
               items={finalDisplayItems}
               totals={aggregatedTotals}
+              channels={dashboardChannels}
               loading={loading}
               granularity={granularity}
               granularityLabel={granularityLabel}

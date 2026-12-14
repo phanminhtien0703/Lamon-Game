@@ -2,7 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { Download, Smartphone, Apple, Monitor, MessageCircle } from 'lucide-react';
-import { GroupedTrackingItem } from '../types';
+import { CHANNELS, ChannelConfig, GroupedTrackingItem } from '../types';
 import { calculateConversionAnalysis } from '../utils/analytics';
 
 interface ConversionFunnelCardProps {
@@ -10,15 +10,17 @@ interface ConversionFunnelCardProps {
   grandTotal: number;
   granularityLabel: string;
   compareEnabled?: boolean;
+  channels?: ChannelConfig[];
 }
 
 export default function ConversionFunnelCard({
   items,
   grandTotal,
+  channels = CHANNELS,
 }: ConversionFunnelCardProps) {
   const analysis = useMemo(() => {
-    return calculateConversionAnalysis(items, grandTotal);
-  }, [items, grandTotal]);
+    return calculateConversionAnalysis(items, grandTotal, channels);
+  }, [items, grandTotal, channels]);
 
   const androidPlat = analysis.platforms.find((p) => p.key === 'android');
   const iosPlat = analysis.platforms.find((p) => p.key === 'ios');

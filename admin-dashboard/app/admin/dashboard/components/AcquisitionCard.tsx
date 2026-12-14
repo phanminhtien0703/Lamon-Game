@@ -2,11 +2,12 @@
 
 import React, { useMemo } from 'react';
 import { ArrowDownRight, ArrowUpRight, Flame, Minus, Target, TrendingUp } from 'lucide-react';
-import type { DailyTrackingItem } from '../types';
+import { CHANNELS, type ChannelConfig, type DailyTrackingItem } from '../types';
 import { buildTodayVsYesterday } from '../utils/dayCompare';
 
 interface AcquisitionCardProps {
   chronologicalItems: DailyTrackingItem[];
+  channels?: ChannelConfig[];
 }
 
 function shortDate(d: string): string {
@@ -14,10 +15,10 @@ function shortDate(d: string): string {
   return parts.length >= 2 ? `${parts[0]}/${parts[1]}` : d;
 }
 
-export default function AcquisitionCard({ chronologicalItems }: AcquisitionCardProps) {
+export default function AcquisitionCard({ chronologicalItems, channels = CHANNELS }: AcquisitionCardProps) {
   const summary = useMemo(
-    () => buildTodayVsYesterday(chronologicalItems),
-    [chronologicalItems]
+    () => buildTodayVsYesterday(chronologicalItems, channels),
+    [chronologicalItems, channels]
   );
 
   const activeChannels = useMemo(

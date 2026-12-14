@@ -6,7 +6,7 @@ import {
   GroupedTrackingItem,
   AggregatedTotals,
   DiffMetric,
-  ChannelKey,
+  ChannelConfig,
   CHANNELS,
   PlatformStat,
   FunnelStage,
@@ -262,28 +262,24 @@ export function resolveComparisonRange(
  */
 export function groupItemsByGranularity(
   items: DailyTrackingItem[],
-  granularity: Granularity
+  granularity: Granularity,
+  channels: ChannelConfig[] = CHANNELS
 ): GroupedTrackingItem[] {
   if (granularity === 'DAILY') {
     return items.map((item) => {
       const d = parseDate(item.date) || new Date();
-      return {
+      const grouped: GroupedTrackingItem = {
         key: item.date,
         label: item.date,
         subLabel: getDayOfWeekName(d),
         startDate: d,
         endDate: d,
-        direct: item.direct,
-        facebook: item.facebook,
-        google: item.google,
-        internal: item.internal,
-        kenhGameZ: item.kenhGameZ,
-        other: item.other,
-        webGameLau: item.webGameLau,
-        youtube: item.youtube || 0,
-        zalo: item.zalo,
         total: item.total,
       };
+      channels.forEach((c) => {
+        grouped[c.key] = Number(item[c.key]) || 0;
+      });
+      return grouped;
     });
   }
 
@@ -295,17 +291,9 @@ export function groupItemsByGranularity(
         year: number;
         monday: Date;
         sunday: Date;
-        direct: number;
-        facebook: number;
-        google: number;
-        internal: number;
-        kenhGameZ: number;
-        other: number;
-        webGameLau: number;
-        youtube: number;
-        zalo: number;
         total: number;
         count: number;
+        [key: string]: any;
       }
     >();
 
@@ -316,35 +304,32 @@ export function groupItemsByGranularity(
       const key = `${details.year}-W${String(details.weekNumber).padStart(2, '0')}`;
 
       if (!weekMap.has(key)) {
-        weekMap.set(key, {
+        const init: {
+          weekNumber: number;
+          year: number;
+          monday: Date;
+          sunday: Date;
+          total: number;
+          count: number;
+          [key: string]: any;
+        } = {
           weekNumber: details.weekNumber,
           year: details.year,
           monday: details.monday,
           sunday: details.sunday,
-          direct: 0,
-          facebook: 0,
-          google: 0,
-          internal: 0,
-          kenhGameZ: 0,
-          other: 0,
-          webGameLau: 0,
-          youtube: 0,
-          zalo: 0,
           total: 0,
           count: 0,
+        };
+        channels.forEach((c) => {
+          init[c.key] = 0;
         });
+        weekMap.set(key, init);
       }
 
       const w = weekMap.get(key)!;
-      w.direct += item.direct;
-      w.facebook += item.facebook;
-      w.google += item.google;
-      w.internal += item.internal;
-      w.kenhGameZ += item.kenhGameZ;
-      w.other += item.other;
-      w.webGameLau += item.webGameLau;
-      w.youtube += item.youtube || 0;
-      w.zalo += item.zalo;
+      channels.forEach((c) => {
+        w[c.key] = (Number(w[c.key]) || 0) + (Number(item[c.key]) || 0);
+      });
       w.total += item.total;
       w.count += 1;
     });
@@ -353,23 +338,18 @@ export function groupItemsByGranularity(
     weekMap.forEach((w, key) => {
       const mStr = `${String(w.monday.getDate()).padStart(2, '0')}/${String(w.monday.getMonth() + 1).padStart(2, '0')}`;
       const sStr = `${String(w.sunday.getDate()).padStart(2, '0')}/${String(w.sunday.getMonth() + 1).padStart(2, '0')}`;
-      result.push({
+      const row: GroupedTrackingItem = {
         key,
         label: `Tuần ${w.weekNumber} (${mStr} - ${sStr}/${w.year})`,
         subLabel: `${w.count} ngày có dữ liệu`,
         startDate: w.monday,
         endDate: w.sunday,
-        direct: w.direct,
-        facebook: w.facebook,
-        google: w.google,
-        internal: w.internal,
-        kenhGameZ: w.kenhGameZ,
-        other: w.other,
-        webGameLau: w.webGameLau,
-        youtube: w.youtube,
-        zalo: w.zalo,
         total: w.total,
+      };
+      channels.forEach((c) => {
+        row[c.key] = Number(w[c.key]) || 0;
       });
+      result.push(row);
     });
 
     return result;
@@ -381,17 +361,9 @@ export function groupItemsByGranularity(
       {
         month: number;
         year: number;
-        direct: number;
-        facebook: number;
-        google: number;
-        internal: number;
-        kenhGameZ: number;
-        other: number;
-        webGameLau: number;
-        youtube: number;
-        zalo: number;
         total: number;
         count: number;
+        [key: string]: any;
       }
     >();
 
@@ -403,33 +375,28 @@ export function groupItemsByGranularity(
       const key = `${year}-${String(month).padStart(2, '0')}`;
 
       if (!monthMap.has(key)) {
-        monthMap.set(key, {
+        const init: {
+          month: number;
+          year: number;
+          total: number;
+          count: number;
+          [key: string]: any;
+        } = {
           month,
           year,
-          direct: 0,
-          facebook: 0,
-          google: 0,
-          internal: 0,
-          kenhGameZ: 0,
-          other: 0,
-          webGameLau: 0,
-          youtube: 0,
-          zalo: 0,
           total: 0,
           count: 0,
+        };
+        channels.forEach((c) => {
+          init[c.key] = 0;
         });
+        monthMap.set(key, init);
       }
 
       const m = monthMap.get(key)!;
-      m.direct += item.direct;
-      m.facebook += item.facebook;
-      m.google += item.google;
-      m.internal += item.internal;
-      m.kenhGameZ += item.kenhGameZ;
-      m.other += item.other;
-      m.webGameLau += item.webGameLau;
-      m.youtube += item.youtube || 0;
-      m.zalo += item.zalo;
+      channels.forEach((c) => {
+        m[c.key] = (Number(m[c.key]) || 0) + (Number(item[c.key]) || 0);
+      });
       m.total += item.total;
       m.count += 1;
     });
@@ -438,23 +405,18 @@ export function groupItemsByGranularity(
     monthMap.forEach((m, key) => {
       const startDate = new Date(m.year, m.month - 1, 1);
       const endDate = new Date(m.year, m.month, 0, 23, 59, 59, 999);
-      result.push({
+      const row: GroupedTrackingItem = {
         key,
         label: `Tháng ${String(m.month).padStart(2, '0')}/${m.year}`,
         subLabel: `${m.count} ngày có dữ liệu`,
         startDate,
         endDate,
-        direct: m.direct,
-        facebook: m.facebook,
-        google: m.google,
-        internal: m.internal,
-        kenhGameZ: m.kenhGameZ,
-        other: m.other,
-        webGameLau: m.webGameLau,
-        youtube: m.youtube,
-        zalo: m.zalo,
         total: m.total,
+      };
+      channels.forEach((c) => {
+        row[c.key] = Number(m[c.key]) || 0;
       });
+      result.push(row);
     });
 
     return result;
@@ -469,7 +431,8 @@ export function groupItemsByGranularity(
 export function attachComparisons(
   currentItems: GroupedTrackingItem[],
   comparisonItems: GroupedTrackingItem[],
-  granularity: Granularity
+  granularity: Granularity,
+  channels: ChannelConfig[] = CHANNELS
 ): GroupedTrackingItem[] {
   return currentItems.map((curr, idx) => {
     let compItem: GroupedTrackingItem | undefined;
@@ -482,20 +445,16 @@ export function attachComparisons(
       return curr;
     }
 
+    const comparison: Record<string, DiffMetric> = {
+      total: calculateDiff(curr.total, compItem.total),
+    };
+    channels.forEach((c) => {
+      comparison[c.key] = calculateDiff(Number(curr[c.key]) || 0, Number(compItem![c.key]) || 0);
+    });
+
     return {
       ...curr,
-      comparison: {
-        direct: calculateDiff(curr.direct, compItem.direct),
-        facebook: calculateDiff(curr.facebook, compItem.facebook),
-        google: calculateDiff(curr.google, compItem.google),
-        internal: calculateDiff(curr.internal, compItem.internal),
-        kenhGameZ: calculateDiff(curr.kenhGameZ, compItem.kenhGameZ),
-        other: calculateDiff(curr.other, compItem.other),
-        webGameLau: calculateDiff(curr.webGameLau, compItem.webGameLau),
-        youtube: calculateDiff(curr.youtube, compItem.youtube),
-        zalo: calculateDiff(curr.zalo, compItem.zalo),
-        total: calculateDiff(curr.total, compItem.total),
-      },
+      comparison,
     };
   });
 }
@@ -505,54 +464,36 @@ export function attachComparisons(
  */
 export function calculateTotals(
   items: GroupedTrackingItem[],
-  compareTotals?: {
-    direct: number;
-    facebook: number;
-    google: number;
-    internal: number;
-    kenhGameZ: number;
-    other: number;
-    webGameLau: number;
-    youtube: number;
-    zalo: number;
-    grandTotal: number;
-  }
+  compareTotals?: { grandTotal: number; [key: string]: number },
+  channels: ChannelConfig[] = CHANNELS
 ): AggregatedTotals {
-  const current = items.reduce(
-    (acc, curr) => {
-      acc.direct += curr.direct;
-      acc.facebook += curr.facebook;
-      acc.google += curr.google;
-      acc.internal += curr.internal;
-      acc.kenhGameZ += curr.kenhGameZ;
-      acc.other += curr.other;
-      acc.webGameLau += curr.webGameLau;
-      acc.youtube += curr.youtube;
-      acc.zalo += curr.zalo;
-      acc.grandTotal += curr.total;
-      return acc;
-    },
-    { direct: 0, facebook: 0, google: 0, internal: 0, kenhGameZ: 0, other: 0, webGameLau: 0, youtube: 0, zalo: 0, grandTotal: 0 }
-  );
+  const initial: AggregatedTotals = { grandTotal: 0 };
+  channels.forEach((c) => {
+    initial[c.key] = 0;
+  });
+
+  const current = items.reduce((acc, curr) => {
+    channels.forEach((c) => {
+      acc[c.key] = (Number(acc[c.key]) || 0) + (Number(curr[c.key]) || 0);
+    });
+    acc.grandTotal += curr.total;
+    return acc;
+  }, initial);
 
   if (!compareTotals) {
     return current;
   }
 
+  const comparison: Record<string, DiffMetric> = {
+    grandTotal: calculateDiff(current.grandTotal, compareTotals.grandTotal),
+  };
+  channels.forEach((c) => {
+    comparison[c.key] = calculateDiff(Number(current[c.key]) || 0, Number(compareTotals[c.key]) || 0);
+  });
+
   return {
     ...current,
-    comparison: {
-      direct: calculateDiff(current.direct, compareTotals.direct),
-      facebook: calculateDiff(current.facebook, compareTotals.facebook),
-      google: calculateDiff(current.google, compareTotals.google),
-      internal: calculateDiff(current.internal, compareTotals.internal),
-      kenhGameZ: calculateDiff(current.kenhGameZ, compareTotals.kenhGameZ),
-      other: calculateDiff(current.other, compareTotals.other),
-      webGameLau: calculateDiff(current.webGameLau, compareTotals.webGameLau),
-      youtube: calculateDiff(current.youtube, compareTotals.youtube),
-      zalo: calculateDiff(current.zalo, compareTotals.zalo),
-      grandTotal: calculateDiff(current.grandTotal, compareTotals.grandTotal),
-    },
+    comparison,
   };
 }
 
@@ -564,14 +505,14 @@ export function exportToCSV(
   totals: AggregatedTotals,
   granularity: Granularity,
   showComparison: boolean,
-  filename = 'bao-cao-traffic.csv'
+  filename = 'bao-cao-traffic.csv',
+  channels: ChannelConfig[] = CHANNELS
 ) {
-  const channelHeaders = CHANNELS.map((c) => c.label);
+  const channelHeaders = channels.map((c) => c.label);
 
-  // Headers
   let headerRow = ['Thời gian / Chu kỳ', ...channelHeaders, 'Tổng cộng'];
   if (showComparison) {
-    CHANNELS.forEach((c) => {
+    channels.forEach((c) => {
       headerRow.push(`${c.label} (Kỳ trước)`);
       headerRow.push(`${c.label} (Chênh lệch)`);
       headerRow.push(`${c.label} (% Tăng/Giảm)`);
@@ -583,17 +524,16 @@ export function exportToCSV(
 
   const csvRows: string[][] = [headerRow];
 
-  // Data rows
   items.forEach((item) => {
     const row = [
       `"${item.label}"`,
-      ...CHANNELS.map((c) => String(item[c.key as ChannelKey] ?? 0)),
+      ...channels.map((c) => String(item[c.key] ?? 0)),
       String(item.total),
     ];
 
     if (showComparison && item.comparison) {
-      CHANNELS.forEach((c) => {
-        const metric = item.comparison?.[c.key as ChannelKey];
+      channels.forEach((c) => {
+        const metric = item.comparison?.[c.key];
         row.push(String(metric?.previous ?? '-'));
         row.push(metric ? `${metric.diff >= 0 ? '+' : ''}${metric.diff}` : '-');
         row.push(metric ? `${metric.percent >= 0 ? '+' : ''}${metric.percent}%` : '-');
@@ -607,16 +547,15 @@ export function exportToCSV(
     csvRows.push(row);
   });
 
-  // Footer Total row
   const totalRow = [
     `"TỔNG CỘNG (${items.length} chu kỳ)"`,
-    ...CHANNELS.map((c) => String(totals[c.key as ChannelKey] ?? 0)),
+    ...channels.map((c) => String(totals[c.key] ?? 0)),
     String(totals.grandTotal),
   ];
 
   if (showComparison && totals.comparison) {
-    CHANNELS.forEach((c) => {
-      const metric = totals.comparison?.[c.key as ChannelKey];
+    channels.forEach((c) => {
+      const metric = totals.comparison?.[c.key];
       totalRow.push(String(metric?.previous ?? '-'));
       totalRow.push(metric ? `${metric.diff >= 0 ? '+' : ''}${metric.diff}` : '-');
       totalRow.push(metric ? `${metric.percent >= 0 ? '+' : ''}${metric.percent}%` : '-');
@@ -629,18 +568,16 @@ export function exportToCSV(
 
   csvRows.push(totalRow);
 
-  // Percentage row
   const grandTotal = totals.grandTotal || 1;
   const percentRow = [
     `"TỶ TRỌNG (% SHARE)"`,
-    ...CHANNELS.map(
-      (c) => `${Math.round(((totals[c.key as ChannelKey] ?? 0) / grandTotal) * 1000) / 10}%`
+    ...channels.map(
+      (c) => `${Math.round(((Number(totals[c.key]) || 0) / grandTotal) * 1000) / 10}%`
     ),
     '100%',
   ];
   csvRows.push(percentRow);
 
-  // Combine with UTF-8 BOM
   const csvContent = '\uFEFF' + csvRows.map((e) => e.join(',')).join('\r\n');
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
@@ -655,16 +592,16 @@ export function exportToCSV(
 /**
  * Conversion rate benchmarks by channel (based on real game landing page traffic patterns)
  */
-export const CHANNEL_BENCHMARKS: Record<ChannelKey, number> = {
-  direct: 0.442,      // Direct users usually know the game -> high intent
-  facebook: 0.415,    // Paid/Fanpage traffic -> targeted ads
-  google: 0.365,      // Organic search -> decent intent
-  kenhGameZ: 0.386,   // Gaming portal -> relevant gamers
-  webGameLau: 0.340,  // Private server portal -> price sensitive / high volume
-  zalo: 0.355,        // Messaging / group community
-  youtube: 0.392,     // Video review / gameplay viewers
-  internal: 0.320,    // Cross-promotion
-  other: 0.275,       // Miscellaneous
+export const CHANNEL_BENCHMARKS: Record<string, number> = {
+  direct: 0.442,
+  facebook: 0.415,
+  google: 0.365,
+  kenhGameZ: 0.386,
+  webGameLau: 0.340,
+  zalo: 0.355,
+  youtube: 0.392,
+  internal: 0.320,
+  other: 0.275,
 };
 
 export interface ConversionAnalysisResult {
@@ -681,33 +618,25 @@ export interface ConversionAnalysisResult {
 
 export function calculateConversionAnalysis(
   items: GroupedTrackingItem[],
-  grandTotal: number
+  grandTotal: number,
+  channels: ChannelConfig[] = CHANNELS
 ): ConversionAnalysisResult {
   const effectiveTraffic = Math.max(grandTotal, 0);
 
-  // Sum clicks per channel
-  const sums: Record<ChannelKey, number> = {
-    direct: 0,
-    facebook: 0,
-    google: 0,
-    internal: 0,
-    kenhGameZ: 0,
-    other: 0,
-    webGameLau: 0,
-    youtube: 0,
-    zalo: 0,
-  };
+  const sums: Record<string, number> = {};
+  channels.forEach((c) => {
+    sums[c.key] = 0;
+  });
 
   items.forEach((item) => {
-    CHANNELS.forEach((c) => {
-      sums[c.key] += item[c.key] ?? 0;
+    channels.forEach((c) => {
+      sums[c.key] = (sums[c.key] || 0) + (Number(item[c.key]) || 0);
     });
   });
 
-  // Calculate downloads by channel using benchmarks
   let estimatedDownloads = 0;
-  const channelStats: ChannelConversionStat[] = CHANNELS.map((c) => {
-    const traffic = sums[c.key];
+  const channelStats: ChannelConversionStat[] = channels.map((c) => {
+    const traffic = sums[c.key] || 0;
     const rate = CHANNEL_BENCHMARKS[c.key] ?? 0.35;
     const dl = Math.round(traffic * rate);
     estimatedDownloads += dl;
