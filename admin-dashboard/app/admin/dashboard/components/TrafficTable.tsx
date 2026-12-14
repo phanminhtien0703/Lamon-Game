@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import {
   CHANNELS,
-  ChannelKey,
+  ChannelConfig,
   GroupedTrackingItem,
   AggregatedTotals,
   SortField,
@@ -28,6 +28,7 @@ import {
 interface TrafficTableProps {
   items: GroupedTrackingItem[];
   totals: AggregatedTotals;
+  channels?: ChannelConfig[];
   loading: boolean;
   granularity: Granularity;
   granularityLabel: string;
@@ -48,6 +49,7 @@ interface TrafficTableProps {
 export default function TrafficTable({
   items,
   totals,
+  channels = CHANNELS,
   loading,
   granularity,
   showPercentShare,
@@ -169,9 +171,9 @@ export default function TrafficTable({
         {!loading &&
           (mobileShowAll ? currentDisplayRows : currentDisplayRows.slice(0, 5)).map((row) => {
             const rowTotal = row.total || 1;
-            const activeChannels = CHANNELS.map((ch) => ({
+            const activeChannels = channels.map((ch) => ({
               ...ch,
-              val: row[ch.key as ChannelKey] || 0,
+              val: Number(row[ch.key]) || 0,
             }))
               .filter((c) => c.val > 0)
               .sort((a, b) => b.val - a.val);
@@ -266,7 +268,7 @@ export default function TrafficTable({
                 </div>
               </th>
 
-              {CHANNELS.map((ch) => {
+              {channels.map((ch) => {
                 const isSorted = sortField === ch.key;
                 return (
                   <th
@@ -313,7 +315,7 @@ export default function TrafficTable({
           <tbody className="divide-y divide-cyan-500/10 text-xs sm:text-[13px] font-sans">
             {loading && (
               <tr>
-                <td colSpan={11} className="py-12 text-center text-slate-300">
+                <td colSpan={channels.length + 2} className="py-12 text-center text-slate-300">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <div className="w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
                     <span className="text-xs font-mono">Đang đồng bộ số liệu Google Sheets...</span>
@@ -324,7 +326,7 @@ export default function TrafficTable({
 
             {!loading && items.length === 0 && (
               <tr>
-                <td colSpan={11} className="py-12 text-center text-slate-300 text-xs sm:text-sm">
+                <td colSpan={channels.length + 2} className="py-12 text-center text-slate-300 text-xs sm:text-sm">
                   Không tìm thấy dữ liệu nào khớp với bộ lọc hiện tại.
                 </td>
               </tr>
@@ -352,10 +354,10 @@ export default function TrafficTable({
                       </div>
                     </td>
 
-                    {CHANNELS.map((ch) => {
-                      const val = row[ch.key as ChannelKey];
+                    {channels.map((ch) => {
+                      const val = Number(row[ch.key]) || 0;
                       const sharePct = Math.round((val / rowTotal) * 100);
-                      const comp = row.comparison?.[ch.key as ChannelKey];
+                      const comp = row.comparison?.[ch.key];
 
                       return (
                         <td
@@ -428,9 +430,9 @@ export default function TrafficTable({
                 Tổng ({items.length})
               </td>
 
-              {CHANNELS.map((ch) => {
-                const totalClicks = totals[ch.key as ChannelKey];
-                const comp = totals.comparison?.[ch.key as ChannelKey];
+              {channels.map((ch) => {
+                const totalClicks = Number(totals[ch.key]) || 0;
+                const comp = totals.comparison?.[ch.key];
 
                 return (
                   <td key={ch.key} className="py-3 px-2 text-center font-mono whitespace-nowrap text-xs sm:text-[13px]">
@@ -476,8 +478,8 @@ export default function TrafficTable({
                 % Tỷ Trọng
               </td>
 
-              {CHANNELS.map((ch) => {
-                const totalClicks = totals[ch.key as ChannelKey];
+              {channels.map((ch) => {
+                const totalClicks = Number(totals[ch.key]) || 0;
                 const grand = totals.grandTotal || 1;
                 const pct = Math.round((totalClicks / grand) * 1000) / 10;
 

@@ -1,21 +1,12 @@
 import { google } from 'googleapis';
+import type { ChannelConfig, DailyTrackingItem } from '@/app/admin/dashboard/types';
+import { DEFAULT_CHANNELS, mergeDynamicRawSources, resolveChannelFromHeader } from './trafficChannels';
 
-export interface DailyTrackingItem {
-  date: string;
-  direct: number;
-  facebook: number;
-  google: number;
-  internal: number;
-  kenhGameZ: number;
-  other: number;
-  webGameLau: number;
-  youtube: number;
-  zalo: number;
-  total: number;
-}
+export type { DailyTrackingItem };
 
 export interface SourceSummary {
   name: string;
+  key?: string;
   clicks: number;
   color: string;
   percent: number;
@@ -23,17 +14,10 @@ export interface SourceSummary {
 
 export interface DailyDashboardData {
   items: DailyTrackingItem[];
+  channels: ChannelConfig[];
   totals: {
-    direct: number;
-    facebook: number;
-    google: number;
-    internal: number;
-    kenhGameZ: number;
-    other: number;
-    webGameLau: number;
-    youtube: number;
-    zalo: number;
     grandTotal: number;
+    [key: string]: number;
   };
   sourcesSummary: SourceSummary[];
   topSource: { name: string; clicks: number };
@@ -128,48 +112,40 @@ function parseCSV(text: string): string[][] {
   return lines;
 }
 
-function processDailyRows(rows: string[][], isDemo: boolean, notice?: string): DailyDashboardData {
+function processDailyRows(
+  rows: string[][],
+  isDemo: boolean,
+  notice?: string,
+  rawRows: string[][] = []
+): DailyDashboardData {
   const items: DailyTrackingItem[] = [];
+  let dateCol = 0;
+  let totalCol = -1;
+  const colChannels: { idx: number; config: ChannelConfig }[] = [];
 
-  // 1. Dò tìm chỉ số cột từ dòng tiêu đề (Header dynamic detection)
-  let colMap = {
-    date: 0,
-    direct: 1,
-    facebook: 2,
-    google: 3,
-    internal: 4,
-    kenhGameZ: 5,
-    other: 6,
-    webGameLau: 7,
-    youtube: 8,
-    zalo: 9,
-    total: 10,
-  };
-
+  // 1. Dynamic header detection across ALL columns (existing + newly added platforms)
   for (const row of rows) {
     const rowStr = row.join(' ').toLowerCase();
     if (rowStr.includes('date') || rowStr.includes('direct') || rowStr.includes('facebook')) {
       row.forEach((cell, idx) => {
         const c = cell.trim().toLowerCase();
-        if (c.includes('date')) colMap.date = idx;
-        else if (c.includes('direct')) colMap.direct = idx;
-        else if (c.includes('facebook') || c === 'fb') colMap.facebook = idx;
-        else if (c.includes('google') || c === 'gg') colMap.google = idx;
-        else if (c.includes('internal') || c.includes('nội bộ')) colMap.internal = idx;
-        else if (c.includes('kenhgamez') || c.includes('kenh game')) colMap.kenhGameZ = idx;
-        else if (c.includes('other') || c.includes('khác')) colMap.other = idx;
-        else if (c.includes('webgamelau') || c.includes('game lậu')) colMap.webGameLau = idx;
-        else if (c.includes('youtube') || c === 'yt') colMap.youtube = idx;
-        else if (c.includes('zalo')) colMap.zalo = idx;
-        else if (c.includes('tổng cộng') || c.includes('total')) colMap.total = idx;
+        if (c.includes('date') || c.includes('ngày')) dateCol = idx;
+        else if (c.includes('tổng cộng') || c === 'total') totalCol = idx;
+        else {
+          const ch = resolveChannelFromHeader(cell);
+          if (ch) colChannels.push({ idx, config: ch });
+        }
       });
       break;
     }
   }
 
-  // 2. Duyệt qua từng dòng dữ liệu
+  const baseChannels: ChannelConfig[] =
+    colChannels.length > 0 ? colChannels.map((c) => c.config) : DEFAULT_CHANNELS;
+
+  // 2. Parse daily rows
   for (const row of rows) {
-    const dateStr = row[colMap.date]?.toString().trim();
+    const dateStr = row[dateCol]?.toString().trim();
     if (
       !dateStr ||
       dateStr.toLowerCase().includes('date') ||
@@ -180,75 +156,68 @@ function processDailyRows(rows: string[][], isDemo: boolean, notice?: string): D
     }
 
     const parseNum = (idx: number) => {
+      if (idx < 0) return 0;
       const val = row[idx];
       if (!val) return 0;
       return parseInt(val.toString().replace(/[^0-9]/g, ''), 10) || 0;
     };
 
-    const direct = parseNum(colMap.direct);
-    const facebook = parseNum(colMap.facebook);
-    const google = parseNum(colMap.google);
-    const internal = parseNum(colMap.internal);
-    const kenhGameZ = parseNum(colMap.kenhGameZ);
-    const other = parseNum(colMap.other);
-    const webGameLau = parseNum(colMap.webGameLau);
-    const youtube = parseNum(colMap.youtube);
-    const zalo = parseNum(colMap.zalo);
+    const item: DailyTrackingItem = { date: dateStr, total: 0 };
+    let calculatedTotal = 0;
 
-    const calculatedTotal = direct + facebook + google + internal + kenhGameZ + other + webGameLau + youtube + zalo;
-    const rawTotal = parseNum(colMap.total);
-    const total = rawTotal > 0 ? rawTotal : calculatedTotal;
+    if (colChannels.length > 0) {
+      colChannels.forEach(({ idx, config }) => {
+        const val = parseNum(idx);
+        item[config.key] = val;
+        calculatedTotal += val;
+      });
+    } else {
+      DEFAULT_CHANNELS.forEach((c, i) => {
+        const val = parseNum(i + 1);
+        item[c.key] = val;
+        calculatedTotal += val;
+      });
+    }
 
-    items.push({
-      date: dateStr,
-      direct,
-      facebook,
-      google,
-      internal,
-      kenhGameZ,
-      other,
-      webGameLau,
-      youtube,
-      zalo,
-      total,
-    });
+    const rawTotal = parseNum(totalCol);
+    item.total = rawTotal > 0 ? rawTotal : calculatedTotal;
+    items.push(item);
   }
 
-  return buildDashboardData(items, isDemo, notice);
+  // 3. Auto-discover brand-new platforms directly from raw `notify-website-lamon-game-bot` rows
+  const merged = mergeDynamicRawSources(items, baseChannels, rawRows);
+  return buildDashboardData(merged.items, merged.channels, isDemo, notice);
 }
 
-function buildDashboardData(items: DailyTrackingItem[], isDemo: boolean, notice?: string): DailyDashboardData {
-  // Tính tổng các cột
-  const totals = items.reduce(
-    (acc, curr) => {
-      acc.direct += curr.direct;
-      acc.facebook += curr.facebook;
-      acc.google += curr.google;
-      acc.internal += curr.internal;
-      acc.kenhGameZ += curr.kenhGameZ;
-      acc.other += curr.other;
-      acc.webGameLau += curr.webGameLau;
-      acc.youtube += curr.youtube;
-      acc.zalo += curr.zalo;
-      acc.grandTotal += curr.total;
-      return acc;
-    },
-    { direct: 0, facebook: 0, google: 0, internal: 0, kenhGameZ: 0, other: 0, webGameLau: 0, youtube: 0, zalo: 0, grandTotal: 0 }
-  );
+function buildDashboardData(
+  items: DailyTrackingItem[],
+  channels: ChannelConfig[],
+  isDemo: boolean,
+  notice?: string
+): DailyDashboardData {
+  const totals: { grandTotal: number; [key: string]: number } = { grandTotal: 0 };
+  channels.forEach((c) => {
+    totals[c.key] = 0;
+  });
+
+  items.forEach((curr) => {
+    channels.forEach((c) => {
+      totals[c.key] = (totals[c.key] || 0) + (Number(curr[c.key]) || 0);
+    });
+    totals.grandTotal += Number(curr.total) || 0;
+  });
 
   const grandTotal = totals.grandTotal || 1;
 
-  const sourcesSummary: SourceSummary[] = [
-    { name: 'Direct', clicks: totals.direct, color: '#38bdf8', percent: Math.round((totals.direct / grandTotal) * 100) },
-    { name: 'Facebook', clicks: totals.facebook, color: '#3b82f6', percent: Math.round((totals.facebook / grandTotal) * 100) },
-    { name: 'Other', clicks: totals.other, color: '#a855f7', percent: Math.round((totals.other / grandTotal) * 100) },
-    { name: 'Internal', clicks: totals.internal, color: '#6366f1', percent: Math.round((totals.internal / grandTotal) * 100) },
-    { name: 'KenhGameZ', clicks: totals.kenhGameZ, color: '#f59e0b', percent: Math.round((totals.kenhGameZ / grandTotal) * 100) },
-    { name: 'Google', clicks: totals.google, color: '#ea4335', percent: Math.round((totals.google / grandTotal) * 100) },
-    { name: 'WebGameLau', clicks: totals.webGameLau, color: '#10b981', percent: Math.round((totals.webGameLau / grandTotal) * 100) },
-    { name: 'YouTube', clicks: totals.youtube, color: '#e11d48', percent: Math.round((totals.youtube / grandTotal) * 100) },
-    { name: 'Zalo', clicks: totals.zalo, color: '#06b6d4', percent: Math.round((totals.zalo / grandTotal) * 100) },
-  ].sort((a, b) => b.clicks - a.clicks);
+  const sourcesSummary: SourceSummary[] = channels
+    .map((c) => ({
+      name: c.label,
+      key: c.key,
+      clicks: totals[c.key] || 0,
+      color: c.color,
+      percent: Math.round(((totals[c.key] || 0) / grandTotal) * 100),
+    }))
+    .sort((a, b) => b.clicks - a.clicks);
 
   const topSource = { name: sourcesSummary[0]?.name || 'Direct', clicks: sourcesSummary[0]?.clicks || 0 };
 
@@ -259,6 +228,7 @@ function buildDashboardData(items: DailyTrackingItem[], isDemo: boolean, notice?
 
   return {
     items,
+    channels,
     totals,
     sourcesSummary,
     topSource,
@@ -277,6 +247,7 @@ export async function fetchTrackingData(): Promise<DailyDashboardData> {
   const rawKey = process.env.GOOGLE_PRIVATE_KEY;
   const fullRange = process.env.GOOGLE_SHEET_RANGE || 'dashboard!A1:Z';
   const sheetName = fullRange.includes('!') ? fullRange.split('!')[0] : 'dashboard';
+  const rawSheetName = process.env.GOOGLE_RAW_SHEET_NAME || 'notify-website-lamon-game-bot';
 
   const hasServiceAccount = Boolean(
     sheetId &&
@@ -286,7 +257,7 @@ export async function fetchTrackingData(): Promise<DailyDashboardData> {
     !clientEmail.includes('your-project-id')
   );
 
-  // 1. Nếu có Service Account -> Dùng API v4
+  // 1. Service Account API v4 (fetch dashboard + raw log sheet together)
   if (hasServiceAccount) {
     try {
       const privateKey = rawKey!.replace(/\\n/g, '\n');
@@ -297,29 +268,41 @@ export async function fetchTrackingData(): Promise<DailyDashboardData> {
       });
 
       const sheets = google.sheets({ version: 'v4', auth });
-      const response = await sheets.spreadsheets.values.get({
-        spreadsheetId: sheetId!,
-        range: fullRange,
-      });
+      const [dashRes, rawRes] = await Promise.all([
+        sheets.spreadsheets.values.get({ spreadsheetId: sheetId!, range: fullRange }),
+        sheets.spreadsheets.values
+          .get({ spreadsheetId: sheetId!, range: `${rawSheetName}!A1:I` })
+          .catch(() => null),
+      ]);
 
-      const rows = (response.data.values || []) as string[][];
-      return processDailyRows(rows, false);
+      const rows = (dashRes.data.values || []) as string[][];
+      const rawRows = ((rawRes?.data?.values || []) as string[][]);
+      return processDailyRows(rows, false, undefined, rawRows);
     } catch (err: unknown) {
       console.error('Service account fetch failed, fallback to CSV/Mock:', err);
     }
   }
 
-  // 2. Thử đọc qua Google Sheets Public CSV
+  // 2. Google Sheets Public CSV fallback (dashboard + raw log sheet)
   if (sheetId && !sheetId.includes('your_')) {
     try {
       const csvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(sheetName)}`;
-      const res = await fetch(csvUrl, { cache: 'no-store' });
+      const rawCsvUrl = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=out:csv&sheet=${encodeURIComponent(rawSheetName)}`;
+      const [res, rawRes] = await Promise.all([
+        fetch(csvUrl, { cache: 'no-store' }),
+        fetch(rawCsvUrl, { cache: 'no-store' }).catch(() => null),
+      ]);
       const text = await res.text();
+      const rawText = rawRes && rawRes.ok ? await rawRes.text() : '';
+      const rawRows =
+        rawText && !rawText.includes('<!DOCTYPE html>') && !rawText.includes('<html')
+          ? parseCSV(rawText)
+          : [];
 
       if (!text.includes('<!DOCTYPE html>') && !text.includes('<html')) {
         const allRows = parseCSV(text);
         if (allRows.length > 2) {
-          return processDailyRows(allRows, false);
+          return processDailyRows(allRows, false, undefined, rawRows);
         }
       }
     } catch {
@@ -330,6 +313,7 @@ export async function fetchTrackingData(): Promise<DailyDashboardData> {
   // 3. Sử dụng bộ dữ liệu dự phòng
   return buildDashboardData(
     exactSheetData,
+    DEFAULT_CHANNELS,
     true,
     'Đang hiển thị dữ liệu bảng tính Google Sheet của bạn.'
   );

@@ -2,12 +2,13 @@
 
 import React, { useMemo, useState } from 'react';
 import { Radio, Activity, ShieldCheck, Zap, ExternalLink } from 'lucide-react';
-import { AggregatedTotals, CHANNELS, ChannelKey, GroupedTrackingItem } from '../types';
+import { AggregatedTotals, CHANNELS, ChannelConfig, ChannelKey, GroupedTrackingItem } from '../types';
 import { calculateConversionAnalysis } from '../utils/analytics';
 
 interface OrbitalTrafficHubProps {
   items: GroupedTrackingItem[];
   totals: AggregatedTotals;
+  channels?: ChannelConfig[];
   topSource: { name: string; key: ChannelKey; clicks: number; share: number };
   peakItem: GroupedTrackingItem | null;
   bestDayName?: string;
@@ -17,6 +18,7 @@ interface OrbitalTrafficHubProps {
 export default function OrbitalTrafficHub({
   items,
   totals,
+  channels = CHANNELS,
   topSource,
   peakItem,
   bestDayName,
@@ -25,8 +27,8 @@ export default function OrbitalTrafficHub({
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
   const analysis = useMemo(
-    () => calculateConversionAnalysis(items, totals.grandTotal),
-    [items, totals.grandTotal]
+    () => calculateConversionAnalysis(items, totals.grandTotal, channels),
+    [items, totals.grandTotal, channels]
   );
 
   // Recent chronological bars for the "LIVE TRAFFIC" equalizer bar chart
@@ -42,14 +44,14 @@ export default function OrbitalTrafficHub({
   // Top 4 channels for orbital node callouts
   const topChannels = useMemo(() => {
     const grand = totals.grandTotal || 1;
-    return CHANNELS.map((ch) => ({
+    return channels.map((ch) => ({
       ...ch,
-      clicks: totals[ch.key] || 0,
-      share: Math.round(((totals[ch.key] || 0) / grand) * 1000) / 10,
+      clicks: Number(totals[ch.key]) || 0,
+      share: Math.round(((Number(totals[ch.key]) || 0) / grand) * 1000) / 10,
     }))
       .sort((a, b) => b.clicks - a.clicks)
       .slice(0, 4);
-  }, [totals]);
+  }, [totals, channels]);
 
   const activeBar = hoverIdx !== null ? recentBars[hoverIdx] : recentBars[recentBars.length - 1];
 

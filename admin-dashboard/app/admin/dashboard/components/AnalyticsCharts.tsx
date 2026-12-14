@@ -7,26 +7,29 @@ import {
   BarChart2,
   Layers,
 } from 'lucide-react';
-import { GroupedTrackingItem, ChannelKey, CHANNELS } from '../types';
+import { GroupedTrackingItem, ChannelConfig, CHANNELS } from '../types';
 
 interface AnalyticsChartsProps {
   items: GroupedTrackingItem[];
   grandTotal: number;
   granularityLabel: string;
+  channels?: ChannelConfig[];
 }
 
-export default function AnalyticsCharts({ items, grandTotal, granularityLabel }: AnalyticsChartsProps) {
+export default function AnalyticsCharts({ items, grandTotal, granularityLabel, channels = CHANNELS }: AnalyticsChartsProps) {
   // Chart visual modes
   const [chartType, setChartType] = useState<'LINE' | 'DONUT' | 'STACKED_BAR'>('LINE');
 
   // Active channel toggles for Line Chart
   const [activeChannels, setActiveChannels] = useState<Record<string, boolean>>(() => {
     const initial: Record<string, boolean> = { total: true };
-    CHANNELS.forEach((c) => {
+    channels.forEach((c) => {
       initial[c.key] = true;
     });
     return initial;
   });
+
+  const isChannelVisible = (key: string) => activeChannels[key] !== false;
 
   // Hover state for interactive tooltips
   const [hoverIndex, setHoverIndex] = useState<number | null>(null);
@@ -36,14 +39,14 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
   const toggleChannel = (key: string) => {
     setActiveChannels((prev) => ({
       ...prev,
-      [key]: !prev[key],
+      [key]: prev[key] === false,
     }));
   };
 
   // Toggle all channels
   const toggleAll = (enable: boolean) => {
     const updated: Record<string, boolean> = { total: enable };
-    CHANNELS.forEach((c) => {
+    channels.forEach((c) => {
       updated[c.key] = enable;
     });
     setActiveChannels(updated);
@@ -51,21 +54,21 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
 
   // Channel summary for Donut / Pie Chart
   const channelTotals = useMemo(() => {
-    const sums = {} as Record<ChannelKey, number>;
-    CHANNELS.forEach((ch) => {
+    const sums: Record<string, number> = {};
+    channels.forEach((ch) => {
       sums[ch.key] = 0;
     });
 
     items.forEach((item) => {
-      CHANNELS.forEach((ch) => {
-        sums[ch.key] += item[ch.key] ?? 0;
+      channels.forEach((ch) => {
+        sums[ch.key] = (sums[ch.key] || 0) + (Number(item[ch.key]) || 0);
       });
     });
 
     const effectiveTotal = grandTotal || 1;
 
-    return CHANNELS.map((ch) => {
-      const clicks = sums[ch.key];
+    return channels.map((ch) => {
+      const clicks = sums[ch.key] || 0;
       const percent = Math.round((clicks / effectiveTotal) * 1000) / 10;
       return {
         ...ch,
@@ -73,7 +76,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
         percent,
       };
     }).sort((a, b) => b.clicks - a.clicks);
-  }, [items, grandTotal]);
+  }, [items, grandTotal, channels]);
 
   // Max value calculation for Line Chart scaling
   const { maxVal, chartDataPoints } = useMemo(() => {
@@ -82,16 +85,16 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
     let highest = 0;
     pts.forEach((p) => {
       if (activeChannels.total && p.total > highest) highest = p.total;
-      CHANNELS.forEach((c) => {
-        if (activeChannels[c.key]) {
-          const val = p[c.key as ChannelKey];
+      channels.forEach((c) => {
+        if (isChannelVisible(c.key)) {
+          const val = Number(p[c.key]) || 0;
           if (val > highest) highest = val;
         }
       });
     });
 
     return { maxVal: Math.max(highest, 10), chartDataPoints: pts };
-  }, [items, activeChannels]);
+  }, [items, activeChannels, channels]);
 
   // Donut chart path generation
   const donutPaths = useMemo(() => {
@@ -154,8 +157,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
       const yTotal = paddingTop + plotHeight - (item.total / maxVal) * plotHeight;
 
       const channelY: Record<string, number> = {};
-      CHANNELS.forEach((c) => {
-        const val = item[c.key as ChannelKey];
+      channels.forEach((c) => {
+        const val = Number(item[c.key]) || 0;
         channelY[c.key] = paddingTop + plotHeight - (val / maxVal) * plotHeight;
       });
 
@@ -282,8 +285,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
               </button>
 
               {/* Channels Toggles */}
-              {CHANNELS.map((ch) => {
-                const isActive = activeChannels[ch.key];
+              {channels.map((ch) => {
+                const isActive = isChannelVisible(ch.key);
                 return (
                   <button
                     key={ch.key}
@@ -336,7 +339,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                 </linearGradient>
 
                 {/* Gradients for each channel */}
-                {CHANNELS.map((ch) => (
+                {channels.map((ch) => (
                   <linearGradient key={ch.key} id={`grad-${ch.key}`} x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor={ch.color} stopOpacity="0.25" />
                     <stop offset="100%" stopColor={ch.color} stopOpacity="0.0" />
@@ -373,8 +376,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
               })}
 
               {/* Area & Line for Channels */}
-              {CHANNELS.map((ch) => {
-                if (!activeChannels[ch.key]) return null;
+              {channels.map((ch) => {
+                if (!isChannelVisible(ch.key)) return null;
                 const pathD = generateLinePath((pt) => pt.channelY[ch.key]);
                 const areaD = generateAreaPath((pt) => pt.channelY[ch.key]);
 
@@ -462,8 +465,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                   )}
 
                   {/* Circles on Channels */}
-                  {CHANNELS.map((ch) => {
-                    if (!activeChannels[ch.key]) return null;
+                  {channels.map((ch) => {
+                    if (!isChannelVisible(ch.key)) return null;
                     return (
                       <circle
                         key={ch.key}
@@ -530,9 +533,9 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                 </div>
 
                 <div className="space-y-1">
-                  {CHANNELS.map((ch) => {
-                    if (!activeChannels[ch.key]) return null;
-                    const val = pointCoordinates[hoverIndex].item[ch.key as ChannelKey];
+                  {channels.map((ch) => {
+                    if (!isChannelVisible(ch.key)) return null;
+                    const val = Number(pointCoordinates[hoverIndex].item[ch.key]) || 0;
                     const pct = Math.round(
                       (val / (pointCoordinates[hoverIndex].item.total || 1)) * 100
                     );
@@ -600,7 +603,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                 fontWeight="600"
               >
                 {hoverDonutKey
-                  ? CHANNELS.find((c) => c.key === hoverDonutKey)?.label
+                  ? channels.find((c) => c.key === hoverDonutKey)?.label
                   : 'Tổng Lượt Click'}
               </text>
               <text
@@ -697,7 +700,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
           <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
             <span>Cơ cấu các nguồn traffic xếp chồng theo từng chu kỳ</span>
             <div className="flex items-center gap-2">
-              {CHANNELS.map((ch) => (
+              {channels.map((ch) => (
                 <div key={ch.key} className="hidden sm:flex items-center gap-1 text-[11px]">
                   <span className="w-2 h-2 rounded-full" style={{ backgroundColor: ch.color }} />
                   <span>{ch.label}</span>
@@ -728,8 +731,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                         {item.total.toLocaleString()} Clicks
                       </span>
                       <div className="space-y-0.5 text-slate-300 font-mono text-[10px]">
-                        {CHANNELS.map((ch) => {
-                          const val = item[ch.key as ChannelKey];
+                        {channels.map((ch) => {
+                          const val = Number(item[ch.key]) || 0;
                           const pct = Math.round((val / itemTotal) * 100);
                           return (
                             <div key={ch.key} className="flex justify-between gap-3">
@@ -755,8 +758,8 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel }:
                     style={{ height: `${barHeightPct}%` }}
                     className="w-full rounded-t-md overflow-hidden flex flex-col-reverse shadow-xs transition-all duration-300 group-hover:brightness-95"
                   >
-                    {CHANNELS.map((ch) => {
-                      const val = item[ch.key as ChannelKey];
+                    {channels.map((ch) => {
+                      const val = Number(item[ch.key]) || 0;
                       const segmentPct = (val / itemTotal) * 100;
                       if (val === 0) return null;
                       return (

@@ -1,18 +1,10 @@
+export type ChannelKey = string;
+
 export interface DailyTrackingItem {
   date: string;
-  direct: number;
-  facebook: number;
-  google: number;
-  internal: number;
-  kenhGameZ: number;
-  other: number;
-  webGameLau: number;
-  youtube: number;
-  zalo: number;
   total: number;
+  [key: string]: string | number | undefined;
 }
-
-export type ChannelKey = 'direct' | 'facebook' | 'google' | 'internal' | 'kenhGameZ' | 'other' | 'webGameLau' | 'youtube' | 'zalo';
 
 export interface ChannelConfig {
   key: ChannelKey;
@@ -56,56 +48,18 @@ export interface GroupedTrackingItem {
   subLabel?: string;
   startDate: Date;
   endDate: Date;
-  direct: number;
-  facebook: number;
-  google: number;
-  internal: number;
-  kenhGameZ: number;
-  other: number;
-  webGameLau: number;
-  youtube: number;
-  zalo: number;
   total: number;
-  comparison?: {
-    direct: DiffMetric;
-    facebook: DiffMetric;
-    google: DiffMetric;
-    internal: DiffMetric;
-    kenhGameZ: DiffMetric;
-    other: DiffMetric;
-    webGameLau: DiffMetric;
-    youtube: DiffMetric;
-    zalo: DiffMetric;
-    total: DiffMetric;
-  };
+  comparison?: Record<string, DiffMetric>;
+  [key: string]: any;
 }
 
 export interface AggregatedTotals {
-  direct: number;
-  facebook: number;
-  google: number;
-  internal: number;
-  kenhGameZ: number;
-  other: number;
-  webGameLau: number;
-  youtube: number;
-  zalo: number;
   grandTotal: number;
-  comparison?: {
-    direct: DiffMetric;
-    facebook: DiffMetric;
-    google: DiffMetric;
-    internal: DiffMetric;
-    kenhGameZ: DiffMetric;
-    other: DiffMetric;
-    webGameLau: DiffMetric;
-    youtube: DiffMetric;
-    zalo: DiffMetric;
-    grandTotal: DiffMetric;
-  };
+  comparison?: Record<string, DiffMetric>;
+  [key: string]: any;
 }
 
-export type SortField = 'period' | 'direct' | 'facebook' | 'google' | 'internal' | 'kenhGameZ' | 'other' | 'webGameLau' | 'youtube' | 'zalo' | 'total';
+export type SortField = 'period' | 'total' | string;
 export type SortDirection = 'asc' | 'desc';
 
 export interface PlatformStat {

@@ -1,4 +1,4 @@
-import { CHANNELS, type ChannelKey, type DailyTrackingItem } from '../types';
+import { CHANNELS, type ChannelConfig, type ChannelKey, type DailyTrackingItem } from '../types';
 
 export interface ChannelDayCompare {
   key: ChannelKey;
@@ -36,6 +36,7 @@ function formatTodayDdMmYyyy(now = new Date()): string {
 
 export function buildTodayVsYesterday(
   chronologicalItems: DailyTrackingItem[],
+  channelsList: ChannelConfig[] = CHANNELS,
   now = new Date()
 ): TodayVsYesterdaySummary {
   if (chronologicalItems.length === 0) {
@@ -74,9 +75,9 @@ export function buildTodayVsYesterday(
     Math.round((todayTotal / targetToBeatYesterday) * 100)
   );
 
-  const channels: ChannelDayCompare[] = CHANNELS.map((ch) => {
-    const t = todayItem[ch.key] ?? 0;
-    const y = yesterdayItem ? (yesterdayItem[ch.key] ?? 0) : 0;
+  const channels: ChannelDayCompare[] = channelsList.map((ch) => {
+    const t = Number(todayItem[ch.key]) || 0;
+    const y = yesterdayItem ? (Number(yesterdayItem[ch.key]) || 0) : 0;
     const diff = t - y;
     const percent = y > 0 ? Math.round((diff / y) * 1000) / 10 : null;
     return {
