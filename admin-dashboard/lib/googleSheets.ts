@@ -123,7 +123,10 @@ function processDailyRows(
   let totalCol = -1;
   const colChannels: { idx: number; config: ChannelConfig }[] = [];
 
-  // 1. Dynamic header detection across ALL columns (existing + newly added platforms)
+  const baseChannels: ChannelConfig[] = [];
+  const seenKeys = new Set<string>();
+
+  // 1. Dynamic header detection across ALL columns (gộp chung tên miền khác đuôi như .com / .net)
   for (const row of rows) {
     const rowStr = row.join(' ').toLowerCase();
     if (rowStr.includes('date') || rowStr.includes('direct') || rowStr.includes('facebook')) {
@@ -133,15 +136,21 @@ function processDailyRows(
         else if (c.includes('tổng cộng') || c === 'total') totalCol = idx;
         else {
           const ch = resolveChannelFromHeader(cell);
-          if (ch) colChannels.push({ idx, config: ch });
+          if (ch) {
+            colChannels.push({ idx, config: ch });
+            if (!seenKeys.has(ch.key)) {
+              seenKeys.add(ch.key);
+              baseChannels.push(ch);
+            }
+          }
         }
       });
       break;
     }
   }
 
-  const baseChannels: ChannelConfig[] =
-    colChannels.length > 0 ? colChannels.map((c) => c.config) : DEFAULT_CHANNELS;
+  const resolvedBaseChannels: ChannelConfig[] =
+    baseChannels.length > 0 ? baseChannels : DEFAULT_CHANNELS;
 
   // 2. Parse daily rows
   for (const row of rows) {
@@ -166,9 +175,12 @@ function processDailyRows(
     let calculatedTotal = 0;
 
     if (colChannels.length > 0) {
+      resolvedBaseChannels.forEach((c) => {
+        item[c.key] = 0;
+      });
       colChannels.forEach(({ idx, config }) => {
         const val = parseNum(idx);
-        item[config.key] = val;
+        item[config.key] = (Number(item[config.key]) || 0) + val;
         calculatedTotal += val;
       });
     } else {
@@ -185,7 +197,7 @@ function processDailyRows(
   }
 
   // 3. Auto-discover brand-new platforms directly from raw `notify-website-lamon-game-bot` rows
-  const merged = mergeDynamicRawSources(items, baseChannels, rawRows);
+  const merged = mergeDynamicRawSources(items, resolvedBaseChannels, rawRows);
   return buildDashboardData(merged.items, merged.channels, isDemo, notice);
 }
 
@@ -245,7 +257,8 @@ export async function fetchTrackingData(): Promise<DailyDashboardData> {
   const sheetId = process.env.GOOGLE_SHEET_ID;
   const clientEmail = process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL;
   const rawKey = process.env.GOOGLE_PRIVATE_KEY;
-  const fullRange = process.env.GOOGLE_SHEET_RANGE || 'dashboard!A1:Z';
+  const configuredRange = process.env.GOOGLE_SHEET_RANGE || 'dashboard!A1:AZ';
+  const fullRange = configuredRange.replace(/:Z$/i, ':AZ');
   const sheetName = fullRange.includes('!') ? fullRange.split('!')[0] : 'dashboard';
   const rawSheetName = process.env.GOOGLE_RAW_SHEET_NAME || 'notify-website-lamon-game-bot';
 
