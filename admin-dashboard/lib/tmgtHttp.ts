@@ -1,58 +1,5 @@
 import https from 'node:https';
-import { TMGT_SHEET_ID, type TmgtSupportLog } from './tmgtTypes';
-
-/**
- * RFC-4180 compatible CSV parser (handles quoted commas & multiline fields)
- */
-export function parseCSV(text: string): string[][] {
-  const rows: string[][] = [];
-  let row: string[] = [];
-  let cell = '';
-  let inQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const ch = text[i];
-    const next = text[i + 1];
-
-    if (inQuotes) {
-      if (ch === '"' && next === '"') {
-        cell += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cell += ch;
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ',') {
-        row.push(cell.trim());
-        cell = '';
-      } else if (ch === '\r' && next === '\n') {
-        row.push(cell.trim());
-        rows.push(row);
-        row = [];
-        cell = '';
-        i++;
-      } else if (ch === '\n' || ch === '\r') {
-        row.push(cell.trim());
-        rows.push(row);
-        row = [];
-        cell = '';
-      } else {
-        cell += ch;
-      }
-    }
-  }
-
-  if (cell.length > 0 || row.length > 0) {
-    row.push(cell.trim());
-    rows.push(row);
-  }
-
-  return rows;
-}
+import { type TmgtSupportLog } from './tmgtTypes';
 
 export function parseVnNumber(val: string): number {
   if (!val) return 0;
@@ -182,18 +129,6 @@ export async function httpsRequestText(
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
-}
-
-export async function fetchTabCsv(gid: string): Promise<string[][]> {
-  const url = `https://docs.google.com/spreadsheets/d/${TMGT_SHEET_ID}/gviz/tq?tqx=out:csv&gid=${gid}&_cb=${Date.now()}`;
-  const res = await httpsRequestText(url, { method: 'GET', timeoutMs: 20000, retries: 2 });
-  if (res.status < 200 || res.status >= 300) {
-    throw new Error(`Không thể tải tab gid=${gid} (HTTP ${res.status})`);
-  }
-  if (res.text.includes('<!DOCTYPE html>') || res.text.includes('<html')) {
-    throw new Error(`Sheet gid=${gid} chưa bật quyền xem công khai hoặc trả về HTML`);
-  }
-  return parseCSV(res.text);
 }
 
 /** Normalizes both YYYY-MM-DD and DD/MM/YYYY sheet values to YYYY-MM-DD. */
