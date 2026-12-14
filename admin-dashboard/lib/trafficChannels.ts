@@ -43,15 +43,21 @@ const CANONICAL_BRAND_MAP: Record<string, string> = {
   tiktok: 'TikTok',
   zalo: 'Zalo',
   chatgpt: 'ChatGPT',
-  coccoc: 'CocCoc',
-  duckduckgo: 'DuckDuckGo',
-  bing: 'Bing',
-  yahoo: 'Yahoo',
-  brave: 'Brave',
   messenger: 'Messenger',
   other: 'Other',
   khac: 'Other',
 };
+
+const DEFAULT_CHANNEL_KEYS = new Set(DEFAULT_CHANNELS.map((c) => c.key));
+const MIN_DYNAMIC_CHANNEL_CLICKS = 3;
+
+// Trình duyệt & công cụ tìm kiếm nhỏ gộp chung vào Other
+const NOISE_BROWSER_SEARCH_SLUGS = new Set([
+  'coccoc', 'brave', 'bing', 'duckduckgo', 'yahoo', 'yandex', 'baidu',
+  'ecosia', 'ask', 'aol', 'msn', 'sogou', 'naver', 'daum', 'qwant', 'startpage',
+  'perplexity', 'claude', 'copilot', 'gemini',
+  'opera', 'firefox', 'safari', 'edge', 'chrome', 'chromium',
+]);
 
 const RESERVED_KEYS = new Set([
   'date', 'key', 'label', 'subLabel', 'startDate', 'endDate',
@@ -71,21 +77,43 @@ export function normalizeSlug(raw: string): string {
 }
 
 /**
+ * Kiểm tra host nội bộ / máy dev (`localhost`, `127.0.0.1`, LAN IP...) để loại khỏi thống kê.
+ */
+export function isLocalDevHost(rawInput: string): boolean {
+  let s = String(rawInput || '').trim().replace(/^source\s+/i, '').toLowerCase();
+  if (!s) return false;
+  try {
+    if (s.includes('://')) s = new URL(s).hostname.toLowerCase();
+  } catch {
+    // Ignore invalid URL wrapper
+  }
+  s = s.replace(/^\[([^\]]+)\](?::\d+)?$/, '$1');
+  if ((s.match(/:/g) || []).length === 1) {
+    s = s.replace(/:\d+$/, '');
+  }
+  return (
+    s === 'localhost' ||
+    s.endsWith('.localhost') ||
+    s === '::1' ||
+    s === '0.0.0.0' ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(s)
+  );
+}
+
+/**
  * Rút gọn tên miền bỏ phần đuôi TLD (.com, .net, .online, .co.kr, ...)
  * Ví dụ: `kenhgamez.net`, `kenhgamez.com`, `kenhgamez.cc` -> `KenhGameZ`;
- * `gamemoira.online`, `gamemoira.com` -> `Gamemoira`.
+ * `gamemoira.online`, `gamemoira.com` -> `Gamemoira`; trình duyệt/search nhỏ -> `Other`.
  */
 export function extractBrandName(rawInput: string): string {
   const s = rawInput.trim();
   if (!s) return 'Other';
   const low = s.toLowerCase();
 
-  // Preserve IPv4 or localhost explicitly
-  if (/^(\d{1,3}\.){3}\d{1,3}$/.test(low) || low === 'localhost') {
-    return low;
-  }
-
-  let stem = low.replace(/^(www|m|l|lm|mobile|en|vi|vn|search|mail|app|news)\./, '');
+  let stem = low.replace(/^(www|m|l|lm|mobile|en|vi|vn|search|mail|app|news|web)\./, '');
   if (stem.includes('.')) {
     stem = stem.replace(/(?:\.(?:co|com|net|org|edu|gov)\.[a-z]{2}|\.[a-z0-9-]{2,15})$/, '');
     if (stem.includes('.')) {
@@ -95,6 +123,9 @@ export function extractBrandName(rawInput: string): string {
   }
 
   const slug = normalizeSlug(stem);
+  if (NOISE_BROWSER_SEARCH_SLUGS.has(slug)) {
+    return 'Other';
+  }
   if (CANONICAL_BRAND_MAP[slug]) {
     return CANONICAL_BRAND_MAP[slug];
   }
@@ -134,17 +165,27 @@ export function toChannelConfig(rawLabel: string): ChannelConfig {
 export function resolveChannelFromHeader(headerCell: string): ChannelConfig | null {
   const cleanedRaw = headerCell.trim().replace(/^source\s+/i, '');
   const c = cleanedRaw.toLowerCase();
-  if (!cleanedRaw || c.includes('date') || c.includes('ngày') || c.includes('tổng cộng') || c === 'total' || c === 'source') {
+  if (
+    !cleanedRaw ||
+    c.includes('date') ||
+    c.includes('ngày') ||
+    c.includes('tổng cộng') ||
+    c === 'total' ||
+    c === 'source' ||
+    isLocalDevHost(cleanedRaw)
+  ) {
     return null;
   }
   return toChannelConfig(cleanedRaw);
 }
 
-export function detectSourceFromRawRow(pageUrl: string, referrer: string): string {
+export function detectSourceFromRawRow(pageUrl: string, referrer: string): string | null {
   try {
     const m = String(pageUrl || '').match(/[?&]utm_source=([^&#]+)/i);
     if (m && m[1]) {
-      return extractBrandName(decodeURIComponent(m[1]));
+      const utmVal = decodeURIComponent(m[1]).trim();
+      if (isLocalDevHost(utmVal)) return null;
+      return extractBrandName(utmVal);
     }
   } catch {
     // Ignore malformed query encoding
@@ -155,6 +196,7 @@ export function detectSourceFromRawRow(pageUrl: string, referrer: string): strin
 
   const hostMatch = refText.match(/^https?:\/\/([^/:?#]+)/i);
   if (!hostMatch || !hostMatch[1]) return 'Other';
+  if (isLocalDevHost(hostMatch[1])) return null;
 
   return extractBrandName(hostMatch[1]);
 }
@@ -182,6 +224,56 @@ function findMatchingExistingChannel(sourceLabel: string, channels: ChannelConfi
   return null;
 }
 
+function collapseSmallDynamicChannels(
+  items: DailyTrackingItem[],
+  channels: ChannelConfig[],
+  minClicks = MIN_DYNAMIC_CHANNEL_CLICKS
+): { items: DailyTrackingItem[]; channels: ChannelConfig[] } {
+  const totalsByKey = new Map<string, number>();
+  items.forEach((it) => {
+    channels.forEach((c) => {
+      totalsByKey.set(c.key, (totalsByKey.get(c.key) || 0) + (Number(it[c.key]) || 0));
+    });
+  });
+
+  const droppedKeys = new Set<string>();
+  const keptChannels: ChannelConfig[] = [];
+  channels.forEach((c) => {
+    const total = totalsByKey.get(c.key) || 0;
+    if (!DEFAULT_CHANNEL_KEYS.has(c.key) && total < minClicks) {
+      droppedKeys.add(c.key);
+    } else {
+      keptChannels.push(c);
+    }
+  });
+
+  const putOtherLast = (list: ChannelConfig[]) => [
+    ...list.filter((c) => c.key !== 'other'),
+    ...list.filter((c) => c.key === 'other'),
+  ];
+
+  if (droppedKeys.size === 0) {
+    return { items, channels: putOtherLast(channels) };
+  }
+
+  if (!keptChannels.some((c) => c.key === 'other')) {
+    keptChannels.push(DEFAULT_BY_KEY.get('other')!);
+  }
+
+  const updatedItems = items.map((it) => {
+    const copy: DailyTrackingItem = { ...it };
+    let extraOther = 0;
+    droppedKeys.forEach((k) => {
+      extraOther += Number(copy[k]) || 0;
+      delete copy[k];
+    });
+    copy.other = (Number(copy.other) || 0) + extraOther;
+    return copy;
+  });
+
+  return { items: updatedItems, channels: putOtherLast(keptChannels) };
+}
+
 /**
  * Tự động phát hiện các nền tảng/website mới từ sheet raw `notify-website-lamon-game-bot`
  * khi chúng chưa có cột riêng trên tab `dashboard`.
@@ -192,7 +284,7 @@ export function mergeDynamicRawSources(
   rawRows: string[][]
 ): { items: DailyTrackingItem[]; channels: ChannelConfig[] } {
   if (!rawRows || rawRows.length < 2) {
-    return { items: dashboardItems, channels: baseChannels };
+    return collapseSmallDynamicChannels(dashboardItems, baseChannels);
   }
 
   const header = rawRows[0].map((h) => h.trim().toLowerCase());
@@ -220,6 +312,7 @@ export function mergeDynamicRawSources(
     if (!dateKey) continue;
 
     const sourceLabel = detectSourceFromRawRow(row[urlIdx] || '', row[refIdx] || '');
+    if (!sourceLabel) continue;
     const isDashboardDate = dateRowExists.has(dateKey);
 
     let ch = findMatchingExistingChannel(sourceLabel, channels);
@@ -282,5 +375,5 @@ export function mergeDynamicRawSources(
     return new Date(yb, mb - 1, db).getTime() - new Date(ya, ma - 1, da).getTime();
   });
 
-  return { items: mergedItems, channels };
+  return collapseSmallDynamicChannels(mergedItems, channels);
 }

@@ -1,6 +1,6 @@
 import { google } from 'googleapis';
 import type { ChannelConfig, DailyTrackingItem } from '@/app/admin/dashboard/types';
-import { DEFAULT_CHANNELS, mergeDynamicRawSources, resolveChannelFromHeader } from './trafficChannels';
+import { DEFAULT_CHANNELS, isLocalDevHost, mergeDynamicRawSources, resolveChannelFromHeader } from './trafficChannels';
 
 export type { DailyTrackingItem };
 
@@ -125,6 +125,7 @@ function processDailyRows(
 
   const baseChannels: ChannelConfig[] = [];
   const seenKeys = new Set<string>();
+  const localColIndices: number[] = [];
 
   // 1. Dynamic header detection across ALL columns (gộp chung tên miền khác đuôi như .com / .net)
   for (const row of rows) {
@@ -134,7 +135,9 @@ function processDailyRows(
         const c = cell.trim().toLowerCase();
         if (c.includes('date') || c.includes('ngày')) dateCol = idx;
         else if (c.includes('tổng cộng') || c === 'total') totalCol = idx;
-        else {
+        else if (isLocalDevHost(cell)) {
+          localColIndices.push(idx);
+        } else {
           const ch = resolveChannelFromHeader(cell);
           if (ch) {
             colChannels.push({ idx, config: ch });
@@ -191,8 +194,9 @@ function processDailyRows(
       });
     }
 
+    const localExcluded = localColIndices.reduce((sum, idx) => sum + parseNum(idx), 0);
     const rawTotal = parseNum(totalCol);
-    item.total = rawTotal > 0 ? rawTotal : calculatedTotal;
+    item.total = rawTotal > 0 ? Math.max(0, rawTotal - localExcluded) : calculatedTotal;
     items.push(item);
   }
 
