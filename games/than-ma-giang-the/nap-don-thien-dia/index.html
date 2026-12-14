@@ -21,9 +21,14 @@
     <link rel="icon" href="/images/logo.webp" type="image/webp" sizes="32x32">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-        href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
-        rel="stylesheet">
+    <!-- Banner chính (LCP): tải sớm -->
+    <link rel="preload" as="image" type="image/avif" imagesrcset="/images/tmgt/banner-nap-don-thien-dia-640.avif 640w, /images/tmgt/banner-nap-don-thien-dia-828.avif 828w, /images/tmgt/banner-nap-don-thien-dia-1024.avif 1024w"
+        imagesizes="(max-width: 920px) calc(100vw - 30px), (max-width: 1240px) 54vw, 680px" fetchpriority="high">
+    <!-- Google Fonts không chặn hiển thị -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+    </noscript>
     <link rel="stylesheet" href="/assets/css/pages/nap-don-thien-dia.css?v=49">
     <link rel="stylesheet" href="/assets/css/components/tmgt-shared-widgets.css?v=3">
     <script defer src="/next/static/chunks/track.js"></script>
@@ -110,11 +115,18 @@
                     title="Bấm phóng to Chung Yên Thánh Long">
                     <img src="/images/tmgt/chung-yen-thanh-long.webp?v=1"
                         alt="Tọa Kỵ Hồng Hoang Chung Yên Thánh Long - Thần Ma Giáng Thế" width="682" height="1024"
-                        loading="eager">
+                        fetchpriority="low" decoding="async">
                 </button>
                 <figure class="td-showcase-frame">
-                    <img src="/images/tmgt/banner-nap-don-thien-dia.jpg"
-                        alt="Sự kiện Nạp Đơn Thiên Địa - Thần Ma Giáng Thế" width="1024" height="618" loading="eager">
+                    <picture>
+                        <source type="image/avif" srcset="/images/tmgt/banner-nap-don-thien-dia-640.avif 640w, /images/tmgt/banner-nap-don-thien-dia-828.avif 828w, /images/tmgt/banner-nap-don-thien-dia-1024.avif 1024w"
+                            sizes="(max-width: 920px) calc(100vw - 30px), (max-width: 1240px) 54vw, 680px">
+                        <source type="image/webp" srcset="/images/tmgt/banner-nap-don-thien-dia-640.webp 640w, /images/tmgt/banner-nap-don-thien-dia-828.webp 828w, /images/tmgt/banner-nap-don-thien-dia-1024.webp 1024w"
+                            sizes="(max-width: 920px) calc(100vw - 30px), (max-width: 1240px) 54vw, 680px">
+                        <img src="/images/tmgt/banner-nap-don-thien-dia.jpg"
+                            alt="Sự kiện Nạp Đơn Thiên Địa - Thần Ma Giáng Thế" width="1024" height="618"
+                            fetchpriority="high" decoding="async">
+                    </picture>
                 </figure>
                 <button type="button" class="td-side-promo is-right"
                     data-preview-title="Tọa Kỵ Hồng Hoang: Thương Lan Xích Kỳ Lân"
@@ -122,7 +134,7 @@
                     title="Bấm phóng to Thương Lan Xích Kỳ Lân">
                     <img src="/images/tmgt/thuong-lan-xich-ky.webp?v=1"
                         alt="Tọa Kỵ Hồng Hoang Thương Lan Xích Kỳ Lân - Thần Ma Giáng Thế" width="682" height="1024"
-                        loading="eager">
+                        fetchpriority="low" decoding="async">
                 </button>
             </div>
 
