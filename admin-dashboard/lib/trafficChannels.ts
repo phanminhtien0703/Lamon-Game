@@ -25,18 +25,39 @@ export const DEFAULT_CHANNELS: ChannelConfig[] = [
 
 const DEFAULT_BY_KEY = new Map(DEFAULT_CHANNELS.map((c) => [c.key, c]));
 
-const KNOWN_UTM_MAP: Record<string, string> = {
+const CANONICAL_BRAND_MAP: Record<string, string> = {
+  direct: 'Direct',
+  tructiep: 'Direct',
   facebook: 'Facebook',
   fb: 'Facebook',
   google: 'Google',
   gg: 'Google',
-  youtube: 'YouTube',
-  yt: 'YouTube',
-  tiktok: 'TikTok',
-  zalo: 'Zalo',
+  internal: 'Internal',
+  noibo: 'Internal',
+  lamongame: 'Internal',
   kenhgamez: 'KenhGameZ',
   webgamelau: 'WebGameLau',
+  youtube: 'YouTube',
+  yt: 'YouTube',
+  youtu: 'YouTube',
+  tiktok: 'TikTok',
+  zalo: 'Zalo',
+  chatgpt: 'ChatGPT',
+  messenger: 'Messenger',
+  other: 'Other',
+  khac: 'Other',
 };
+
+const DEFAULT_CHANNEL_KEYS = new Set(DEFAULT_CHANNELS.map((c) => c.key));
+const MIN_DYNAMIC_CHANNEL_CLICKS = 3;
+
+// Trình duyệt & công cụ tìm kiếm nhỏ gộp chung vào Other
+const NOISE_BROWSER_SEARCH_SLUGS = new Set([
+  'coccoc', 'brave', 'bing', 'duckduckgo', 'yahoo', 'yandex', 'baidu',
+  'ecosia', 'ask', 'aol', 'msn', 'sogou', 'naver', 'daum', 'qwant', 'startpage',
+  'perplexity', 'claude', 'copilot', 'gemini',
+  'opera', 'firefox', 'safari', 'edge', 'chrome', 'chromium',
+]);
 
 const RESERVED_KEYS = new Set([
   'date', 'key', 'label', 'subLabel', 'startDate', 'endDate',
@@ -55,52 +76,116 @@ export function normalizeSlug(raw: string): string {
   return raw.trim().toLowerCase().replace(/[^a-z0-9]+/g, '');
 }
 
+/**
+ * Kiểm tra host nội bộ / máy dev (`localhost`, `127.0.0.1`, LAN IP...) để loại khỏi thống kê.
+ */
+export function isLocalDevHost(rawInput: string): boolean {
+  let s = String(rawInput || '').trim().replace(/^source\s+/i, '').toLowerCase();
+  if (!s) return false;
+  try {
+    if (s.includes('://')) s = new URL(s).hostname.toLowerCase();
+  } catch {
+    // Ignore invalid URL wrapper
+  }
+  s = s.replace(/^\[([^\]]+)\](?::\d+)?$/, '$1');
+  if ((s.match(/:/g) || []).length === 1) {
+    s = s.replace(/:\d+$/, '');
+  }
+  return (
+    s === 'localhost' ||
+    s.endsWith('.localhost') ||
+    s === '::1' ||
+    s === '0.0.0.0' ||
+    /^127\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^192\.168\.\d{1,3}\.\d{1,3}$/.test(s) ||
+    /^172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}$/.test(s)
+  );
+}
+
+/**
+ * Rút gọn tên miền bỏ phần đuôi TLD (.com, .net, .online, .co.kr, ...)
+ * Ví dụ: `kenhgamez.net`, `kenhgamez.com`, `kenhgamez.cc` -> `KenhGameZ`;
+ * `gamemoira.online`, `gamemoira.com` -> `Gamemoira`; trình duyệt/search nhỏ -> `Other`.
+ */
+export function extractBrandName(rawInput: string): string {
+  const s = rawInput.trim();
+  if (!s) return 'Other';
+  const low = s.toLowerCase();
+
+  let stem = low.replace(/^(www|m|l|lm|mobile|en|vi|vn|search|mail|app|news|web)\./, '');
+  if (stem.includes('.')) {
+    stem = stem.replace(/(?:\.(?:co|com|net|org|edu|gov)\.[a-z]{2}|\.[a-z0-9-]{2,15})$/, '');
+    if (stem.includes('.')) {
+      const parts = stem.split('.').filter(Boolean);
+      stem = parts[parts.length - 1] || stem;
+    }
+  }
+
+  const slug = normalizeSlug(stem);
+  if (NOISE_BROWSER_SEARCH_SLUGS.has(slug)) {
+    return 'Other';
+  }
+  if (CANONICAL_BRAND_MAP[slug]) {
+    return CANONICAL_BRAND_MAP[slug];
+  }
+  if (!stem) return 'Other';
+  return stem.charAt(0).toUpperCase() + stem.slice(1);
+}
+
 export function makeSafeChannelKey(label: string): string {
   const cleaned = label.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
   if (!cleaned || RESERVED_KEYS.has(cleaned)) return `src_${cleaned || 'unknown'}`;
   return `src_${cleaned}`;
 }
 
-export function resolveChannelFromHeader(headerCell: string): ChannelConfig | null {
-  const raw = headerCell.trim();
-  const c = raw.toLowerCase();
-  if (!raw || c.includes('date') || c.includes('ngày') || c.includes('tổng cộng') || c === 'total' || c === 'source') {
-    return null;
-  }
-  if (c.includes('direct') || c.includes('trực tiếp')) return DEFAULT_BY_KEY.get('direct')!;
-  if (c.includes('facebook') || c === 'fb') return DEFAULT_BY_KEY.get('facebook')!;
-  if (c.includes('google') || c === 'gg') return DEFAULT_BY_KEY.get('google')!;
-  if (c.includes('internal') || c.includes('nội bộ')) return DEFAULT_BY_KEY.get('internal')!;
-  if (c.includes('kenhgamez') || c.includes('kenh game')) return DEFAULT_BY_KEY.get('kenhGameZ')!;
-  if (c.includes('webgamelau') || c.includes('game lậu')) return DEFAULT_BY_KEY.get('webGameLau')!;
-  if (c.includes('youtube') || c === 'yt') return DEFAULT_BY_KEY.get('youtube')!;
-  if (c.includes('zalo')) return DEFAULT_BY_KEY.get('zalo')!;
-  if (c === 'other' || c === 'khác') return DEFAULT_BY_KEY.get('other')!;
+export function toChannelConfig(rawLabel: string): ChannelConfig {
+  const brand = extractBrandName(rawLabel);
+  const slug = normalizeSlug(brand);
+  if (slug === 'direct') return DEFAULT_BY_KEY.get('direct')!;
+  if (slug === 'facebook') return DEFAULT_BY_KEY.get('facebook')!;
+  if (slug === 'google') return DEFAULT_BY_KEY.get('google')!;
+  if (slug === 'internal') return DEFAULT_BY_KEY.get('internal')!;
+  if (slug === 'kenhgamez') return DEFAULT_BY_KEY.get('kenhGameZ')!;
+  if (slug === 'webgamelau') return DEFAULT_BY_KEY.get('webGameLau')!;
+  if (slug === 'youtube') return DEFAULT_BY_KEY.get('youtube')!;
+  if (slug === 'zalo') return DEFAULT_BY_KEY.get('zalo')!;
+  if (slug === 'other') return DEFAULT_BY_KEY.get('other')!;
 
   return {
-    key: makeSafeChannelKey(raw),
-    label: raw,
-    color: pickColor(c),
+    key: makeSafeChannelKey(brand),
+    label: brand,
+    color: pickColor(brand.toLowerCase()),
     textColor: 'text-cyan-400',
     bgColor: 'bg-cyan-50',
     borderColor: 'border-cyan-200',
   };
 }
 
-export function formatPlatformLabel(rawLabel: string): string {
-  const clean = rawLabel.trim();
-  if (!clean) return 'Other';
-  const low = clean.toLowerCase();
-  if (KNOWN_UTM_MAP[low]) return KNOWN_UTM_MAP[low];
-  if (clean.includes('.')) return low;
-  return clean.charAt(0).toUpperCase() + clean.slice(1);
+export function resolveChannelFromHeader(headerCell: string): ChannelConfig | null {
+  const cleanedRaw = headerCell.trim().replace(/^source\s+/i, '');
+  const c = cleanedRaw.toLowerCase();
+  if (
+    !cleanedRaw ||
+    c.includes('date') ||
+    c.includes('ngày') ||
+    c.includes('tổng cộng') ||
+    c === 'total' ||
+    c === 'source' ||
+    isLocalDevHost(cleanedRaw)
+  ) {
+    return null;
+  }
+  return toChannelConfig(cleanedRaw);
 }
 
-export function detectSourceFromRawRow(pageUrl: string, referrer: string): string {
+export function detectSourceFromRawRow(pageUrl: string, referrer: string): string | null {
   try {
     const m = String(pageUrl || '').match(/[?&]utm_source=([^&#]+)/i);
     if (m && m[1]) {
-      return formatPlatformLabel(decodeURIComponent(m[1]));
+      const utmVal = decodeURIComponent(m[1]).trim();
+      if (isLocalDevHost(utmVal)) return null;
+      return extractBrandName(utmVal);
     }
   } catch {
     // Ignore malformed query encoding
@@ -111,18 +196,9 @@ export function detectSourceFromRawRow(pageUrl: string, referrer: string): strin
 
   const hostMatch = refText.match(/^https?:\/\/([^/:?#]+)/i);
   if (!hostMatch || !hostMatch[1]) return 'Other';
+  if (isLocalDevHost(hostMatch[1])) return null;
 
-  const host = hostMatch[1].toLowerCase().replace(/^(www|m|l|lm|mobile)\./, '');
-  if (/^(.*\.)?lamongame\.com$/.test(host)) return 'Internal';
-  if (/^(.*\.)?(facebook\.com|fb\.com|facebook\.net)$/.test(host)) return 'Facebook';
-  if (/^(.*\.)?google\.com(\.[a-z]{2})?$/.test(host) || host === 'google.com') return 'Google';
-  if (/^(.*\.)?(youtube\.com|youtu\.be)$/.test(host)) return 'YouTube';
-  if (/^(.*\.)?tiktok\.com$/.test(host)) return 'TikTok';
-  if (/^(.*\.)?zalo\.me$/.test(host) || host.includes('zalo')) return 'Zalo';
-  if (/^(.*\.)?kenhgamez\.cc$/.test(host)) return 'KenhGameZ';
-  if (/^webgamelau\.[a-z.]+$/.test(host)) return 'WebGameLau';
-
-  return host;
+  return extractBrandName(hostMatch[1]);
 }
 
 export function parseRawTimeDdMmYyyy(rawTime: string): string | null {
@@ -140,16 +216,62 @@ export function parseRawTimeDdMmYyyy(rawTime: string): string | null {
 }
 
 function findMatchingExistingChannel(sourceLabel: string, channels: ChannelConfig[]): ChannelConfig | null {
-  const targetSlug = normalizeSlug(sourceLabel);
-  const targetBrandSlug = sourceLabel.includes('.') ? normalizeSlug(sourceLabel.split('.')[0]) : targetSlug;
+  const targetSlug = normalizeSlug(extractBrandName(sourceLabel));
   for (const ch of channels) {
-    const chSlug = normalizeSlug(ch.label);
-    const keySlug = normalizeSlug(ch.key.replace(/^src_/, ''));
-    if (chSlug === targetSlug || keySlug === targetSlug || (targetBrandSlug && (chSlug === targetBrandSlug || keySlug === targetBrandSlug))) {
-      return ch;
-    }
+    const chSlug = normalizeSlug(extractBrandName(ch.label));
+    if (chSlug === targetSlug) return ch;
   }
   return null;
+}
+
+function collapseSmallDynamicChannels(
+  items: DailyTrackingItem[],
+  channels: ChannelConfig[],
+  minClicks = MIN_DYNAMIC_CHANNEL_CLICKS
+): { items: DailyTrackingItem[]; channels: ChannelConfig[] } {
+  const totalsByKey = new Map<string, number>();
+  items.forEach((it) => {
+    channels.forEach((c) => {
+      totalsByKey.set(c.key, (totalsByKey.get(c.key) || 0) + (Number(it[c.key]) || 0));
+    });
+  });
+
+  const droppedKeys = new Set<string>();
+  const keptChannels: ChannelConfig[] = [];
+  channels.forEach((c) => {
+    const total = totalsByKey.get(c.key) || 0;
+    if (!DEFAULT_CHANNEL_KEYS.has(c.key) && total < minClicks) {
+      droppedKeys.add(c.key);
+    } else {
+      keptChannels.push(c);
+    }
+  });
+
+  const putOtherLast = (list: ChannelConfig[]) => [
+    ...list.filter((c) => c.key !== 'other'),
+    ...list.filter((c) => c.key === 'other'),
+  ];
+
+  if (droppedKeys.size === 0) {
+    return { items, channels: putOtherLast(channels) };
+  }
+
+  if (!keptChannels.some((c) => c.key === 'other')) {
+    keptChannels.push(DEFAULT_BY_KEY.get('other')!);
+  }
+
+  const updatedItems = items.map((it) => {
+    const copy: DailyTrackingItem = { ...it };
+    let extraOther = 0;
+    droppedKeys.forEach((k) => {
+      extraOther += Number(copy[k]) || 0;
+      delete copy[k];
+    });
+    copy.other = (Number(copy.other) || 0) + extraOther;
+    return copy;
+  });
+
+  return { items: updatedItems, channels: putOtherLast(keptChannels) };
 }
 
 /**
@@ -162,7 +284,7 @@ export function mergeDynamicRawSources(
   rawRows: string[][]
 ): { items: DailyTrackingItem[]; channels: ChannelConfig[] } {
   if (!rawRows || rawRows.length < 2) {
-    return { items: dashboardItems, channels: baseChannels };
+    return collapseSmallDynamicChannels(dashboardItems, baseChannels);
   }
 
   const header = rawRows[0].map((h) => h.trim().toLowerCase());
@@ -181,7 +303,6 @@ export function mergeDynamicRawSources(
     itemByDate.set(it.date, { ...it });
   });
 
-  // Track counts added per [date][newKey] so we only deduct from `other` on existing dashboard dates
   const addedCounts = new Map<string, Record<string, number>>();
   const dateRowExists = new Set(dashboardItems.map((it) => it.date));
 
@@ -191,23 +312,16 @@ export function mergeDynamicRawSources(
     if (!dateKey) continue;
 
     const sourceLabel = detectSourceFromRawRow(row[urlIdx] || '', row[refIdx] || '');
+    if (!sourceLabel) continue;
     const isDashboardDate = dateRowExists.has(dateKey);
 
     let ch = findMatchingExistingChannel(sourceLabel, channels);
     if (!ch) {
-      ch = {
-        key: makeSafeChannelKey(sourceLabel),
-        label: sourceLabel,
-        color: pickColor(sourceLabel.toLowerCase()),
-        textColor: 'text-cyan-400',
-        bgColor: 'bg-cyan-50',
-        borderColor: 'border-cyan-200',
-      };
+      ch = toChannelConfig(sourceLabel);
       const otherIdx = channels.findIndex((c) => c.key === 'other');
       if (otherIdx >= 0) channels.splice(otherIdx, 0, ch);
       else channels.push(ch);
     } else if (isDashboardDate && existingDashboardKeys.has(ch.key)) {
-      // Column already aggregated in `dashboard` tab for this date
       continue;
     }
 
@@ -234,7 +348,6 @@ export function mergeDynamicRawSources(
     });
 
     if (existed) {
-      // Those new domains were previously rolled into `other` by the dashboard Sheet formula
       const curOther = Number(item.other) || 0;
       const deducted = Math.min(curOther, dayAddedSum);
       item.other = curOther - deducted;
@@ -246,7 +359,6 @@ export function mergeDynamicRawSources(
     }
   });
 
-  // Ensure every item has a numeric value for every discovered channel
   const mergedItems = Array.from(itemByDate.values()).map((it) => {
     const normalized: DailyTrackingItem = { ...it };
     channels.forEach((c) => {
@@ -263,5 +375,5 @@ export function mergeDynamicRawSources(
     return new Date(yb, mb - 1, db).getTime() - new Date(ya, ma - 1, da).getTime();
   });
 
-  return { items: mergedItems, channels };
+  return collapseSmallDynamicChannels(mergedItems, channels);
 }
