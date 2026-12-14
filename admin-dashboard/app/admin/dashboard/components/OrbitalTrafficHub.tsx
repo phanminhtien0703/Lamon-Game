@@ -3,7 +3,6 @@
 import React, { useMemo, useState } from 'react';
 import { Radio, Activity, ShieldCheck, Zap, ExternalLink } from 'lucide-react';
 import { AggregatedTotals, CHANNELS, ChannelConfig, ChannelKey, GroupedTrackingItem } from '../types';
-import { calculateConversionAnalysis } from '../utils/analytics';
 
 interface OrbitalTrafficHubProps {
   items: GroupedTrackingItem[];
@@ -25,11 +24,6 @@ export default function OrbitalTrafficHub({
   lastUpdated,
 }: OrbitalTrafficHubProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
-
-  const analysis = useMemo(
-    () => calculateConversionAnalysis(items, totals.grandTotal, channels),
-    [items, totals.grandTotal, channels]
-  );
 
   // Recent chronological bars for the "LIVE TRAFFIC" equalizer bar chart
   const recentBars = useMemo(() => {
@@ -66,9 +60,6 @@ export default function OrbitalTrafficHub({
           </span>
         </div>
         <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-cyan-200">
-          <span className="px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200 font-bold">
-            CR: {analysis.overallCR}%
-          </span>
           <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold flex items-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5" />
             SYNC {lastUpdated || 'LIVE'}
@@ -148,9 +139,6 @@ export default function OrbitalTrafficHub({
                 </span>
                 <span className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight mt-0.5">
                   {totals.grandTotal.toLocaleString()}
-                </span>
-                <span className="text-[11px] font-mono font-semibold text-emerald-300 mt-0.5">
-                  ~{analysis.totalDownloads.toLocaleString()} tải
                 </span>
               </div>
             </div>

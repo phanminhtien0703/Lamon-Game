@@ -12,8 +12,6 @@ import {
   ChevronDown,
   ChevronsLeft,
   ChevronsRight,
-  Download,
-  Trophy,
   Orbit,
   Package,
   Server,
@@ -73,7 +71,7 @@ export default function Sidebar({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const isSubTabActive = ['orbital', 'conversion', 'games', 'table'].includes(activeTab);
+  const isSubTabActive = ['orbital', 'table'].includes(activeTab);
 
   return (
     <>
@@ -220,46 +218,6 @@ export default function Sidebar({
 
                       <li>
                         <button
-                          onClick={() => scrollToId('conversionSection', 'conversion')}
-                          title="Tỷ Lệ Tải & Thiết Bị"
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
-                            activeTab === 'conversion'
-                              ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-bold'
-                              : 'text-slate-300 hover:text-white hover:bg-cyan-500/10'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 truncate">
-                            <Download className="w-4 h-4 flex-shrink-0 text-sky-400" />
-                            <span className="truncate">Tỷ Lệ Tải &amp; Thiết Bị</span>
-                          </div>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/15 text-sky-300 font-mono font-bold flex-shrink-0">
-                            CR%
-                          </span>
-                        </button>
-                      </li>
-
-                      <li>
-                        <button
-                          onClick={() => scrollToId('gamePerformanceSection', 'games')}
-                          title="Hiệu Quả 4 Game"
-                          className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
-                            activeTab === 'games'
-                              ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-bold'
-                              : 'text-slate-300 hover:text-white hover:bg-cyan-500/10'
-                          }`}
-                        >
-                          <div className="flex items-center gap-2.5 truncate">
-                            <Trophy className="w-4 h-4 flex-shrink-0 text-amber-400" />
-                            <span className="truncate">Hiệu Quả 4 Game</span>
-                          </div>
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 font-mono font-bold flex-shrink-0">
-                            TOP
-                          </span>
-                        </button>
-                      </li>
-
-                      <li>
-                        <button
                           onClick={() => scrollToId('dataTableSection', 'table')}
                           title="Bảng Dữ Liệu Chi Tiết"
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
@@ -311,32 +269,6 @@ export default function Sidebar({
                           }`}
                         >
                           <Orbit className="w-4 h-4 text-cyan-400" />
-                        </button>
-                      </li>
-                      <li>
-                        <button
-                          onClick={() => scrollToId('conversionSection', 'conversion')}
-                          title="Tỷ Lệ Tải & Thiết Bị"
-                          className={`w-full flex items-center justify-center p-2 rounded-lg text-xs transition cursor-pointer ${
-                            activeTab === 'conversion'
-                              ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
-                              : 'text-slate-400 hover:text-cyan-200 hover:bg-cyan-500/10'
-                          }`}
-                        >
-                          <Download className="w-4 h-4 text-sky-400" />
-                        </button>
-                      </li>
-                      <li>
-                        <button
-                          onClick={() => scrollToId('gamePerformanceSection', 'games')}
-                          title="Hiệu Quả 4 Game"
-                          className={`w-full flex items-center justify-center p-2 rounded-lg text-xs transition cursor-pointer ${
-                            activeTab === 'games'
-                              ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
-                              : 'text-slate-400 hover:text-cyan-200 hover:bg-cyan-500/10'
-                          }`}
-                        >
-                          <Trophy className="w-4 h-4 text-amber-400" />
                         </button>
                       </li>
                       <li>

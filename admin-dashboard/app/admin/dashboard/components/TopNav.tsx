@@ -136,7 +136,6 @@ export default function TopNav({
             { label: 'Tổng Quan', id: 'dashboardOverview' },
             { label: 'Orbital Traffic', id: 'orbitalHubSection' },
             { label: 'Dữ Liệu', id: 'dataTableSection' },
-            { label: 'Hiệu Quả Game', id: 'gamePerformanceSection' },
           ].map((nav, i) => (
             <button
               key={nav.id}
