@@ -15,7 +15,6 @@ import {
   type TmgtMutationPayload,
 } from './tmgtTypes';
 import {
-  fetchTabCsv,
   httpsRequestText,
   parseSupportLogRows,
   parseVnNumber,
@@ -268,57 +267,48 @@ function buildTmgtPayloadFromRows(
   };
 }
 
+// Chỉ đọc qua Apps Script (kèm mã bí mật) để Sheet không cần bật quyền xem công khai.
 export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
   const scriptUrl = process.env.TMGT_APPS_SCRIPT_URL?.trim();
-  const secret = process.env.TMGT_APPS_SCRIPT_SECRET?.trim() || '';
+  const secret = process.env.TMGT_APPS_SCRIPT_SECRET?.trim();
 
-  if (scriptUrl) {
-    try {
-      const res = await httpsRequestText(scriptUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'readAll', secret }),
-        timeoutMs: 20000,
-        retries: 1,
-      });
-      if (res.status >= 200 && res.status < 300) {
-        const parsed = JSON.parse(res.text) as { ok?: boolean; snapshot?: AppsScriptTabsSnapshot };
-        if (parsed.ok && parsed.snapshot?.items && parsed.snapshot?.servers && parsed.snapshot?.recharges && parsed.snapshot?.accounts) {
-          return buildTmgtPayloadFromRows(
-            parsed.snapshot.items,
-            parsed.snapshot.servers,
-            parsed.snapshot.recharges,
-            parsed.snapshot.accounts,
-            parsed.snapshot.rechargeNotes,
-            parsed.snapshot.features || [],
-            parsed.snapshot.featuresGid,
-            parsed.snapshot.supportLogs || [],
-            parsed.snapshot.supportLogsGid
-          );
-        }
-      }
-    } catch (err) {
-      console.warn('Apps Script readAll fallback to CSV:', err);
-    }
+  if (!scriptUrl || !secret) {
+    throw new Error('Thiếu TMGT_APPS_SCRIPT_URL hoặc TMGT_APPS_SCRIPT_SECRET trong biến môi trường.');
   }
 
-  const [itemRows, serverRows, rechargeRows, accountRows, featureRows, supportLogRows] = await Promise.all([
-    fetchTabCsv(TMGT_SHEET_GIDS.items),
-    fetchTabCsv(TMGT_SHEET_GIDS.servers),
-    fetchTabCsv(TMGT_SHEET_GIDS.recharges),
-    fetchTabCsv(TMGT_SHEET_GIDS.accounts),
-    TMGT_SHEET_GIDS.features ? fetchTabCsv(TMGT_SHEET_GIDS.features).catch(() => []) : Promise.resolve([]),
-    TMGT_SHEET_GIDS.supportLogs ? fetchTabCsv(TMGT_SHEET_GIDS.supportLogs).catch(() => []) : Promise.resolve([]),
-  ]);
+  const res = await httpsRequestText(scriptUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'readAll', secret }),
+    timeoutMs: 30000,
+    retries: 2,
+  });
+  if (res.status < 200 || res.status >= 300) {
+    throw new Error(`Apps Script trả về HTTP ${res.status}`);
+  }
+
+  let parsed: { ok?: boolean; error?: string; snapshot?: AppsScriptTabsSnapshot };
+  try {
+    parsed = JSON.parse(res.text);
+  } catch {
+    throw new Error('Apps Script không trả về JSON. Kiểm tra lại bản deploy Web App.');
+  }
+
+  const snapshot = parsed.snapshot;
+  if (!parsed.ok || !snapshot?.items || !snapshot.servers || !snapshot.recharges || !snapshot.accounts) {
+    throw new Error(parsed.error || 'Apps Script trả về dữ liệu không đầy đủ.');
+  }
+
   return buildTmgtPayloadFromRows(
-    itemRows,
-    serverRows,
-    rechargeRows,
-    accountRows,
-    undefined,
-    featureRows,
-    undefined,
-    supportLogRows
+    snapshot.items,
+    snapshot.servers,
+    snapshot.recharges,
+    snapshot.accounts,
+    snapshot.rechargeNotes,
+    snapshot.features || [],
+    snapshot.featuresGid,
+    snapshot.supportLogs || [],
+    snapshot.supportLogsGid
   );
 }
 
