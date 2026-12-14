@@ -1,5 +1,34 @@
 (function () {
     // =========================
+    // DEV / TEST GUARD
+    // =========================
+    function isTrackingEnabled() {
+        var host = (location && location.hostname ? location.hostname : '').toLowerCase();
+        if (host !== 'lamongame.com' && host !== 'www.lamongame.com') {
+            return false;
+        }
+        try {
+            var params = new URLSearchParams(window.location.search || '');
+            var flag = params.get('notrack');
+            if (flag === '1') {
+                localStorage.setItem('lg_notrack', '1');
+                return false;
+            }
+            if (flag === '0') {
+                localStorage.removeItem('lg_notrack');
+            }
+            if (localStorage.getItem('lg_notrack') === '1') {
+                return false;
+            }
+        } catch (e) {}
+        return true;
+    }
+
+    if (!isTrackingEnabled()) {
+        return;
+    }
+
+    // =========================
     // CONFIG
     // =========================
     var TRACK_URL = 'https://data-track-lamongame.phanminhtien070302.workers.dev/track';
