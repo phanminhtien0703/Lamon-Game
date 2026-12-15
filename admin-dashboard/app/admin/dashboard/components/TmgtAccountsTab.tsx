@@ -21,10 +21,9 @@ function StatusSelect({
   return (
     <select
       value={account.status}
-      disabled={saving}
       onChange={(e) => onChange(account, e.target.value)}
       aria-label={`Trạng thái ${account.character || account.account}`}
-      className={`text-xs font-bold rounded-lg px-2 py-1 border cursor-pointer focus:outline-none disabled:opacity-50 ${accountStatusStyle(account.status)}`}
+      className={`text-xs font-bold rounded-lg px-2 py-1 border cursor-pointer focus:outline-none ${saving ? 'opacity-70' : ''} ${accountStatusStyle(account.status)}`}
     >
       {options.map((opt) => (
         <option key={opt} value={opt} className="bg-[#06132b] text-slate-100">
@@ -64,7 +63,7 @@ interface TmgtAccountsTabProps {
   statusFilter: string;
   onChangeStatusFilter: (status: string) => void;
   onChangeStatus: (acc: TmgtAccountUser, status: string) => void;
-  statusSavingKey: string | null;
+  statusSavingKeys: Set<string>;
   showPasswords: boolean;
   onTogglePasswords: () => void;
   cleaningSheet: boolean;
@@ -105,7 +104,7 @@ export function TmgtAccountsTab({
   statusFilter,
   onChangeStatusFilter,
   onChangeStatus,
-  statusSavingKey,
+  statusSavingKeys,
   showPasswords,
   onTogglePasswords,
   cleaningSheet,
@@ -282,7 +281,7 @@ export function TmgtAccountsTab({
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
                   <StatusSelect
                     account={a}
-                    saving={statusSavingKey === `${a.rowIndex}-${a.account}`}
+                    saving={statusSavingKeys.has(`${a.rowIndex}-${a.account}`)}
                     onChange={onChangeStatus}
                   />
                   {a.device && (
@@ -437,7 +436,7 @@ export function TmgtAccountsTab({
                     <td className="py-3 px-4 text-center">
                       <StatusSelect
                         account={a}
-                        saving={statusSavingKey === `${a.rowIndex}-${a.account}`}
+                        saving={statusSavingKeys.has(`${a.rowIndex}-${a.account}`)}
                         onChange={onChangeStatus}
                       />
                     </td>

@@ -127,6 +127,8 @@ export interface TmgtSheetsPayload {
 export interface TmgtMutationPayload {
   action: 'add' | 'update' | 'delete' | 'cleanup';
   sheet: TmgtSheetKey;
+  /** Quick write: skip reading the whole workbook back (the caller already updated its own state). */
+  lean?: boolean;
   rowIndex?: number;
   /** Identity of the row at rowIndex (see lib/tmgtRowMatch.ts); checked before update/delete. */
   match?: Record<number, string>;

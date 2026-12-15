@@ -57,6 +57,7 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
     const result = await mutateTmgtSheet({
       action,
       sheet: body.sheet,
+      lean: body.lean === true,
       rowIndex: body.rowIndex,
       match: sanitizeRowMatch(body.match),
       values: body.values,
@@ -68,7 +69,7 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
     });
 
     let freshData = result.data;
-    if (!freshData && !result.supportLogs) {
+    if (!freshData && !result.supportLogs && body.lean !== true) {
       try {
         freshData = await fetchTmgtSheetsData();
       } catch (refreshErr) {
