@@ -388,6 +388,7 @@ export async function mutateTmgtSheet(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         action: payload.action,
+        lean: payload.lean ? true : undefined,
         gid,
         sheetName,
         rowIndex: payload.rowIndex,

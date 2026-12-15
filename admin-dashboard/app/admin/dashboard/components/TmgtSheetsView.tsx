@@ -112,7 +112,8 @@ export default function TmgtSheetsView({
   const [accountSort, setAccountSort] = useState<AccountSort>('default');
   const [accountPage, setAccountPage] = useState(1);
   const [accountStatusFilter, setAccountStatusFilter] = useState('all');
-  const [statusSavingKey, setStatusSavingKey] = useState<string | null>(null);
+  const [statusSavingKeys, setStatusSavingKeys] = useState<Set<string>>(() => new Set());
+  const statusQueueRef = useRef<Promise<void>>(Promise.resolve());
   const [showPasswords, setShowPasswords] = useState(false);
 
   // Modals
@@ -248,56 +249,63 @@ export default function TmgtSheetsView({
   useEffect(() => setRechargePage(1), [search, rechargeSort]);
   useEffect(() => setAccountPage(1), [search, accountFilter, accountSort, accountStatusFilter]);
 
-  /** Quick status change from the Acc User table: writes only column K, other cells are left untouched (null). */
+  /**
+   * Quick status change from the Acc User table. The UI updates instantly and the sheet write (column K only,
+   * other cells are null = untouched) is queued, so many users can be changed back-to-back without waiting.
+   */
   const handleChangeAccountStatus = useCallback(
-    async (acc: TmgtAccountUser, status: string) => {
+    (acc: TmgtAccountUser, status: string) => {
       if (status === acc.status) return;
       const key = `${acc.rowIndex}-${acc.account}`;
       const previous = acc.status;
-      setStatusSavingKey(key);
-      setMutationError(null);
-      setData((prev) =>
-        prev
-          ? { ...prev, accounts: prev.accounts.map((a) => (a.rowIndex === acc.rowIndex ? { ...a, status } : a)) }
-          : prev
-      );
-      const rollback = () =>
+      const setRowStatus = (value: string) =>
         setData((prev) =>
           prev
-            ? {
-                ...prev,
-                accounts: prev.accounts.map((a) => (a.rowIndex === acc.rowIndex ? { ...a, status: previous } : a)),
-              }
+            ? { ...prev, accounts: prev.accounts.map((a) => (a.rowIndex === acc.rowIndex ? { ...a, status: value } : a)) }
             : prev
         );
-      try {
-        const res = await fetch('/api/admin/tmgt-sheets', {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            action: 'update',
-            sheet: 'accounts',
-            rowIndex: acc.rowIndex,
-            match: rowMatchFor.accounts(acc),
-            values: [...Array(10).fill(null), status],
-          }),
+      const markSaving = (on: boolean) =>
+        setStatusSavingKeys((prev) => {
+          const next = new Set(prev);
+          if (on) next.add(key);
+          else next.delete(key);
+          return next;
         });
-        const json = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          rollback();
-          if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
-          if (json?.code === ROW_MISMATCH_CODE) void fetchSheets(true);
-          setMutationError(json?.error || 'Không thể cập nhật trạng thái lên Google Sheet.');
-          return;
+
+      setMutationError(null);
+      setRowStatus(status);
+      markSaving(true);
+
+      statusQueueRef.current = statusQueueRef.current.then(async () => {
+        try {
+          const res = await fetch('/api/admin/tmgt-sheets', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              action: 'update',
+              sheet: 'accounts',
+              lean: true,
+              rowIndex: acc.rowIndex,
+              match: rowMatchFor.accounts(acc),
+              values: [...Array(10).fill(null), status],
+            }),
+          });
+          const json = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setRowStatus(previous);
+            if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
+            if (json?.code === ROW_MISMATCH_CODE) void fetchSheets(true);
+            setMutationError(json?.error || 'Không thể cập nhật trạng thái lên Google Sheet.');
+            return;
+          }
+          showSuccessToast('edit', 'Đã cập nhật trạng thái', `${acc.character || acc.account}: ${status}`);
+        } catch (err: unknown) {
+          setRowStatus(previous);
+          setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi cập nhật trạng thái');
+        } finally {
+          markSaving(false);
         }
-        if (json?.data) setData(json.data);
-        showSuccessToast('edit', 'Đã cập nhật trạng thái', `${acc.character || acc.account}: ${status}`);
-      } catch (err: unknown) {
-        rollback();
-        setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi cập nhật trạng thái');
-      } finally {
-        setStatusSavingKey(null);
-      }
+      });
     },
     [fetchSheets, showSuccessToast]
   );
@@ -595,7 +603,7 @@ export default function TmgtSheetsView({
               statusFilter={accountStatusFilter}
               onChangeStatusFilter={setAccountStatusFilter}
               onChangeStatus={handleChangeAccountStatus}
-              statusSavingKey={statusSavingKey}
+              statusSavingKeys={statusSavingKeys}
               showPasswords={showPasswords}
               onTogglePasswords={() => setShowPasswords((prev) => !prev)}
               cleaningSheet={mutations.cleaningSheet}

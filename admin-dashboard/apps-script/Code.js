@@ -564,6 +564,10 @@ function doPost(e) {
     }
 
     SpreadsheetApp.flush();
+    if (payload.lean === true) {
+      // Quick write: skip re-reading every tab (much faster); the dashboard already updated its own state
+      return jsonResponse_({ ok: true, action: action, rowIndex: rowIndex || null });
+    }
     if (String(targetSheet.getName()) === TMGT_TAB_META.supportLogs.name) {
       return jsonResponse_({
         ok: true,
