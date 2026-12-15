@@ -24,10 +24,10 @@ export const ACCOUNT_STATUS_STYLES: Record<string, string> = {
   'Đã bán acc': 'bg-slate-500/20 text-slate-300 border-slate-400/35',
 };
 
-/** Status không cần theo dõi số ngày chưa đăng nhập (đã bán / đã nghỉ). */
-export const INACTIVITY_EXEMPT_STATUSES: readonly string[] = ['Đã bán acc', 'Nghỉ game'];
+/** Status được tính số ngày chưa đăng nhập (thống kê, bộ lọc, badge ngày): Đang chơi và Mất liên lạc. */
+export const INACTIVITY_TRACKED_STATUSES: readonly string[] = ['Đang chơi', 'Mất liên lạc'];
 
-export const isInactivityTracked = (status: string) => !INACTIVITY_EXEMPT_STATUSES.includes(status);
+export const isInactivityTracked = (status: string) => INACTIVITY_TRACKED_STATUSES.includes(status);
 
 export const accountStatusStyle = (status: string) =>
   ACCOUNT_STATUS_STYLES[status] || 'bg-cyan-500/10 text-cyan-300 border-cyan-400/30';
