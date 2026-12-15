@@ -36,7 +36,7 @@ import {
 import { getSheetTabMeta, type TmgtSheetTabKey } from './tmgtSheetTabs';
 import { paginateList, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
 import { groupFeaturesByDay } from '../utils/featureSchedule';
-import { rowMatchFor, rowMatchFromPayload } from '@/lib/tmgtRowMatch';
+import { ROW_MISMATCH_CODE, rowMatchFor, rowMatchFromPayload } from '@/lib/tmgtRowMatch';
 import { copyTextToClipboard } from '../utils/clipboard';
 import { buildTmgtSheetCsvTable, downloadCsvTable } from '../utils/tmgtCsvExport';
 import { useTmgtSheetMutations } from '../utils/useTmgtSheetMutations';
@@ -111,6 +111,8 @@ export default function TmgtSheetsView({
   const [accountFilter, setAccountFilter] = useState<AccountFilter>('all');
   const [accountSort, setAccountSort] = useState<AccountSort>('default');
   const [accountPage, setAccountPage] = useState(1);
+  const [accountStatusFilter, setAccountStatusFilter] = useState('all');
+  const [statusSavingKey, setStatusSavingKey] = useState<string | null>(null);
   const [showPasswords, setShowPasswords] = useState(false);
 
   // Modals
@@ -244,7 +246,61 @@ export default function TmgtSheetsView({
   useEffect(() => setItemPage(1), [search, selectedCategory, itemSort]);
   useEffect(() => setServerPage(1), [search, serverStage, serverSort]);
   useEffect(() => setRechargePage(1), [search, rechargeSort]);
-  useEffect(() => setAccountPage(1), [search, accountFilter, accountSort]);
+  useEffect(() => setAccountPage(1), [search, accountFilter, accountSort, accountStatusFilter]);
+
+  /** Quick status change from the Acc User table: writes only column K, other cells are left untouched (null). */
+  const handleChangeAccountStatus = useCallback(
+    async (acc: TmgtAccountUser, status: string) => {
+      if (status === acc.status) return;
+      const key = `${acc.rowIndex}-${acc.account}`;
+      const previous = acc.status;
+      setStatusSavingKey(key);
+      setMutationError(null);
+      setData((prev) =>
+        prev
+          ? { ...prev, accounts: prev.accounts.map((a) => (a.rowIndex === acc.rowIndex ? { ...a, status } : a)) }
+          : prev
+      );
+      const rollback = () =>
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                accounts: prev.accounts.map((a) => (a.rowIndex === acc.rowIndex ? { ...a, status: previous } : a)),
+              }
+            : prev
+        );
+      try {
+        const res = await fetch('/api/admin/tmgt-sheets', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            action: 'update',
+            sheet: 'accounts',
+            rowIndex: acc.rowIndex,
+            match: rowMatchFor.accounts(acc),
+            values: [...Array(10).fill(null), status],
+          }),
+        });
+        const json = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          rollback();
+          if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
+          if (json?.code === ROW_MISMATCH_CODE) void fetchSheets(true);
+          setMutationError(json?.error || 'Không thể cập nhật trạng thái lên Google Sheet.');
+          return;
+        }
+        if (json?.data) setData(json.data);
+        showSuccessToast('edit', 'Đã cập nhật trạng thái', `${acc.character || acc.account}: ${status}`);
+      } catch (err: unknown) {
+        rollback();
+        setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi cập nhật trạng thái');
+      } finally {
+        setStatusSavingKey(null);
+      }
+    },
+    [fetchSheets, showSuccessToast]
+  );
 
   const handleCopy = async (text: string, key: string) => {
     if (!text) return;
@@ -271,8 +327,14 @@ export default function TmgtSheetsView({
   );
   const accountStats = useMemo(() => computeAccountStats(data?.accounts || []), [data?.accounts]);
   const filteredAccounts = useMemo(
-    () => filterAccounts(data?.accounts || [], { search, filter: accountFilter, sort: accountSort }),
-    [data?.accounts, accountFilter, accountSort, search]
+    () =>
+      filterAccounts(data?.accounts || [], {
+        search,
+        filter: accountFilter,
+        sort: accountSort,
+        status: accountStatusFilter,
+      }),
+    [data?.accounts, accountFilter, accountSort, accountStatusFilter, search]
   );
 
   const itemsPage = useMemo(() => paginateList(filteredItems, itemPage, TMGT_PAGE_SIZE), [filteredItems, itemPage]);
@@ -529,6 +591,11 @@ export default function TmgtSheetsView({
               onChangeFilter={setAccountFilter}
               accountSort={accountSort}
               onChangeSort={setAccountSort}
+              allAccounts={data.accounts}
+              statusFilter={accountStatusFilter}
+              onChangeStatusFilter={setAccountStatusFilter}
+              onChangeStatus={handleChangeAccountStatus}
+              statusSavingKey={statusSavingKey}
               showPasswords={showPasswords}
               onTogglePasswords={() => setShowPasswords((prev) => !prev)}
               cleaningSheet={mutations.cleaningSheet}

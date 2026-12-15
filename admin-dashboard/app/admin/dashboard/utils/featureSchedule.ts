@@ -6,6 +6,7 @@ import type {
   TmgtSheetsPayload,
   TmgtSupportLog,
 } from '@/lib/tmgtSheets';
+import { DEFAULT_ACCOUNT_STATUS } from '@/lib/tmgtAccountStatus';
 
 export interface EnrichedServerUser {
   name: string;
@@ -88,6 +89,28 @@ export function groupFeaturesByDay(
     map.set(f.day, list);
   }
   return map;
+}
+
+/**
+ * Lịch tính năng chỉ cần user đang chơi: bỏ khỏi danh sách server những user có Acc User
+ * mang status khác "Đang chơi". User chưa có dòng trong Acc User vẫn giữ lại.
+ */
+export function filterServersToPlayingUsers(
+  servers: TmgtServerItem[],
+  accounts: TmgtAccountUser[]
+): TmgtServerItem[] {
+  const statusByChar = new Map<string, string>();
+  for (const a of accounts) {
+    const key = a.character.trim().toLowerCase();
+    if (key && !statusByChar.has(key)) statusByChar.set(key, a.status);
+  }
+  return servers.map((sv) => ({
+    ...sv,
+    users: sv.users.filter((u) => {
+      const st = statusByChar.get(u.trim().toLowerCase());
+      return st === undefined || st === DEFAULT_ACCOUNT_STATUS;
+    }),
+  }));
 }
 
 export function createUserEnricher(
@@ -230,8 +253,9 @@ export function summarizeTodayFeatureSupport(
   todayKey = getLocalDateKey()
 ): TodaySupportSummary {
   const enrich = createUserEnricher(data.recharges || [], data.accounts || []);
-  const todayGroups = buildTodayDayGroups(data.features || [], data.servers || [], enrich);
-  const upcomingGroups = buildUpcomingDayGroups(data.features || [], data.servers || [], enrich, 3);
+  const playingServers = filterServersToPlayingUsers(data.servers || [], data.accounts || []);
+  const todayGroups = buildTodayDayGroups(data.features || [], playingServers, enrich);
+  const upcomingGroups = buildUpcomingDayGroups(data.features || [], playingServers, enrich, 3);
   const logMap = buildSupportLogMap(data.supportLogs || []);
 
   let todayFeatureCount = 0;

@@ -68,6 +68,8 @@ export interface TmgtAccountUser {
   totalTopupNum: number;
   facebook: string;
   zalo: string;
+  /** Cột K "Status": Đang chơi / Nghỉ game / Nhảy server... (trống = Đang chơi). */
+  status: string;
 }
 
 export interface TmgtFeatureMilestone {

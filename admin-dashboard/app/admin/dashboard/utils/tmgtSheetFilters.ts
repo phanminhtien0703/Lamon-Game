@@ -4,6 +4,7 @@ import type {
   TmgtRechargeUser,
   TmgtAccountUser,
 } from '@/lib/tmgtSheets';
+import { isInactivityTracked } from '@/lib/tmgtAccountStatus';
 import type { ServerStageFilter } from '../components/TmgtServersTab';
 
 export type ItemSort = 'default' | 'pts_desc' | 'pts_asc';
@@ -88,25 +89,29 @@ export function filterRecharges(
 }
 
 /** Retention buckets: <10d, >=10d, >=15d inactive. */
-export function computeAccountStats(accounts: TmgtAccountUser[]) {
+export function computeAccountStats(allAccounts: TmgtAccountUser[]) {
+  // Acc đã bán / nghỉ game không tính vào thống kê số ngày chưa vào
+  const accounts = allAccounts.filter((a) => isInactivityTracked(a.status));
   const inactiveAtLeast = (a: TmgtAccountUser, days: number) =>
     a.daysInactiveNum !== null && a.daysInactiveNum >= days;
   const lt10 = accounts.filter((a) => a.daysInactiveNum !== null && a.daysInactiveNum < 10).length;
-  const gte10 = accounts.filter((a) => inactiveAtLeast(a, 10)).length;
   const gte15 = accounts.filter((a) => inactiveAtLeast(a, 15)).length;
-  const between10And14 = accounts.filter((a) => inactiveAtLeast(a, 10) && !inactiveAtLeast(a, 15)).length;
-  return { lt10, gte10, gte15, between10And14, total: accounts.length || 1 };
+  // Nhóm 10–14 ngày (>= 10 và < 15)
+  const gte10 = accounts.filter((a) => inactiveAtLeast(a, 10) && !inactiveAtLeast(a, 15)).length;
+  return { lt10, gte10, gte15, total: accounts.length || 1 };
 }
 
 export function filterAccounts(
   accounts: TmgtAccountUser[],
-  opts: { search: string; filter: AccountFilter; sort: AccountSort }
+  opts: { search: string; filter: AccountFilter; sort: AccountSort; status?: string }
 ): TmgtAccountUser[] {
   const q = normalizeQuery(opts.search);
   const list = accounts.filter((a) => {
     const days = a.daysInactiveNum;
+    if (opts.status && opts.status !== 'all' && a.status !== opts.status) return false;
+    if (opts.filter !== 'all' && !isInactivityTracked(a.status)) return false;
     if (opts.filter === 'lt10' && (days === null || days >= 10)) return false;
-    if (opts.filter === 'gte10' && (days === null || days < 10)) return false;
+    if (opts.filter === 'gte10' && (days === null || days < 10 || days >= 15)) return false;
     if (opts.filter === 'gte15' && (days === null || days < 15)) return false;
     if (q) {
       return (

@@ -4,6 +4,36 @@ import React from 'react';
 import { ArrowUpDown, ExternalLink, Eye, EyeOff, ShieldAlert, Smartphone, Sparkles } from 'lucide-react';
 import type { TmgtAccountUser, TmgtSheetKey } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar } from './TmgtPaginationBar';
+import { ACCOUNT_STATUS_OPTIONS, accountStatusStyle, isInactivityTracked } from '@/lib/tmgtAccountStatus';
+
+function StatusSelect({
+  account,
+  saving,
+  onChange,
+}: {
+  account: TmgtAccountUser;
+  saving: boolean;
+  onChange: (acc: TmgtAccountUser, status: string) => void;
+}) {
+  const options = ACCOUNT_STATUS_OPTIONS.some((o) => o === account.status)
+    ? [...ACCOUNT_STATUS_OPTIONS]
+    : [...ACCOUNT_STATUS_OPTIONS, account.status];
+  return (
+    <select
+      value={account.status}
+      disabled={saving}
+      onChange={(e) => onChange(account, e.target.value)}
+      aria-label={`Trạng thái ${account.character || account.account}`}
+      className={`text-xs font-bold rounded-lg px-2 py-1 border cursor-pointer focus:outline-none disabled:opacity-50 ${accountStatusStyle(account.status)}`}
+    >
+      {options.map((opt) => (
+        <option key={opt} value={opt} className="bg-[#06132b] text-slate-100">
+          {opt}
+        </option>
+      ))}
+    </select>
+  );
+}
 
 function extractServerTag(charName: string): { display: string; server: string | null } {
   const m = charName.match(/\b(S\d+)\b/i);
@@ -19,7 +49,6 @@ interface TmgtAccountsTabProps {
     lt10: number;
     gte10: number;
     gte15: number;
-    between10And14: number;
     total: number;
   };
   filteredCount: number;
@@ -31,6 +60,11 @@ interface TmgtAccountsTabProps {
   onChangeFilter: (f: 'all' | 'lt10' | 'gte10' | 'gte15') => void;
   accountSort: 'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc';
   onChangeSort: (s: 'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc') => void;
+  allAccounts: TmgtAccountUser[];
+  statusFilter: string;
+  onChangeStatusFilter: (status: string) => void;
+  onChangeStatus: (acc: TmgtAccountUser, status: string) => void;
+  statusSavingKey: string | null;
   showPasswords: boolean;
   onTogglePasswords: () => void;
   cleaningSheet: boolean;
@@ -67,6 +101,11 @@ export function TmgtAccountsTab({
   onChangeFilter,
   accountSort,
   onChangeSort,
+  allAccounts,
+  statusFilter,
+  onChangeStatusFilter,
+  onChangeStatus,
+  statusSavingKey,
   showPasswords,
   onTogglePasswords,
   cleaningSheet,
@@ -76,6 +115,13 @@ export function TmgtAccountsTab({
   renderCopyBtn,
   renderCrudButtons,
 }: TmgtAccountsTabProps) {
+  // Known statuses plus any custom text found in the sheet
+  const statusOptions = [
+    ...ACCOUNT_STATUS_OPTIONS,
+    ...Array.from(new Set(allAccounts.map((a) => a.status))).filter(
+      (st) => !ACCOUNT_STATUS_OPTIONS.some((o) => o === st)
+    ),
+  ];
   return (
     <div className="space-y-4">
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
@@ -95,9 +141,9 @@ export function TmgtAccountsTab({
           icon: <Sparkles className="w-3.5 h-3.5" />,
         })}
         {renderHudKpiCard({
-          title: 'User ≥ 10 ngày',
+          title: 'User ≥ 10 và < 15 ngày',
           value: accountStats.gte10,
-          badge: `10–14d: ${accountStats.between10And14}`,
+          badge: `${Math.round((accountStats.gte10 / accountStats.total) * 100)}%`,
           subtext: 'Cần chú ý nhắc đăng nhập',
           accent: 'amber',
         })}
@@ -116,7 +162,7 @@ export function TmgtAccountsTab({
           {[
             { key: 'all', label: `Tất cả (${totalAccounts})` },
             { key: 'lt10', label: `User < 10 ngày (${accountStats.lt10})` },
-            { key: 'gte10', label: `User ≥ 10 ngày (${accountStats.gte10})` },
+            { key: 'gte10', label: `User ≥ 10 và < 15 ngày (${accountStats.gte10})` },
             { key: 'gte15', label: `User ≥ 15 ngày (${accountStats.gte15})` },
           ].map((f) => (
             <button
@@ -176,6 +222,31 @@ export function TmgtAccountsTab({
         </div>
       </div>
 
+      <div className="hud-panel hud-corners rounded-xl p-3.5 flex flex-wrap items-center gap-1.5">
+        <span className="text-[11px] font-mono font-bold text-cyan-200 uppercase mr-1">Status</span>
+        {[
+          { key: 'all', label: 'Tất cả', count: allAccounts.length },
+          ...statusOptions.map((o) => ({
+            key: o,
+            label: o,
+            count: allAccounts.filter((a) => a.status === o).length,
+          })),
+        ].map((f) => (
+          <button
+            key={f.key}
+            type="button"
+            onClick={() => onChangeStatusFilter(f.key)}
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
+              statusFilter === f.key
+                ? 'bg-cyan-500 text-slate-950'
+                : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
+            }`}
+          >
+            {f.label} ({f.count})
+          </button>
+        ))}
+      </div>
+
       <div className="hud-panel hud-corners rounded-xl overflow-hidden">
         {/* Mobile Cards */}
         <div className="block md:hidden divide-y divide-cyan-500/15">
@@ -209,13 +280,18 @@ export function TmgtAccountsTab({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
+                  <StatusSelect
+                    account={a}
+                    saving={statusSavingKey === `${a.rowIndex}-${a.account}`}
+                    onChange={onChangeStatus}
+                  />
                   {a.device && (
                     <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#040c1f] border border-cyan-500/20 text-slate-200">
                       <Smartphone className="w-3 h-3 text-cyan-400" />
                       {a.device}
                     </span>
                   )}
-                  {a.daysInactive !== '' && (
+                  {a.daysInactive !== '' && isInactivityTracked(a.status) && (
                     <span
                       className={`px-2 py-0.5 rounded font-bold ${
                         a.daysInactiveNum !== null && a.daysInactiveNum >= 15
@@ -270,6 +346,7 @@ export function TmgtAccountsTab({
                 <th className="py-3 px-4 text-center">Đăng Nhập Cuối</th>
                 <th className="py-3 px-4 text-center">Tổng Nạp</th>
                 <th className="py-3 px-4 text-center">Liên Hệ</th>
+                <th className="py-3 px-4 text-center">Status</th>
                 <th className="py-3 px-4 text-center w-24">Thao Tác</th>
               </tr>
             </thead>
@@ -319,7 +396,7 @@ export function TmgtAccountsTab({
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="text-xs font-mono text-slate-200">{a.lastLogin || '—'}</div>
-                      {a.daysInactive !== '' && (
+                      {a.daysInactive !== '' && isInactivityTracked(a.status) && (
                         <span
                           className={`inline-block text-[11px] font-mono font-bold px-2 py-0.5 rounded mt-1 ${
                             a.daysInactiveNum !== null && a.daysInactiveNum >= 15
@@ -333,7 +410,7 @@ export function TmgtAccountsTab({
                             ? `< 10 NGÀY • ${a.daysInactive}d`
                             : a.daysInactiveNum !== null && a.daysInactiveNum >= 15
                             ? `≥ 15 NGÀY • ${a.daysInactive}d`
-                            : `≥ 10 NGÀY • ${a.daysInactive}d`}
+                            : `10–14 NGÀY • ${a.daysInactive}d`}
                         </span>
                       )}
                     </td>
@@ -356,6 +433,13 @@ export function TmgtAccountsTab({
                         {a.zalo && renderCopyBtn(a.zalo, `d-zalo-${idx}`, `Zalo: ${a.zalo}`)}
                         {!a.facebook && !a.zalo && <span className="text-slate-500">—</span>}
                       </div>
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <StatusSelect
+                        account={a}
+                        saving={statusSavingKey === `${a.rowIndex}-${a.account}`}
+                        onChange={onChangeStatus}
+                      />
                     </td>
                     <td className="py-3 px-4 text-center">
                       <div className="inline-flex items-center justify-center gap-1.5">

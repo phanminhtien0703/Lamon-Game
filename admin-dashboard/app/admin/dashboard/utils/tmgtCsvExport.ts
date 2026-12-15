@@ -93,7 +93,7 @@ export function buildTmgtSheetCsvTable(
     default:
       return {
         name: 'tmgt-acc-user',
-        headers: ['Nhân Vật', 'Tài Khoản', 'ID', 'Thiết Bị', 'Đăng Nhập Cuối', 'Ngày Chưa Vào', 'Tổng Nạp', 'Facebook', 'Zalo'],
+        headers: ['Nhân Vật', 'Tài Khoản', 'ID', 'Thiết Bị', 'Đăng Nhập Cuối', 'Ngày Chưa Vào', 'Tổng Nạp', 'Facebook', 'Zalo', 'Status'],
         rows: filtered.accounts.map((a) => [
           a.character,
           a.account,
@@ -104,6 +104,7 @@ export function buildTmgtSheetCsvTable(
           a.totalTopup,
           a.facebook,
           a.zalo,
+          a.status,
         ]),
       };
   }

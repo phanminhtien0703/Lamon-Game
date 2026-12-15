@@ -6,6 +6,7 @@ import type {
   TmgtSheetKey,
 } from '@/lib/tmgtSheets';
 import { rowMatchFor, type TmgtRowMatch } from '@/lib/tmgtRowMatch';
+import { DEFAULT_ACCOUNT_STATUS } from '@/lib/tmgtAccountStatus';
 
 export type CrudTargetRecord =
   | { sheet: 'items'; data?: TmgtExchangeItem }
@@ -54,6 +55,7 @@ export interface AccountForm {
   lastLogin: string;
   facebook: string;
   zalo: string;
+  status: string;
 }
 
 export const CRUD_SHEET_TITLES: Record<CrudTargetRecord['sheet'], string> = {
@@ -107,6 +109,7 @@ export const initAccountForm = (d?: TmgtAccountUser): AccountForm => ({
   lastLogin: d?.lastLogin || '',
   facebook: d?.facebook || '',
   zalo: d?.zalo || '',
+  status: d?.status || DEFAULT_ACCOUNT_STATUS,
 });
 
 export const getMaxRedemptionSlots = (headers: string[], entries: RedemptionEntry[]) =>
@@ -174,6 +177,7 @@ export function buildAccountValues(
     null, // Tổng nạp: tự lấy bằng công thức XLOOKUP theo ID từ sheet Điểm Nạp User
     f.facebook.trim(),
     f.zalo.trim(),
+    f.status.trim() || DEFAULT_ACCOUNT_STATUS,
   ];
 }
 
