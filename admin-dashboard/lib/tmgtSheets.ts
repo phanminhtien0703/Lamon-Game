@@ -20,6 +20,7 @@ import {
   parseVnNumber,
   toDriveThumbUrl,
 } from './tmgtHttp';
+import { normalizeAccountStatus } from './tmgtAccountStatus';
 import { ROW_MISMATCH_CODE, TmgtRowMismatchError, ROW_MISMATCH_MESSAGE, rowMatches } from './tmgtRowMatch';
 
 export * from './tmgtTypes';
@@ -198,6 +199,7 @@ function buildTmgtPayloadFromRows(
       totalTopupNum: parseVnNumber(totalTopup),
       facebook: (r[8] || '').trim(),
       zalo: (r[9] || '').trim(),
+      status: normalizeAccountStatus(r[10]),
     });
   }
 

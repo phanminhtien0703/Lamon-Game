@@ -3,7 +3,14 @@
 import React from 'react';
 import type { TmgtAccountUser } from '@/lib/tmgtSheets';
 import type { AccountForm, CrudMode } from '../utils/tmgtCrudForm';
-import { TmgtLabeledInput, TmgtFormulaReadout, TmgtDeviceSelect } from './TmgtFormFields';
+import { ACCOUNT_STATUS_OPTIONS } from '@/lib/tmgtAccountStatus';
+import {
+  TmgtLabeledInput,
+  TmgtFormulaReadout,
+  TmgtDeviceSelect,
+  TMGT_LABEL_CLS,
+  TMGT_INPUT_CLS,
+} from './TmgtFormFields';
 
 export function TmgtCrudAccountFields({
   form,
@@ -50,6 +57,22 @@ export function TmgtCrudAccountFields({
         valueCls="text-xs sm:text-sm text-emerald-300"
         value={isEdit && existing?.totalTopup ? existing.totalTopup : 'Tự lấy từ Điểm Nạp User theo ID'}
       />
+      <div>
+        <label className={TMGT_LABEL_CLS}>Status</label>
+        <select
+          value={form.status}
+          onChange={(e) => onChange({ status: e.target.value })}
+          className={`${TMGT_INPUT_CLS} cursor-pointer`}
+        >
+          {[...ACCOUNT_STATUS_OPTIONS, ...(ACCOUNT_STATUS_OPTIONS.some((o) => o === form.status) ? [] : [form.status])].map(
+            (opt) => (
+              <option key={opt} value={opt} className="bg-[#06132b]">
+                {opt}
+              </option>
+            )
+          )}
+        </select>
+      </div>
       <TmgtLabeledInput label="Link Facebook" value={form.facebook} onChange={(facebook) => onChange({ facebook })} />
       <TmgtLabeledInput label="Zalo" value={form.zalo} onChange={(zalo) => onChange({ zalo })} />
     </div>

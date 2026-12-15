@@ -4,7 +4,7 @@ var TMGT_TAB_META = {
   items: { gid: '0', name: 'DANH SÁCH QUY ĐỔI VẬT PHẨM', cols: 5 },
   servers: { gid: '1188325378', name: 'NGÀY MỞ SERVER', cols: 0 },
   recharges: { gid: '938237423', name: 'ĐIỂM NẠP USER', cols: 0 },
-  accounts: { gid: '393577222', name: 'ACC USER', cols: 10 },
+  accounts: { gid: '393577222', name: 'ACC USER', cols: 11 },
   features: { gid: '501133853', name: 'TÍNH NĂNG THEO NGÀY', cols: 6 },
   supportLogs: { gid: '', name: 'HỖ TRỢ TÍNH NĂNG', cols: 7 },
 };

@@ -12,6 +12,7 @@ import type {
 import {
   buildSupportCheckKey,
   buildTodayDayGroups,
+  filterServersToPlayingUsers,
   buildUpcomingDayGroups,
   createUserEnricher,
   getLocalDateKey,
@@ -60,7 +61,7 @@ interface TmgtFeaturesTabProps {
 
 export function TmgtFeaturesTab({
   features,
-  servers,
+  servers: allServers,
   recharges,
   accounts,
   supportLogs,
@@ -111,6 +112,9 @@ export function TmgtFeaturesTab({
     saveSupportNote(serverName, user, day, noteText);
     setNoteTarget(null);
   };
+
+  // Lịch tính năng chỉ hiển thị user đang chơi
+  const servers = useMemo(() => filterServersToPlayingUsers(allServers, accounts), [allServers, accounts]);
 
   const enrichUser = useMemo(() => createUserEnricher(recharges, accounts), [recharges, accounts]);
 
