@@ -114,8 +114,8 @@ export default function TopNav({
           </button>
         )}
 
-        {/* Orbital Brand Title */}
-        <div className="flex items-center gap-2 flex-shrink-0">
+        {/* Brand: only below lg, where the sidebar (which carries it) is hidden */}
+        <div className="flex lg:hidden items-center gap-2 flex-shrink-0">
           <img src="/images/logo.png" alt="" className="w-8 h-8 sm:w-9 sm:h-9 object-contain flex-shrink-0" />
           <div className="leading-tight">
             <span className="text-sm sm:text-base font-black text-white tracking-wider uppercase block">
