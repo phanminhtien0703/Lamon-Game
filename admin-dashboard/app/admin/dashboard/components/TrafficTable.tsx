@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
-import {
+import { ChevronDown,
   Calendar,
   ArrowUp,
   ArrowDown,
@@ -112,29 +112,26 @@ export default function TrafficTable({
               {items.length} chu kỳ
             </span>
           </h3>
-          <p className="text-xs text-slate-300 mt-0.5 line-clamp-1 sm:line-clamp-none">
-            Phân bổ lượt click theo từng chu kỳ và kênh tiếp thị (10 dòng/trang)
-          </p>
         </div>
 
         {/* Action Buttons Toolbar */}
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 self-stretch sm:self-auto">
+        <div className="grid grid-cols-3 sm:flex sm:flex-wrap items-center gap-2 self-stretch sm:self-auto">
           <button
             onClick={() => setShowPercentShare(!showPercentShare)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
+            className={`flex items-center justify-center gap-1.5 whitespace-nowrap px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer ${
               showPercentShare
                 ? 'bg-cyan-500/20 text-cyan-200 border-cyan-400/50 shadow-[0_0_10px_rgba(34,211,238,0.2)] font-bold'
                 : 'bg-[#040c1f]/90 text-slate-200 border-cyan-500/25 hover:border-cyan-400/50 hover:text-white'
             }`}
           >
             <Percent className="w-3.5 h-3.5" />
-            <span>{showPercentShare ? '% Tỷ Trọng: BẬT' : 'Hiện % Tỷ Trọng'}</span>
+            <span>{showPercentShare ? 'Tỷ trọng: BẬT' : 'Tỷ trọng'}</span>
           </button>
 
           <button
             onClick={onCopyClipboard}
             title="Sao chép bảng để dán vào Excel / Google Sheets"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
+            className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
           >
             {copiedSuccess ? (
               <Check className="w-3.5 h-3.5 text-emerald-400" />
@@ -146,7 +143,7 @@ export default function TrafficTable({
 
           <button
             onClick={onExportCSV}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
+            className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 sm:px-3.5 py-2 sm:py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-black shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
           >
             <FileSpreadsheet className="w-3.5 h-3.5" />
             <span>Xuất Excel</span>
@@ -179,27 +176,31 @@ export default function TrafficTable({
               .sort((a, b) => b.val - a.val);
 
             return (
-              <div key={`m-${row.key}`} className="p-3 space-y-2">
-                <div className="flex items-center justify-between gap-2">
+              <details key={`m-${row.key}`} className="group">
+                <summary className="flex items-center justify-between gap-2 px-3 py-2.5 min-h-[48px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <Calendar className="w-3.5 h-3.5 text-cyan-400 flex-shrink-0" />
                     <div className="min-w-0">
-                      <span className="font-bold text-white text-xs block truncate">{row.label}</span>
+                      <span className="font-bold text-white text-[13px] block truncate">{row.label}</span>
                       {row.subLabel && (
-                        <span className="text-[10px] text-slate-400 block">{row.subLabel}</span>
+                        <span className="text-[11px] text-slate-400 block">{row.subLabel}</span>
                       )}
                     </div>
                   </div>
-                  <div className="text-right flex-shrink-0 font-mono">
+                  <div className="ml-auto text-right flex-shrink-0 font-mono">
                     <span className="text-sm font-black text-cyan-300">
                       {row.total.toLocaleString()}
                     </span>
-                    <span className="text-[10px] text-slate-300 ml-1">clicks</span>
+                    <span className="text-[11px] text-slate-400 ml-1">clicks</span>
                   </div>
-                </div>
+                  <ChevronDown
+                    className="w-4 h-4 text-slate-400 flex-shrink-0 transition-transform group-open:rotate-180"
+                    aria-hidden="true"
+                  />
+                </summary>
 
                 {activeChannels.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-1.5 px-3 pb-3">
                     {activeChannels.map((ch) => (
                       <span
                         key={ch.key}
@@ -220,7 +221,7 @@ export default function TrafficTable({
                     ))}
                   </div>
                 )}
-              </div>
+              </details>
             );
           })}
 
@@ -509,7 +510,7 @@ export default function TrafficTable({
             <strong className="text-cyan-300">{items.length}</strong> chu kỳ
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className={`flex items-center gap-1 ${totalPages === 1 ? 'max-sm:hidden' : ''}`}>
             <button
               onClick={() => setCurrentPage(1)}
               disabled={currentPage === 1}

@@ -118,7 +118,7 @@ export default function SparklineCard({
 
   return (
     <div className="hud-panel hud-corners rounded-xl transition-all duration-200 overflow-hidden flex flex-col justify-between relative group">
-      <div className="p-2.5 sm:p-4 pb-1 sm:pb-2">
+      <div className="p-3 sm:p-4 sm:pb-2">
         <div className="flex items-center justify-between gap-1 mb-1 sm:mb-2">
           <span className="text-[11px] sm:text-[13px] font-mono font-bold text-cyan-200 uppercase tracking-wider truncate">
             {title}
@@ -174,7 +174,7 @@ export default function SparklineCard({
         )}
       </div>
 
-      <div className="w-full h-7 sm:h-14 relative mt-0.5 pointer-events-none overflow-hidden">
+      <div className="hidden sm:block w-full sm:h-14 relative mt-0.5 pointer-events-none overflow-hidden">
         <svg viewBox="0 0 320 75" preserveAspectRatio="none" className="w-full h-full block">
           <defs>
             <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">

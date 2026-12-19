@@ -408,9 +408,6 @@ export default function Sidebar({
                         <span>ONLINE 8s</span>
                       </div>
                     </div>
-                    <div className="text-[11px] text-slate-400 leading-tight">
-                      Đồng bộ tự động số lượt click theo thời gian thực
-                    </div>
                   </div>
                 </>
               )}

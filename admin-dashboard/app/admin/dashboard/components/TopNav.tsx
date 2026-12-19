@@ -122,7 +122,7 @@ export default function TopNav({
           </div>
           <div className="leading-tight">
             <span className="text-sm sm:text-base font-black text-white tracking-wider uppercase block">
-              LAMON ORBITAL
+              LAMON ADMIN
             </span>
             <span className="hidden sm:block text-[10px] text-cyan-200/85 font-mono tracking-[0.16em] uppercase">
               ANALYTICS HUD

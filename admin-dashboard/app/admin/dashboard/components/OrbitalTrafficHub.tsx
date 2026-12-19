@@ -1,27 +1,19 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
-import { Radio, Activity, ShieldCheck, Zap, ExternalLink } from 'lucide-react';
-import { AggregatedTotals, CHANNELS, ChannelConfig, ChannelKey, GroupedTrackingItem } from '../types';
+import { Radio, ExternalLink } from 'lucide-react';
+import { AggregatedTotals, CHANNELS, ChannelConfig, GroupedTrackingItem } from '../types';
 
 interface OrbitalTrafficHubProps {
   items: GroupedTrackingItem[];
   totals: AggregatedTotals;
   channels?: ChannelConfig[];
-  topSource: { name: string; key: ChannelKey; clicks: number; share: number };
-  peakItem: GroupedTrackingItem | null;
-  bestDayName?: string;
-  lastUpdated?: string;
 }
 
 export default function OrbitalTrafficHub({
   items,
   totals,
   channels = CHANNELS,
-  topSource,
-  peakItem,
-  bestDayName,
-  lastUpdated,
 }: OrbitalTrafficHubProps) {
   const [hoverIdx, setHoverIdx] = useState<number | null>(null);
 
@@ -57,12 +49,6 @@ export default function OrbitalTrafficHub({
           <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] animate-pulse" />
           <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-cyan-200">
             ORBITAL TRAFFIC COMMAND
-          </span>
-        </div>
-        <div className="flex items-center gap-2 text-[11px] sm:text-xs font-mono text-cyan-200">
-          <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-bold flex items-center gap-1">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            SYNC {lastUpdated || 'LIVE'}
           </span>
         </div>
       </div>
@@ -103,7 +89,7 @@ export default function OrbitalTrafficHub({
 
           {/* Center Orbital Ring */}
           <div className="col-span-2 sm:col-span-1 order-1 sm:order-2 flex items-center justify-center my-1">
-            <div className="relative w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center">
+            <div className="relative w-36 h-36 sm:w-48 sm:h-48 flex items-center justify-center">
               {/* Outer dashed orbital ring */}
               <svg viewBox="0 0 180 180" className="absolute inset-0 w-full h-full animate-hud-spin">
                 <circle
@@ -133,7 +119,7 @@ export default function OrbitalTrafficHub({
               </svg>
 
               {/* Inner glowing core */}
-              <div className="relative w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-[#040d21]/95 border border-cyan-400/55 shadow-[0_0_28px_rgba(34,211,238,0.28)] flex flex-col items-center justify-center text-center px-2">
+              <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#040d21]/95 border border-cyan-400/55 shadow-[0_0_28px_rgba(34,211,238,0.28)] flex flex-col items-center justify-center text-center px-2">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-200">
                   TOTAL CLICKS
                 </span>
@@ -210,7 +196,7 @@ export default function OrbitalTrafficHub({
                   onMouseEnter={() => setHoverIdx(idx)}
                   onMouseLeave={() => setHoverIdx(null)}
                   title={`${bar.label}: ${bar.total.toLocaleString()} clicks`}
-                  className="flex-1 min-w-[34px] flex flex-col items-center justify-end cursor-pointer group"
+                  className={`${idx < recentBars.length - 7 ? 'hidden sm:flex' : 'flex'} flex-1 min-w-[34px] flex-col items-center justify-end cursor-pointer group`}
                 >
                   <span
                     className={`text-[11px] font-mono font-extrabold mb-1 tabular-nums transition ${
@@ -236,36 +222,10 @@ export default function OrbitalTrafficHub({
           </div>
         </div>
 
-        {/* Bottom Mini Telemetry Footer */}
-        <div className="grid grid-cols-3 gap-2 text-[11px] sm:text-xs font-mono">
-          <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-md px-2.5 py-1.5 truncate">
-            <span className="text-slate-300 block text-[10px] uppercase">TOP SOURCE</span>
-            <strong className="text-cyan-200">
-              {topSource.name} ({topSource.share}%)
-            </strong>
-          </div>
-          <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-md px-2.5 py-1.5 truncate">
-            <span className="text-slate-300 block text-[10px] uppercase">PEAK RECORD</span>
-            <strong className="text-amber-300">
-              {peakItem ? `${peakItem.total.toLocaleString()} (${peakItem.label})` : 'N/A'}
-            </strong>
-          </div>
-          <div className="bg-cyan-500/5 border border-cyan-500/20 rounded-md px-2.5 py-1.5 truncate">
-            <span className="text-slate-300 block text-[10px] uppercase">PRIME DAY</span>
-            <strong className="text-emerald-300 flex items-center gap-1">
-              <Zap className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="truncate">{bestDayName || 'Đang tính'}</span>
-            </strong>
-          </div>
-        </div>
       </div>
 
       {/* Quick Action Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-        <span className="flex items-center gap-1.5">
-          <Activity className="w-3.5 h-3.5 text-cyan-400" />
-          <span>Phổ lưu lượng {recentBars.length} chu kỳ gần nhất</span>
-        </span>
+      <div className="flex flex-wrap items-center justify-end gap-2 text-xs text-slate-300 max-sm:hidden">
         <a
           href="#dataTableSection"
           className="inline-flex items-center gap-1 text-cyan-300 hover:text-cyan-200 font-bold transition"
