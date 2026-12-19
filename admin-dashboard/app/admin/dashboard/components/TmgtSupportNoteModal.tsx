@@ -48,16 +48,16 @@ export function TmgtSupportNoteModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/75 backdrop-blur-sm sm:p-4"
       onClick={() => {
         if (!saving) onClose();
       }}
     >
       <div
-        className="hud-panel hud-corners w-full max-w-md rounded-xl overflow-hidden shadow-2xl border border-cyan-500/35"
+        className="hud-panel hud-corners w-full max-w-md rounded-xl overflow-hidden shadow-2xl border border-cyan-500/35 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-4 py-3 border-b border-cyan-500/20 flex items-center justify-between bg-[#040e24]/90">
+        <div className="relative max-sm:!justify-center max-sm:px-10 max-sm:text-center px-4 py-3 border-b border-cyan-500/20 flex items-center justify-between bg-[#040e24]/90">
           <div className="flex items-center gap-2 min-w-0">
             <StickyNote className="w-4 h-4 text-cyan-400 flex-shrink-0" />
             <h3 className="text-sm font-bold text-white truncate">
@@ -68,13 +68,13 @@ export function TmgtSupportNoteModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
+            className="max-sm:absolute max-sm:right-2 max-sm:top-1/2 max-sm:-translate-y-1/2 p-1 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 space-y-3">
+        <form onSubmit={handleSubmit} className="p-4 space-y-3 max-sm:flex-1 max-sm:flex max-sm:flex-col">
           <div className="px-3 py-2 rounded-lg bg-[#040c1f] border border-cyan-500/20 text-xs space-y-0.5">
             <div className="font-semibold text-white">{target.user.name}</div>
             {target.user.account && (
@@ -115,7 +115,7 @@ export function TmgtSupportNoteModal({
             />
           </div>
 
-          <div className="flex items-center justify-between gap-2 pt-1">
+          <div className="flex items-center justify-between gap-2 pt-1 max-sm:!mt-auto max-sm:[&_button]:h-10 max-sm:[&_button]:justify-center">
             {target.existingLog?.note ? (
               <button
                 type="button"
@@ -123,7 +123,7 @@ export function TmgtSupportNoteModal({
                 onClick={() => onSave('')}
                 className="px-2.5 py-1.5 rounded-lg border border-slate-700 text-xs text-slate-400 hover:text-rose-300 hover:border-rose-500/40 transition cursor-pointer"
               >
-                Xóa note
+                Xóa ghi chú
               </button>
             ) : (
               <span className="text-[11px] text-slate-400">Lưu xong sẽ tự đánh dấu Đã hỗ trợ</span>
@@ -144,7 +144,7 @@ export function TmgtSupportNoteModal({
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold transition cursor-pointer disabled:opacity-60"
               >
                 {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-                <span>Lưu lên Sheet</span>
+                <span>Lưu ghi chú</span>
               </button>
             </div>
           </div>

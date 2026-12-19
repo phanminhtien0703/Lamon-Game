@@ -79,18 +79,18 @@ export function TmgtFeatureGalleryModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5"
+      className="fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center sm:p-5"
       onClick={onClose}
     >
       <div
         className={`w-full ${
           hasImages ? 'max-w-5xl' : 'max-w-2xl'
-        } hud-panel hud-corners rounded-2xl overflow-hidden flex flex-col max-h-[90vh]`}
+        } hud-panel hud-corners rounded-2xl overflow-hidden flex flex-col sm:max-h-[90vh] max-sm:h-[100dvh] max-sm:max-w-none max-sm:rounded-none max-sm:border-0`}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Clean Header */}
-        <div className="px-4 sm:px-5 py-3.5 border-b border-cyan-500/20 flex items-center justify-between gap-3 bg-[#040c1f]">
-          <div className="flex flex-wrap items-center gap-2 min-w-0">
+        <div className="px-4 sm:px-5 py-3.5 border-b border-cyan-500/20 flex items-center justify-center sm:justify-between gap-3 bg-[#040c1f]">
+          <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2 min-w-0">
             <span className="px-2 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-mono font-bold text-[11px]">
               Ngày {feature.day}
             </span>
@@ -102,7 +102,7 @@ export function TmgtFeatureGalleryModal({
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="hidden sm:flex items-center gap-1.5 flex-shrink-0">
             {onCopyText && (
               <button
                 type="button"
@@ -114,7 +114,7 @@ export function TmgtFeatureGalleryModal({
                 }`}
               >
                 {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                <span className="hidden sm:inline">{isCopied ? 'Đã copy' : 'Copy mô tả'}</span>
+                <span className="hidden sm:inline">{isCopied ? 'Đã sao chép' : 'Sao chép mô tả'}</span>
               </button>
             )}
             {onEdit && (
@@ -280,6 +280,41 @@ export function TmgtFeatureGalleryModal({
               </div>
             )}
           </div>
+        </div>
+
+        {/* Footer (điện thoại) */}
+        <div className="sm:hidden flex items-center gap-2 p-3 border-t border-cyan-500/20 bg-[#040c1f] flex-shrink-0">
+          {onCopyText && (
+            <button
+              type="button"
+              onClick={() => onCopyText(summaryCopyText, copyId)}
+              className={`flex-1 h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer ${
+                isCopied
+                  ? 'bg-emerald-500/20 border-emerald-400/45 text-emerald-200'
+                  : 'bg-cyan-500/10 border-cyan-500/30 text-cyan-200'
+              }`}
+            >
+              {isCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              <span>{isCopied ? 'Đã sao chép' : 'Sao chép mô tả'}</span>
+            </button>
+          )}
+          {onEdit && (
+            <button
+              type="button"
+              onClick={() => {
+                onClose();
+                onEdit(feature);
+              }}
+              className="flex-1 h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer bg-indigo-500/15 border-indigo-400/40 text-indigo-200"
+            >
+              <Pencil className="w-4 h-4" />
+              <span>Sửa</span>
+            </button>
+          )}
+          <button type="button" onClick={onClose} className="flex-1 h-10 inline-flex items-center justify-center gap-1.5 rounded-lg border text-xs font-bold whitespace-nowrap cursor-pointer bg-[#040c1f] border-cyan-500/30 text-slate-200">
+            <X className="w-4 h-4" />
+            <span>Đóng</span>
+          </button>
         </div>
       </div>
     </div>

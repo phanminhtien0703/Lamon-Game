@@ -77,7 +77,7 @@ export function buildTmgtSheetCsvTable(
     case 'sheet_items':
       return {
         name: 'tmgt-vat-pham',
-        headers: ['Loại', 'Tên Vật Phẩm', 'Điểm Quy Đổi', 'Link Ảnh'],
+        headers: ['Loại', 'Tên Vật Phẩm', 'Điểm Quy Đổi', 'Liên Kết Ảnh'],
         rows: filtered.items.map((i) => [i.category, i.name, i.points, i.imageUrl]),
       };
     case 'sheet_servers':
@@ -93,7 +93,7 @@ export function buildTmgtSheetCsvTable(
     default:
       return {
         name: 'tmgt-acc-user',
-        headers: ['Nhân Vật', 'Tài Khoản', 'ID', 'Thiết Bị', 'Đăng Nhập Cuối', 'Ngày Chưa Vào', 'Tổng Nạp', 'Facebook', 'Zalo', 'Status'],
+        headers: ['Nhân Vật', 'Tài Khoản', 'ID', 'Thiết Bị', 'Đăng Nhập Cuối', 'Ngày Chưa Vào', 'Tổng Nạp', 'Facebook', 'Zalo', 'Trạng Thái'],
         rows: filtered.accounts.map((a) => [
           a.character,
           a.account,

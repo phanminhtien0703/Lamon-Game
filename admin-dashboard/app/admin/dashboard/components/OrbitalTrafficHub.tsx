@@ -48,7 +48,7 @@ export default function OrbitalTrafficHub({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee] animate-pulse" />
           <span className="text-xs sm:text-sm font-extrabold uppercase tracking-wider text-cyan-200">
-            ORBITAL TRAFFIC COMMAND
+            TRUNG TÂM LƯU LƯỢNG
           </span>
         </div>
       </div>
@@ -121,7 +121,7 @@ export default function OrbitalTrafficHub({
               {/* Inner glowing core */}
               <div className="relative w-28 h-28 sm:w-36 sm:h-36 rounded-full bg-[#040d21]/95 border border-cyan-400/55 shadow-[0_0_28px_rgba(34,211,238,0.28)] flex flex-col items-center justify-center text-center px-2">
                 <span className="text-[10px] font-bold uppercase tracking-widest text-cyan-200">
-                  TOTAL CLICKS
+                  TỔNG CLICK
                 </span>
                 <span className="text-2xl sm:text-3xl font-black font-mono text-white tracking-tight mt-0.5">
                   {totals.grandTotal.toLocaleString()}
@@ -159,7 +159,7 @@ export default function OrbitalTrafficHub({
           <div className="flex items-center gap-2">
             <Radio className="w-3.5 h-3.5 text-cyan-400 animate-pulse" />
             <span className="text-xs font-extrabold uppercase tracking-wider text-slate-100">
-              LIVE TRAFFIC WAVE
+              NHỊP TRUY CẬP TRỰC TIẾP
             </span>
           </div>
           <div className="text-xs font-mono text-cyan-200">

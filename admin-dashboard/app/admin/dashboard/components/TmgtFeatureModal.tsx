@@ -14,7 +14,6 @@ interface TmgtFeatureModalProps {
   canWrite: boolean;
   onClose: () => void;
   onSuccess: (freshData?: TmgtSheetsPayload, savedLabel?: string) => void | Promise<void>;
-  onOpenSetupGuide: () => void;
   /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
   onRowMismatch?: () => void;
 }
@@ -27,7 +26,6 @@ export function TmgtFeatureModal({
   canWrite,
   onClose,
   onSuccess,
-  onOpenSetupGuide,
   onRowMismatch,
 }: TmgtFeatureModalProps) {
   const [day, setDay] = useState('');
@@ -103,9 +101,9 @@ export function TmgtFeatureModal({
   const labelCls = TMGT_LABEL_CLS;
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="w-full max-w-lg hud-panel hud-corners rounded-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20">
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center sm:p-4">
+      <div className="w-full max-w-lg hud-panel hud-corners rounded-2xl p-4 sm:p-6 sm:max-h-[90vh] overflow-y-auto space-y-4 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:max-w-none max-sm:rounded-none max-sm:border-0 max-sm:flex max-sm:flex-col">
+        <div className="relative max-sm:!justify-center max-sm:px-10 max-sm:text-center flex items-center justify-between pb-3 border-b border-cyan-500/20">
           <div className="flex items-center gap-2">
             <CalendarClock className="w-4 h-4 text-amber-300" />
             <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
@@ -117,7 +115,7 @@ export function TmgtFeatureModal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="max-sm:absolute max-sm:right-2 max-sm:top-1/2 max-sm:-translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -125,14 +123,7 @@ export function TmgtFeatureModal({
 
         {!canWrite && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs flex items-center justify-between gap-2">
-            <span>Google Sheet đang ở chế độ Chỉ Đọc.</span>
-            <button
-              type="button"
-              onClick={onOpenSetupGuide}
-              className="px-2 py-1 rounded bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer"
-            >
-              Bật ghi Sheet
-            </button>
+            <span className="font-bold">Đang ở chế độ Chỉ Đọc, chưa thể lưu thay đổi.</span>
           </div>
         )}
 
@@ -143,7 +134,7 @@ export function TmgtFeatureModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3 max-sm:flex-1 max-sm:flex max-sm:flex-col">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label className={labelCls}>Ngày Mở Server *</label>
@@ -199,7 +190,7 @@ export function TmgtFeatureModal({
               />
             </div>
             <div>
-              <label className={labelCls}>Link Ảnh Banner (ngăn cách nhiều ảnh bằng |)</label>
+              <label className={labelCls}>Liên Kết Ảnh Bìa (ngăn cách nhiều ảnh bằng |)</label>
               <input
                 type="text"
                 value={imageUrl}
@@ -221,7 +212,7 @@ export function TmgtFeatureModal({
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-cyan-500/20">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-cyan-500/20 max-sm:[&>button]:flex-1 max-sm:!mt-auto max-sm:[&_button]:h-10 max-sm:[&_button]:justify-center">
             <button
               type="button"
               onClick={onClose}
@@ -235,7 +226,7 @@ export function TmgtFeatureModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_14px_rgba(34,211,238,0.35)] cursor-pointer disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              <span>{mode === 'add' ? 'Thêm Lên Sheet' : 'Lưu Thay Đổi'}</span>
+              <span>{mode === 'add' ? 'Thêm Mới' : 'Lưu Thay Đổi'}</span>
             </button>
           </div>
         </form>

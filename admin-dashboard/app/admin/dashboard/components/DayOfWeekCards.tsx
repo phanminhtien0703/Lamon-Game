@@ -35,7 +35,7 @@ export default function DayOfWeekCards({ days, bestDay }: DayOfWeekCardsProps) {
           </div>
         </div>
         <span className="text-xs font-semibold text-emerald-600 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-full hidden sm:inline">
-          Ngày tốt nhất: {bestDay?.name} (~{bestDay?.avgClicks} clicks/ngày)
+          Ngày tốt nhất: {bestDay?.name} (~{bestDay?.avgClicks} click/ngày)
         </span>
       </div>
 
@@ -63,7 +63,7 @@ export default function DayOfWeekCards({ days, bestDay }: DayOfWeekCardsProps) {
                 </span>
                 {isBest && (
                   <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-amber-200 text-amber-900 font-extrabold uppercase">
-                    HOT
+                    SÔI ĐỘNG
                   </span>
                 )}
               </div>
@@ -73,7 +73,7 @@ export default function DayOfWeekCards({ days, bestDay }: DayOfWeekCardsProps) {
                   ~{item.avgClicks}
                 </span>
                 <span className="text-[11px] text-slate-400 block font-medium">
-                  clicks/ngày
+                  click/ngày
                 </span>
               </div>
 

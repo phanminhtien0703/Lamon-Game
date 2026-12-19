@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, ExternalLink, Eye, EyeOff, ShieldAlert, Smartphone, Sparkles } from 'lucide-react';
+import { ArrowUpDown, Clock, ExternalLink, Eye, EyeOff, ShieldAlert, Smartphone, Sparkles, Users } from 'lucide-react';
 import type { TmgtAccountUser, TmgtSheetKey } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar } from './TmgtPaginationBar';
+import { TmgtSelect, LIST_HEADER_CLS, LIST_CONTROL_CLS } from './TmgtSelect';
 import { ACCOUNT_STATUS_OPTIONS, accountStatusStyle, isInactivityTracked } from '@/lib/tmgtAccountStatus';
 
 function StatusSelect({
@@ -72,8 +73,8 @@ interface TmgtAccountsTabProps {
   renderHudKpiCard: (opts: {
     title: string;
     value: string | number;
-    badge: string;
-    subtext: string;
+    badge?: string;
+    subtext?: string;
     accent?: 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
     icon?: React.ReactNode;
   }) => React.ReactNode;
@@ -127,155 +128,116 @@ export function TmgtAccountsTab({
         {renderHudKpiCard({
           title: 'Tổng Tài Khoản',
           value: totalAccounts,
-          badge: 'TÀI KHOẢN',
-          subtext: 'Hồ sơ người chơi VIP',
           accent: 'cyan',
+          icon: <Users className="w-3.5 h-3.5" />,
         })}
         {renderHudKpiCard({
-          title: 'User < 10 ngày',
+          title: 'Dưới 10 ngày',
           value: accountStats.lt10,
           badge: `${Math.round((accountStats.lt10 / accountStats.total) * 100)}%`,
-          subtext: 'Hoạt động ổn định gần đây',
           accent: 'emerald',
           icon: <Sparkles className="w-3.5 h-3.5" />,
         })}
         {renderHudKpiCard({
-          title: 'User ≥ 10 và < 15 ngày',
+          title: '10 – 14 ngày',
           value: accountStats.gte10,
           badge: `${Math.round((accountStats.gte10 / accountStats.total) * 100)}%`,
-          subtext: 'Cần chú ý nhắc đăng nhập',
           accent: 'amber',
+          icon: <Clock className="w-3.5 h-3.5" />,
         })}
         {renderHudKpiCard({
-          title: 'User ≥ 15 ngày',
+          title: 'Từ 15 ngày',
           value: accountStats.gte15,
           badge: `${Math.round((accountStats.gte15 / accountStats.total) * 100)}%`,
-          subtext: 'Nguy cơ nghỉ game cao',
           accent: 'rose',
           icon: <ShieldAlert className="w-3.5 h-3.5" />,
         })}
       </div>
 
-      <div className="hud-panel hud-corners rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {[
-            { key: 'all', label: `Tất cả (${totalAccounts})` },
-            { key: 'lt10', label: `User < 10 ngày (${accountStats.lt10})` },
-            { key: 'gte10', label: `User ≥ 10 và < 15 ngày (${accountStats.gte10})` },
-            { key: 'gte15', label: `User ≥ 15 ngày (${accountStats.gte15})` },
-          ].map((f) => (
-            <button
-              key={f.key}
-              type="button"
-              onClick={() => onChangeFilter(f.key as 'all' | 'lt10' | 'gte10' | 'gte15')}
-              className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-                accountFilter === f.key
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
-              }`}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex items-center gap-1.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg px-2.5 py-1.5 text-xs">
-            <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-            <select
-              value={accountSort}
-              onChange={(e) =>
-                onChangeSort(
-                  e.target.value as 'default' | 'newest' | 'topup_desc' | 'inactive_desc' | 'inactive_asc'
-                )
-              }
-              className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-            >
-              <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-              <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
-              <option value="topup_desc" className="bg-[#06132b]">Nạp cao nhất</option>
-              <option value="inactive_asc" className="bg-[#06132b]">Mới đăng nhập gần đây</option>
-              <option value="inactive_desc" className="bg-[#06132b]">Lâu chưa vào nhất</option>
-            </select>
-          </div>
-
-          <button
-            type="button"
-            onClick={onTogglePasswords}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#040c1f] border border-cyan-500/30 text-xs font-bold text-cyan-200 hover:bg-cyan-500/15 transition cursor-pointer"
-          >
-            {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            <span>{showPasswords ? 'Ẩn MK' : 'Hiện MK'}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={cleaningSheet}
-            onClick={onCleanupEmptyRows}
-            title="Xóa các dòng trống định dạng thừa ở cuối sheet Acc User (chừa sẵn 30 dòng đệm an toàn)"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-400/35 text-xs font-bold text-emerald-200 transition cursor-pointer disabled:opacity-50"
-          >
-            <Sparkles className={`w-3.5 h-3.5 ${cleaningSheet ? 'animate-spin' : ''}`} />
-            <span>{cleaningSheet ? 'Đang dọn...' : 'Dọn dòng trống'}</span>
-          </button>
-        </div>
-      </div>
-
-      <div className="hud-panel hud-corners rounded-xl p-3.5 flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-mono font-bold text-cyan-200 uppercase mr-1">Status</span>
-        {[
-          { key: 'all', label: 'Tất cả', count: allAccounts.length },
-          ...statusOptions.map((o) => ({
-            key: o,
-            label: o,
-            count: allAccounts.filter((a) => a.status === o).length,
-          })),
-        ].map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            onClick={() => onChangeStatusFilter(f.key)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer ${
-              statusFilter === f.key
-                ? 'bg-cyan-500 text-slate-950'
-                : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
-            }`}
-          >
-            {f.label} ({f.count})
-          </button>
-        ))}
-      </div>
-
       <div className="hud-panel hud-corners rounded-xl overflow-hidden">
+        <div className={LIST_HEADER_CLS}>
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+            <TmgtSelect
+              icon={<Clock className="w-3.5 h-3.5 text-cyan-400" />}
+              label="Lọc theo số ngày chưa vào"
+              value={accountFilter}
+              onChange={onChangeFilter}
+              options={[
+                { value: 'all', label: `Mọi số ngày (${totalAccounts})` },
+                { value: 'lt10', label: `Dưới 10 ngày (${accountStats.lt10})` },
+                { value: 'gte10', label: `10–14 ngày (${accountStats.gte10})` },
+                { value: 'gte15', label: `Từ 15 ngày (${accountStats.gte15})` },
+              ]}
+              className="col-span-2"
+            />
+            <TmgtSelect
+              icon={<Users className="w-3.5 h-3.5 text-cyan-400" />}
+              label="Lọc theo trạng thái"
+              value={statusFilter}
+              onChange={onChangeStatusFilter}
+              options={[
+                { value: 'all', label: `Mọi trạng thái (${allAccounts.length})` },
+                ...statusOptions.map((o) => ({ value: o as string, label: `${o} (${allAccounts.filter((acc) => acc.status === o).length})` })),
+              ]}
+              className="col-span-2"
+            />
+            <TmgtSelect
+              icon={<ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />}
+              label="Sắp xếp"
+              value={accountSort}
+              onChange={onChangeSort}
+              options={[
+                { value: 'default', label: 'Thứ tự gốc' },
+                { value: 'newest', label: 'Mới thêm gần nhất' },
+                { value: 'topup_desc', label: 'Nạp cao nhất' },
+                { value: 'inactive_asc', label: 'Mới đăng nhập gần đây' },
+                { value: 'inactive_desc', label: 'Lâu chưa vào nhất' },
+              ]}
+              className="col-span-2"
+            />
+            <button type="button" onClick={onTogglePasswords} className={`${LIST_CONTROL_CLS} justify-center hover:bg-cyan-500/15 transition cursor-pointer`}>
+              {showPasswords ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              <span>{showPasswords ? 'Ẩn MK' : 'Hiện MK'}</span>
+            </button>
+            <button
+              type="button"
+              disabled={cleaningSheet}
+              onClick={onCleanupEmptyRows}
+              title="Xóa các dòng trống định dạng thừa ở cuối Tài Khoản User (chừa sẵn 30 dòng đệm an toàn)"
+              className={`${LIST_CONTROL_CLS} justify-center !text-emerald-200 !border-emerald-400/35 hover:bg-emerald-500/15 transition cursor-pointer disabled:opacity-50`}
+            >
+              <Sparkles className={`w-3.5 h-3.5 ${cleaningSheet ? 'animate-spin' : ''}`} />
+              <span>{cleaningSheet ? 'Đang dọn...' : 'Dọn dòng trống'}</span>
+            </button>
+          </div>
+        </div>
+
         {/* Mobile Cards */}
         <div className="block md:hidden divide-y divide-cyan-500/15">
           {pagedAccounts.map((a, idx) => {
             const { server } = extractServerTag(a.character);
+            const shortName = a.character.split(/\s*-\s*S\d+\b/i)[0] || a.character;
             return (
-              <div key={`${a.account}-${idx}`} className="p-3.5 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      {server && (
-                        <span className="text-[10px] font-mono font-black px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                          {server}
-                        </span>
-                      )}
-                      <span className="font-bold text-white text-sm truncate">{a.character}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      {renderCopyBtn(a.account, `m-acc-${idx}`, `TK: ${a.account}`)}
-                      {a.characterId && renderCopyBtn(a.characterId, `m-id-${idx}`, `ID: ${a.characterId}`)}
-                    </div>
-                  </div>
-                  <div className="flex flex-col items-end gap-1 flex-shrink-0">
-                    {a.totalTopup && (
-                      <span className="text-xs font-mono font-black text-emerald-300">{a.totalTopup}</span>
+              <div key={`${a.account}-${idx}`} className="p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {server && (
+                      <span className="text-[11px] font-mono font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35 flex-shrink-0">
+                        {server}
+                      </span>
                     )}
-                    <div className="flex items-center gap-1">
-                      {renderCrudButtons('accounts', a.rowIndex, a.character || a.account, () => onEditAccount(a), true)}
-                    </div>
+                    <span className="font-bold text-white text-[15px] truncate" title={a.character}>
+                      {shortName}
+                    </span>
                   </div>
+                  {a.totalTopup && (
+                    <span className="font-mono text-[15px] font-black text-emerald-300 flex-shrink-0">{a.totalTopup}</span>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 [&_button]:min-h-[28px] [&_button]:px-2">
+                  {renderCopyBtn(a.account, `m-acc-${idx}`, `TK: ${a.account}`)}
+                  {a.characterId && renderCopyBtn(a.characterId, `m-id-${idx}`, `ID: ${a.characterId}`)}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
@@ -300,7 +262,7 @@ export function TmgtAccountsTab({
                           : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
                       }`}
                     >
-                      {a.daysInactive}d chưa vào
+                      {a.daysInactive} ngày chưa vào
                     </span>
                   )}
                   {a.password && (
@@ -313,14 +275,14 @@ export function TmgtAccountsTab({
                   )}
                 </div>
 
-                {(a.facebook || a.zalo) && (
-                  <div className="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-2 text-xs min-w-0">
                     {a.facebook && (
                       <a
                         href={a.facebook}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-cyan-300 font-bold"
+                        className="inline-flex items-center gap-1 h-9 text-cyan-300 font-bold"
                       >
                         <span>Facebook</span>
                         <ExternalLink className="w-3 h-3" />
@@ -328,7 +290,10 @@ export function TmgtAccountsTab({
                     )}
                     {a.zalo && renderCopyBtn(a.zalo, `m-zalo-${idx}`, `Zalo: ${a.zalo}`)}
                   </div>
-                )}
+                  <div className="flex items-center gap-1.5 flex-shrink-0 [&_button]:w-9 [&_button]:h-9 [&_button]:grid [&_button]:place-items-center">
+                    {renderCrudButtons('accounts', a.rowIndex, a.character || a.account, () => onEditAccount(a), true)}
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -338,14 +303,14 @@ export function TmgtAccountsTab({
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-center border-collapse">
             <thead>
-              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
+              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase whitespace-nowrap">
                 <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
                 <th className="py-3 px-4 text-center">Mật Khẩu</th>
                 <th className="py-3 px-4 text-center">Thiết Bị</th>
                 <th className="py-3 px-4 text-center">Đăng Nhập Cuối</th>
                 <th className="py-3 px-4 text-center">Tổng Nạp</th>
                 <th className="py-3 px-4 text-center">Liên Hệ</th>
-                <th className="py-3 px-4 text-center">Status</th>
+                <th className="py-3 px-4 text-center">Trạng Thái</th>
                 <th className="py-3 px-4 text-center w-24">Thao Tác</th>
               </tr>
             </thead>
@@ -406,10 +371,10 @@ export function TmgtAccountsTab({
                           }`}
                         >
                           {a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                            ? `< 10 NGÀY • ${a.daysInactive}d`
+                            ? `< 10 NGÀY • ${a.daysInactive} ngày`
                             : a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                            ? `≥ 15 NGÀY • ${a.daysInactive}d`
-                            : `10–14 NGÀY • ${a.daysInactive}d`}
+                            ? `≥ 15 NGÀY • ${a.daysInactive} ngày`
+                            : `10–14 NGÀY • ${a.daysInactive} ngày`}
                         </span>
                       )}
                     </td>

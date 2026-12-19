@@ -115,4 +115,4 @@ export class TmgtRowMismatchError extends Error {
 }
 
 export const ROW_MISMATCH_MESSAGE =
-  'Google Sheet vừa thay đổi (có dòng bị chèn/xóa) nên không còn khớp bản ghi bạn chọn — chưa có gì bị ghi. Dữ liệu đang được tải lại, hãy kiểm tra rồi thao tác lại.';
+  'Dữ liệu vừa thay đổi (có dòng bị chèn/xóa) nên không còn khớp bản ghi bạn chọn — chưa có gì bị ghi. Dữ liệu đang được tải lại, hãy kiểm tra rồi thao tác lại.';

@@ -35,9 +35,9 @@ export function TmgtCrudRechargeSyncPanel({
             <Users className="w-4 h-4 text-emerald-300" />
           </div>
           <div>
-            <div className="text-xs font-bold text-white">Đồng thời thêm sang sheet Acc User</div>
+            <div className="text-xs font-bold text-white">Đồng thời thêm sang Tài Khoản User</div>
             <div className="text-[11px] text-slate-400">
-              Tự copy Nhân vật, Tài khoản, ID (Tổng nạp tự động theo công thức XLOOKUP)
+              Tự chép Nhân vật, Tài khoản, ID (Tổng nạp tự tính)
             </div>
           </div>
         </div>
@@ -55,7 +55,7 @@ export function TmgtCrudRechargeSyncPanel({
 
       {charIdAlreadyExists && (
         <div className="text-[11px] font-mono text-amber-200 bg-amber-500/10 border border-amber-400/35 rounded-lg px-2.5 py-1.5">
-          Lưu ý: ID nhân vật &ldquo;{characterId.trim()}&rdquo; đã có trong sheet Acc User (tắt nút trên nếu không muốn
+          Lưu ý: ID nhân vật &ldquo;{characterId.trim()}&rdquo; đã có trong Tài Khoản User (tắt nút trên nếu không muốn
           thêm trùng).
         </div>
       )}
@@ -63,7 +63,7 @@ export function TmgtCrudRechargeSyncPanel({
       {syncToAccUser && (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-2 border-t border-cyan-500/15">
           <TmgtLabeledInput
-            label="Mật Khẩu (Acc User)"
+            label="Mật Khẩu (Tài Khoản User)"
             value={accountForm.password}
             onChange={(password) => onAccountChange({ password })}
             placeholder="Tuỳ chọn"
@@ -77,12 +77,12 @@ export function TmgtCrudRechargeSyncPanel({
           />
           <TmgtFormulaReadout
             box="inset"
-            label="Số Ngày Chưa Vào (Công thức Sheet)"
+            label="Số Ngày Chưa Vào (Tự tính)"
             valueCls="text-xs text-cyan-300"
             value="Tự tính theo ngày đăng nhập cuối"
           />
           <TmgtLabeledInput
-            label="Link Facebook"
+            label="Liên Kết Facebook"
             value={accountForm.facebook}
             onChange={(facebook) => onAccountChange({ facebook })}
             placeholder="Tuỳ chọn"
@@ -98,7 +98,7 @@ export function TmgtCrudRechargeSyncPanel({
 
       <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between gap-2">
         <div className="text-[11px] text-slate-300">
-          <span className="font-bold text-cyan-200">Gắn User vào sheet Ngày Mở Server:</span>{' '}
+          <span className="font-bold text-cyan-200">Gắn User vào Ngày Mở Server:</span>{' '}
           {detectedServerCode ? (
             <span className="font-mono text-emerald-300 font-bold">→ Server {detectedServerCode}</span>
           ) : (

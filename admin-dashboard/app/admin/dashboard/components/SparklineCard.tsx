@@ -118,8 +118,8 @@ export default function SparklineCard({
 
   return (
     <div className="hud-panel hud-corners rounded-xl transition-all duration-200 overflow-hidden flex flex-col justify-between relative group">
-      <div className="p-3 sm:p-4 sm:pb-2">
-        <div className="flex items-center justify-between gap-1 mb-1 sm:mb-2">
+      <div className="p-3 sm:p-4 sm:pb-2 flex-1 flex flex-col items-center justify-center text-center">
+        <div className="flex flex-wrap items-center justify-center gap-1.5 mb-1 sm:mb-2 max-w-full">
           <span className="text-[11px] sm:text-[13px] font-mono font-bold text-cyan-200 uppercase tracking-wider truncate">
             {title}
           </span>
@@ -158,7 +158,7 @@ export default function SparklineCard({
           )}
         </div>
 
-        <div className="flex items-baseline gap-1 sm:gap-2 mt-0.5 sm:mt-1">
+        <div className="flex items-baseline justify-center gap-1 sm:gap-2 mt-0.5 sm:mt-1 max-w-full">
           <span className="text-xl sm:text-3xl font-black font-mono text-white tracking-tight tabular-nums">
             {value}
           </span>
@@ -170,7 +170,7 @@ export default function SparklineCard({
         </div>
 
         {subtext && (
-          <div className="text-[10.5px] sm:text-xs text-slate-300 mt-1 sm:mt-1.5 truncate">{subtext}</div>
+          <div className="max-w-full text-[10.5px] sm:text-xs text-slate-300 mt-1 sm:mt-1.5 truncate">{subtext}</div>
         )}
       </div>
 

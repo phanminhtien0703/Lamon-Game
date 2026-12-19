@@ -13,9 +13,8 @@ export async function GET() {
     return NextResponse.json(data);
   } catch (error: unknown) {
     console.error('Fetch tracking stats error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Không thể truy xuất dữ liệu Google Sheets', details: message },
+      { error: 'Không thể truy xuất dữ liệu' },
       { status: 500 }
     );
   }

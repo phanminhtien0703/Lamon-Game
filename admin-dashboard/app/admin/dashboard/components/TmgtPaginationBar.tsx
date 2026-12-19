@@ -46,14 +46,14 @@ export function TmgtPaginationBar({
   };
 
   return (
-    <div className="px-4 py-3 border-t border-cyan-500/20 bg-[#040c1f]/80 flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+    <div className="px-4 py-3 border-t border-cyan-500/20 bg-[#040c1f]/80 flex flex-wrap items-center justify-center sm:justify-between gap-2 text-xs font-mono">
       <span className="text-slate-300">
         Hiển thị <strong className="text-white">{currentCount}</strong> /{' '}
         <strong className="text-cyan-300">{totalCount}</strong> dòng • Trang{' '}
         <strong className="text-white">{page}</strong>/{totalPages}
       </span>
 
-      <div className="flex items-center gap-1">
+      <div className={`flex items-center gap-1 ${totalPages <= 1 ? 'max-sm:hidden' : ''}`}>
         <button
           type="button"
           onClick={() => onPageChange(Math.max(1, page - 1))}

@@ -12,7 +12,6 @@ import type {
 } from '@/lib/tmgtSheets';
 import {
   TmgtCrudModal,
-  TmgtSetupModal,
   TmgtDeleteConfirmModal,
   TmgtRedemptionDetailModal,
   TmgtAddRedemptionModal,
@@ -120,7 +119,6 @@ export default function TmgtSheetsView({
   const [crudOpen, setCrudOpen] = useState(false);
   const [crudMode, setCrudMode] = useState<'add' | 'edit'>('add');
   const [crudTarget, setCrudTarget] = useState<CrudTargetRecord | null>(null);
-  const [setupOpen, setSetupOpen] = useState(false);
   const [redemptionHistoryRowIndex, setRedemptionHistoryRowIndex] = useState<number | null>(null);
   const [addRedemptionUser, setAddRedemptionUser] = useState<TmgtRechargeUser | null>(null);
   const [featureModalOpen, setFeatureModalOpen] = useState(false);
@@ -146,13 +144,10 @@ export default function TmgtSheetsView({
     },
     []
   );
-
-  const openSetupGuide = useCallback(() => setSetupOpen(true), []);
-
   const fetchSheets = useCallback(async (isManual = false) => {
     if (isManual) setRefreshing(true);
     try {
-      let lastErrMsg = 'Không thể tải dữ liệu từ Google Sheets';
+      let lastErrMsg = 'Không thể tải dữ liệu';
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
           const res = await fetch(`/api/admin/tmgt-sheets?_t=${Date.now()}`, { cache: 'no-store' });
@@ -175,7 +170,7 @@ export default function TmgtSheetsView({
       }
       throw new Error(lastErrMsg);
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Lỗi kết nối Google Sheets');
+      setError(err instanceof Error ? err.message : 'Lỗi kết nối dữ liệu');
     } finally {
       setLoading(false);
       if (isManual) setRefreshing(false);
@@ -202,7 +197,6 @@ export default function TmgtSheetsView({
     applyFreshData,
     refetch: refetchSheets,
     setMutationError,
-    openSetupGuide,
     showSuccessToast,
     activeSheetLabel: activeMeta.label,
   });
@@ -250,7 +244,7 @@ export default function TmgtSheetsView({
   useEffect(() => setAccountPage(1), [search, accountFilter, accountSort, accountStatusFilter]);
 
   /**
-   * Quick status change from the Acc User table. The UI updates instantly and the sheet write (column K only,
+   * Quick status change from the Tài Khoản User table. The UI updates instantly and the sheet write (column K only,
    * other cells are null = untouched) is queued, so many users can be changed back-to-back without waiting.
    */
   const handleChangeAccountStatus = useCallback(
@@ -293,9 +287,8 @@ export default function TmgtSheetsView({
           const json = await res.json().catch(() => ({}));
           if (!res.ok) {
             setRowStatus(previous);
-            if (json?.code === 'READONLY_NO_CREDENTIALS') setSetupOpen(true);
             if (json?.code === ROW_MISMATCH_CODE) void fetchSheets(true);
-            setMutationError(json?.error || 'Không thể cập nhật trạng thái lên Google Sheet.');
+            setMutationError(json?.error || 'Không thể cập nhật trạng thái.');
             return;
           }
           showSuccessToast('edit', 'Đã cập nhật trạng thái', `${acc.character || acc.account}: ${status}`);
@@ -462,7 +455,6 @@ export default function TmgtSheetsView({
         data={data}
         refreshing={refreshing}
         onAdd={openAddModal}
-        onOpenSetupGuide={openSetupGuide}
         onRefresh={refetchSheets}
         onExportCsv={handleExportCurrentCsv}
         onBackToDashboard={onBackToDashboard}
@@ -482,15 +474,13 @@ export default function TmgtSheetsView({
       {mutationError && (
         <TmgtMutationErrorBanner
           message={mutationError}
-          showSetupGuide={Boolean(data && !data.canWrite)}
-          onOpenSetupGuide={openSetupGuide}
           onDismiss={() => setMutationError(null)}
         />
       )}
 
       {loading && !data ? (
         <div className="hud-panel hud-corners rounded-xl py-16 text-center text-xs sm:text-sm font-mono text-cyan-200">
-          ĐANG ĐỒNG BỘ DỮ LIỆU TỪ GOOGLE SHEETS...
+          ĐANG TẢI...
         </div>
       ) : data ? (
         <>
@@ -533,7 +523,6 @@ export default function TmgtSheetsView({
               onToggleSort={() => setServerSort((s) => (s === 'newest' ? 'oldest' : 'newest'))}
               copiedKey={copiedKey}
               onCopyText={handleCopy}
-              renderHudKpiCard={renderHudKpiCard}
               renderCopyBtn={renderCopyBtn}
               renderCrudButtons={renderCrudButtons}
               onEditServer={(sv) => openEditModal({ sheet: 'servers', data: sv })}
@@ -637,7 +626,7 @@ export default function TmgtSheetsView({
           const targetDesc = savedLabel ? `"${savedLabel}"` : 'bản ghi';
           if (crudMode === 'add') {
             const parts: string[] = [];
-            if (extra?.syncedAccUser) parts.push('Acc User');
+            if (extra?.syncedAccUser) parts.push('Tài Khoản User');
             if (extra?.syncedServer) parts.push(`Server ${extra.syncedServer}`);
             const syncMsg = parts.length ? ` (đã đồng bộ sang ${parts.join(' & ')})` : '';
             showSuccessToast('add', 'Thêm mới thành công', `Đã thêm ${targetDesc} vào ${activeMeta.label}${syncMsg}.`);
@@ -645,7 +634,6 @@ export default function TmgtSheetsView({
             showSuccessToast('edit', 'Cập nhật thành công', `Đã lưu thay đổi cho ${targetDesc} trong ${activeMeta.label}.`);
           }
         }}
-        onOpenSetupGuide={openSetupGuide}
         onRowMismatch={refetchSheets}
       />
 
@@ -663,15 +651,11 @@ export default function TmgtSheetsView({
           showSuccessToast(
             isAdd ? 'add' : 'edit',
             isAdd ? 'Đã thêm mốc tính năng' : 'Đã cập nhật mốc tính năng',
-            `Đã lưu ${desc} vào Google Sheet.`
+            `Đã lưu ${desc} thành công.`
           );
         }}
-        onOpenSetupGuide={openSetupGuide}
         onRowMismatch={refetchSheets}
       />
-
-      <TmgtSetupModal open={setupOpen} onClose={() => setSetupOpen(false)} />
-
       <TmgtDeleteConfirmModal
         open={Boolean(deleteTarget)}
         sheetKey={deleteTarget?.sheet}
@@ -702,7 +686,6 @@ export default function TmgtSheetsView({
           await applyFreshData(freshData);
           showSuccessToast(variant, title, detail);
         }}
-        onOpenSetupGuide={openSetupGuide}
         onRowMismatch={refetchSheets}
       />
 
@@ -720,7 +703,6 @@ export default function TmgtSheetsView({
             `Đã thêm ${slotLabel} (${pointsValue} điểm) cho "${targetName}".`
           );
         }}
-        onOpenSetupGuide={openSetupGuide}
         onRowMismatch={refetchSheets}
       />
 

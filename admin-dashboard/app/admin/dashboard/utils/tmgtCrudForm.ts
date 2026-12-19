@@ -5,6 +5,7 @@ import type {
   TmgtAccountUser,
   TmgtSheetKey,
 } from '@/lib/tmgtSheets';
+import { joinRedemptionNote, redemptionTimestamp } from '@/lib/redemptionNote';
 import { rowMatchFor, type TmgtRowMatch } from '@/lib/tmgtRowMatch';
 import { DEFAULT_ACCOUNT_STATUS } from '@/lib/tmgtAccountStatus';
 
@@ -33,6 +34,9 @@ export interface ServerForm {
 export interface RedemptionEntry {
   value: string;
   note: string;
+  /** Ngày đổi đã lưu; dòng mới thêm sẽ được đóng dấu khi lưu. */
+  date?: string;
+  isNew?: boolean;
 }
 
 export interface RechargeForm {
@@ -45,7 +49,7 @@ export interface RechargeForm {
   syncToServerSheet: boolean;
 }
 
-/** Also holds the extra Acc User fields typed in the recharge "sync to Acc User" panel. */
+/** Also holds the extra Tài Khoản User fields typed in the recharge "sync to Tài Khoản User" panel. */
 export interface AccountForm {
   character: string;
   account: string;
@@ -72,7 +76,7 @@ const MIN_REDEMPTION_SLOTS = 14;
 const MIN_SERVER_USER_SLOTS = 4;
 const DEFAULT_DEVICE = 'Android';
 
-export const emptyRedemptionEntry = (): RedemptionEntry => ({ value: '', note: '' });
+export const emptyRedemptionEntry = (): RedemptionEntry => ({ value: '', note: '', isNew: true });
 
 export const initItemForm = (d: TmgtExchangeItem | undefined, categories: string[]): ItemForm => ({
   category: d?.category || categories[0] || '',
@@ -94,7 +98,7 @@ export const initRechargeForm = (d: TmgtRechargeUser | undefined, mode: CrudMode
   topup: d?.totalTopup || '',
   entries:
     d?.redemptions && d.redemptions.length > 0
-      ? d.redemptions.map((r) => ({ value: r.value === '—' ? '' : r.value, note: r.note || '' }))
+      ? d.redemptions.map((r) => ({ value: r.value === '—' ? '' : r.value, note: r.note || '', date: r.date }))
       : [emptyRedemptionEntry()],
   syncToAccUser: mode === 'add',
   syncToServerSheet: mode === 'add',
@@ -155,8 +159,12 @@ export function buildRechargeNotes(f: RechargeForm, maxSlots: number): Record<nu
   const cleaned = filledEntries(f.entries);
   const slotCount = Math.max(maxSlots, cleaned.length);
   const notesMap: Record<number, string> = {};
+  const now = redemptionTimestamp();
   for (let i = 0; i < slotCount; i++) {
-    notesMap[REDEMPTION_START_COL + i] = cleaned[i]?.note.trim() || '';
+    const entry = cleaned[i];
+    notesMap[REDEMPTION_START_COL + i] = entry
+      ? joinRedemptionNote(entry.note, entry.date || (entry.isNew ? now : undefined))
+      : '';
   }
   return notesMap;
 }

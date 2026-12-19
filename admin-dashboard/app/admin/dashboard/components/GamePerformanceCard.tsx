@@ -169,7 +169,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
             <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
               <span>Hiệu Quả 4 Game Lamon</span>
               <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-200 border border-cyan-400/35">
-                4 ACTIVE
+                4 GAME
               </span>
             </h3>
             <p className="text-xs text-slate-300 mt-0.5">
@@ -281,7 +281,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
                 <div>
                   <div className="text-[10px] text-slate-300 uppercase">Lượt tải</div>
                   <div className="text-sm font-black text-emerald-300">{game.downloads.toLocaleString()}</div>
-                  <div className="text-[10px] text-emerald-300">{game.cr}% CR</div>
+                  <div className="text-[10px] text-emerald-300">{game.cr}% tỷ lệ</div>
                 </div>
                 <div>
                   <div className="text-[10px] text-slate-300 uppercase">Nhận Code</div>
@@ -300,7 +300,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
           <thead>
             <tr className="bg-[#040c1f]/90 border-b border-cyan-500/20 text-[11px] sm:text-xs font-mono font-bold text-cyan-200 uppercase tracking-wider">
               <th className="py-3 px-4 sm:px-5 w-[300px]">Thứ Hạng &amp; Game</th>
-              <th className="py-3 px-4 w-[200px]">Lưu Lượng (Traffic)</th>
+              <th className="py-3 px-4 w-[200px]">Lưu Lượng</th>
               <th className="py-3 px-4 w-[140px]">Lượt Tải (CR%)</th>
               <th className="py-3 px-4 w-[160px]">Thiết Bị (APK / iOS)</th>
               <th className="py-3 px-4 w-[140px]">Nhận Code</th>
@@ -373,7 +373,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
                         {game.downloads.toLocaleString()}
                       </div>
                       <span className="text-[11px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 border border-emerald-400/30 inline-block mt-0.5">
-                        {game.cr}% CR
+                        {game.cr}% tỷ lệ
                       </span>
                     </div>
                   </td>
@@ -407,7 +407,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
                         target="_blank"
                         rel="noopener noreferrer"
                         className="px-2.5 py-1 rounded-md text-xs font-bold text-cyan-200 hover:text-white bg-cyan-500/10 hover:bg-cyan-500/25 border border-cyan-400/30 transition inline-flex items-center gap-1"
-                        title="Mở Landing Page game trực tiếp trên web"
+                        title="Mở trang giới thiệu game trực tiếp trên web"
                       >
                         <span>Web</span>
                         <ExternalLink className="w-3 h-3" />
@@ -450,7 +450,7 @@ export default function GamePerformanceCard({ items, grandTotal }: GamePerforman
           <span>Số liệu phân bổ theo khoảng ngày được lọc. Bấm Web, APK hoặc iOS để mở trực tiếp.</span>
         </div>
         <div className="text-slate-200 font-mono text-xs">
-          TOP GAME: <strong className="text-cyan-300 font-bold">{gamesData[0]?.name}</strong>
+          GAME DẪN ĐẦU: <strong className="text-cyan-300 font-bold">{gamesData[0]?.name}</strong>
         </div>
       </div>
     </div>

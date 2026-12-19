@@ -66,8 +66,8 @@ export const SHEET_TABS: TmgtSheetTabMeta[] = [
   {
     key: 'sheet_accounts',
     sheetKey: 'accounts',
-    label: 'Acc User',
-    shortLabel: 'Acc User',
+    label: 'Tài Khoản User',
+    shortLabel: 'Tài Khoản',
     code: 'TÀI KHOẢN',
     icon: Users,
     searchPlaceholder: ACCOUNT_SEARCH_PLACEHOLDER,

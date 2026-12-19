@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, ExternalLink, Image as ImageIcon, LayoutGrid, List } from 'lucide-react';
+import { ArrowUpDown, ExternalLink, Image as ImageIcon, LayoutGrid, List, Layers } from 'lucide-react';
 import type { TmgtExchangeItem, TmgtSheetKey } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar } from './TmgtPaginationBar';
+import { TmgtSelect, LIST_HEADER_CLS } from './TmgtSelect';
 
 function getItemRarity(points: number): {
   label: string;
@@ -61,8 +62,8 @@ interface TmgtItemsTabProps {
   renderHudKpiCard: (opts: {
     title: string;
     value: string | number;
-    badge: string;
-    subtext: string;
+    badge?: string;
+    subtext?: string;
     accent?: 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
     icon?: React.ReactNode;
   }) => React.ReactNode;
@@ -102,78 +103,49 @@ export function TmgtItemsTab({
         {renderHudKpiCard({
           title: 'Tổng Vật Phẩm',
           value: allItems.length,
-          badge: 'VẬT PHẨM',
-          subtext: 'Tổng số vật phẩm quy đổi',
           accent: 'cyan',
         })}
         {renderHudKpiCard({
           title: 'Số Nhóm Loại',
           value: categories.length,
-          badge: 'PHÂN LOẠI',
-          subtext: 'Phân loại danh mục game',
           accent: 'indigo',
         })}
         {renderHudKpiCard({
           title: 'Điểm Cao Nhất',
           value: Math.max(...allItems.map((i) => i.pointsNum), 0).toLocaleString(),
-          badge: 'CAO NHẤT',
-          subtext: 'Mốc quy đổi tối đa',
           accent: 'amber',
         })}
         {renderHudKpiCard({
           title: 'Có Hình Ảnh',
           value: `${allItems.filter((i) => i.imageUrl).length} / ${allItems.length}`,
-          badge: 'HÌNH ẢNH',
-          subtext: 'Vật phẩm đã gắn hình ảnh',
           accent: 'emerald',
         })}
       </div>
 
       <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-        <div className="p-3.5 sm:p-4 border-b border-cyan-500/20 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 lg:flex-wrap no-scrollbar">
-            <button
-              type="button"
-              onClick={() => onSelectCategory('ALL')}
-              className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer flex-shrink-0 ${
-                selectedCategory === 'ALL'
-                  ? 'bg-cyan-500 text-slate-950'
-                  : 'bg-[#040c1f] text-slate-200 border border-cyan-500/25 hover:text-white'
-              }`}
-            >
-              Tất cả ({allItems.length})
-            </button>
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                type="button"
-                onClick={() => onSelectCategory(cat)}
-                className={`px-2.5 py-1 rounded-md text-xs font-semibold transition cursor-pointer flex-shrink-0 ${
-                  selectedCategory === cat
-                    ? 'bg-cyan-500 text-slate-950 font-bold'
-                    : 'bg-[#040c1f] text-slate-300 border border-cyan-500/20 hover:text-white'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="inline-flex items-center gap-1 bg-[#040c1f] border border-cyan-500/25 rounded-lg px-2 py-1 text-xs">
-              <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-              <select
-                value={itemSort}
-                onChange={(e) => onChangeSort(e.target.value as 'default' | 'pts_desc' | 'pts_asc')}
-                className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-              >
-                <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-                <option value="pts_desc" className="bg-[#06132b]">Điểm: Cao → Thấp</option>
-                <option value="pts_asc" className="bg-[#06132b]">Điểm: Thấp → Cao</option>
-              </select>
-            </div>
-
-            <div className="flex items-center p-0.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg">
+        <div className={LIST_HEADER_CLS}>
+          <TmgtSelect
+            icon={<Layers className="w-3.5 h-3.5 text-cyan-400" />}
+            label="Nhóm vật phẩm"
+            value={selectedCategory}
+            onChange={onSelectCategory}
+            options={[{ value: 'ALL', label: `Tất cả nhóm (${allItems.length})` }, ...categories.map((c) => ({ value: c, label: c }))]}
+            className="lg:w-64"
+          />
+          <div className="flex items-center gap-2">
+            <TmgtSelect
+              icon={<ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />}
+              label="Sắp xếp"
+              value={itemSort}
+              onChange={onChangeSort}
+              options={[
+                { value: 'default', label: 'Thứ tự gốc' },
+                { value: 'pts_desc', label: 'Điểm: Cao → Thấp' },
+                { value: 'pts_asc', label: 'Điểm: Thấp → Cao' },
+              ]}
+              className="flex-1"
+            />
+            <div className="flex items-center h-10 sm:h-9 p-0.5 bg-[#040c1f] border border-cyan-500/25 rounded-lg">
               <button
                 type="button"
                 onClick={() => onChangeViewMode('grid')}
@@ -243,7 +215,7 @@ export function TmgtItemsTab({
                       <span className="text-[10px] text-slate-400 ml-1">điểm</span>
                     </div>
 
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center gap-1.5 max-md:[&_button]:w-9 max-md:[&_button]:h-9 max-md:[&_button]:grid max-md:[&_button]:place-items-center max-md:[&_a]:w-9 max-md:[&_a]:h-9 max-md:[&_a]:grid max-md:[&_a]:place-items-center">
                       {renderCopyBtn(it.name, `item-${idx}`)}
                       {it.imageUrl && (
                         <a
@@ -267,7 +239,7 @@ export function TmgtItemsTab({
           <div className="overflow-x-auto">
             <table className="w-full text-center border-collapse">
               <thead>
-                <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
+                <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase whitespace-nowrap">
                   <th className="py-3 px-4 w-16 text-center">Ảnh</th>
                   <th className="py-3 px-4 w-28 text-center">Cấp Độ</th>
                   <th className="py-3 px-4 w-40 text-center">Loại</th>

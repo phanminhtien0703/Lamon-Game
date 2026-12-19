@@ -50,7 +50,7 @@ export default function AcquisitionCard({ chronologicalItems, channels = CHANNEL
         <div className="flex items-center justify-between pb-2.5 border-b border-cyan-500/20">
           <div>
             <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white">
-              {summary.isActualToday ? 'Hôm Nay vs Hôm Qua' : 'Mới Nhất vs Ngày Trước'}
+              {summary.isActualToday ? 'Hôm Nay & Hôm Qua' : 'Mới Nhất & Ngày Trước'}
             </h3>
           </div>
           <div

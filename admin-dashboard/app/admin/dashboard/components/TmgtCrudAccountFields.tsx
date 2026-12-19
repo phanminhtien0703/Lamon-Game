@@ -44,7 +44,7 @@ export function TmgtCrudAccountFields({
         placeholder="2026-11-30 13:00:00"
       />
       <TmgtFormulaReadout
-        label="Số Ngày Chưa Vào (Công thức Sheet)"
+        label="Số Ngày Chưa Vào (Tự tính)"
         valueCls="text-xs sm:text-sm text-cyan-300"
         value={
           isEdit && existing?.daysInactive
@@ -58,7 +58,7 @@ export function TmgtCrudAccountFields({
         value={isEdit && existing?.totalTopup ? existing.totalTopup : 'Tự lấy từ Điểm Nạp User theo ID'}
       />
       <div>
-        <label className={TMGT_LABEL_CLS}>Status</label>
+        <label className={TMGT_LABEL_CLS}>Trạng Thái</label>
         <select
           value={form.status}
           onChange={(e) => onChange({ status: e.target.value })}
@@ -73,7 +73,7 @@ export function TmgtCrudAccountFields({
           )}
         </select>
       </div>
-      <TmgtLabeledInput label="Link Facebook" value={form.facebook} onChange={(facebook) => onChange({ facebook })} />
+      <TmgtLabeledInput label="Liên Kết Facebook" value={form.facebook} onChange={(facebook) => onChange({ facebook })} />
       <TmgtLabeledInput label="Zalo" value={form.zalo} onChange={(zalo) => onChange({ zalo })} />
     </div>
   );
