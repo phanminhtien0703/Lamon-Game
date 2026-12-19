@@ -4,7 +4,6 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   AlertCircle,
-  SlidersHorizontal,
   CalendarDays,
   GitCompare,
   FileSpreadsheet,
@@ -428,16 +427,15 @@ export default function AdminDashboardPage() {
 
   const granularityLabel = granularity === 'DAILY' ? 'Theo Ngày' : granularity === 'WEEKLY' ? 'Theo Tuần' : 'Theo Tháng';
 
-  const totalSparklinePoints = useMemo(() => {
-    const pts = finalDisplayItems.map((i) => i.total);
-    return pts.length > 0 ? pts.slice(-10) : [];
-  }, [finalDisplayItems]);
-
-  const topChannelSparklinePoints = useMemo(() => {
-    const key = topCurrentSource.key || 'facebook';
-    const pts = finalDisplayItems.map((i) => Number(i[key]) || 0);
-    return pts.length > 0 ? pts.slice(-10) : [];
-  }, [finalDisplayItems, topCurrentSource.key]);
+  // finalDisplayItems đang sắp xếp theo bảng, nên sparkline lấy theo thứ tự thời gian
+  const sparklineItems = useMemo(
+    () => [...currentGroupedItems].sort((a, b) => a.startDate.getTime() - b.startDate.getTime()).slice(-10),
+    [currentGroupedItems]
+  );
+  const totalSparklinePoints = sparklineItems.map((i) => i.total);
+  const topChannelSparklinePoints = sparklineItems.map((i) => Number(i[topCurrentSource.key]) || 0);
+  // Mức cao nhất tính đến từng kỳ
+  const peakSparklinePoints = totalSparklinePoints.map((_, idx) => Math.max(...totalSparklinePoints.slice(0, idx + 1)));
 
   return (
     <div className="min-h-screen orbital-bg flex text-slate-100">
@@ -500,13 +498,7 @@ export default function AdminDashboardPage() {
             <div>
               <h1 className="text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans flex items-center gap-2">
                 <span>Trung Tâm Điều Hành Lưu Lượng</span>
-                <span className="text-[10px] sm:text-[11px] font-mono px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
-                  LIVE HUD
-                </span>
               </h1>
-              <p className="hidden sm:block text-xs sm:text-sm text-slate-300 mt-0.5">
-                Theo dõi dữ liệu Google Sheets đa kênh &amp; nguồn truy cập Lamon Game
-              </p>
             </div>
 
             <button
@@ -571,10 +563,6 @@ export default function AdminDashboardPage() {
             <div className={`${mobileFiltersOpen ? 'flex' : 'hidden'} md:flex flex-col lg:flex-row lg:items-center justify-between gap-2.5 pb-2.5 border-b border-cyan-500/20`}>
               {/* Granularity (Desktop) */}
               <div className="hidden md:flex items-center gap-2">
-                <span className="text-xs font-mono font-bold text-cyan-200 uppercase tracking-wider flex items-center gap-1.5 flex-shrink-0">
-                  <SlidersHorizontal className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Chu kỳ:</span>
-                </span>
                 <div className="flex items-center p-0.5 bg-[#040c1f] rounded-lg border border-cyan-500/25">
                   {[
                     { key: 'DAILY', label: 'Theo Ngày' },
@@ -598,10 +586,6 @@ export default function AdminDashboardPage() {
 
               {/* Date Presets */}
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
-                <span className="text-xs font-mono font-bold text-cyan-200 mr-1 flex items-center gap-1 flex-shrink-0 uppercase">
-                  <CalendarDays className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Khoảng ngày:</span>
-                </span>
 
                 {[
                   { key: 'ALL', label: `Tất cả (${data?.totalDays || 0}d)` },
@@ -704,7 +688,6 @@ export default function AdminDashboardPage() {
                 <div className="text-xs text-slate-400 flex items-center gap-2 font-mono">
                   <span className="w-2 h-2 rounded-full bg-cyan-400 shadow-[0_0_8px_#22d3ee]" />
                   <span>
-                    RANGE:{' '}
                     <strong className="text-white">
                       {currentStartDate ? formatDateVi(currentStartDate) : 'Bắt đầu'}
                     </strong>{' '}
@@ -776,9 +759,8 @@ export default function AdminDashboardPage() {
           {/* ROW 1: 4 HUD SPARKLINE KPI CARDS */}
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
             <SparklineCard
-              title="Tổng Lượt Click"
+              title="Tổng Click"
               value={loading ? '...' : aggregatedTotals.grandTotal.toLocaleString()}
-              subValue="clicks"
               theme="cyan"
               delta={
                 compareEnabled && aggregatedTotals.comparison
@@ -786,45 +768,37 @@ export default function AdminDashboardPage() {
                       value: `${aggregatedTotals.comparison.grandTotal.isPositive ? '+' : ''}${aggregatedTotals.comparison.grandTotal.percent}%`,
                       isPositive: aggregatedTotals.comparison.grandTotal.isPositive,
                     }
-                  : { value: '+6.59%', isPositive: true }
+                  : undefined
               }
               subtext={
                 compareEnabled && aggregatedTotals.comparison
                   ? `Chênh lệch: ${aggregatedTotals.comparison.grandTotal.diff >= 0 ? '+' : ''}${aggregatedTotals.comparison.grandTotal.diff.toLocaleString()} vs kỳ trước`
-                  : `Trong ${finalDisplayItems.length} chu kỳ (Toàn bộ: ${data?.totals.grandTotal.toLocaleString() || '...'})`
+                  : undefined
               }
               dataPoints={totalSparklinePoints}
             />
 
             <SparklineCard
-              title="Kênh Hút Traffic Nhất"
+              title="Kênh Mạnh Nhất"
               value={topCurrentSource.name}
-              subValue={`${topCurrentSource.clicks.toLocaleString()} clicks`}
               theme="pink"
-              delta={{ value: `${topCurrentSource.share}%`, isPositive: true }}
-              subtext={`Chiếm ${topCurrentSource.share}% thị phần toàn bộ lượt click`}
+              subtext={`${topCurrentSource.share}% tổng click`}
               dataPoints={topChannelSparklinePoints}
             />
 
             <SparklineCard
-              title="Thời Điểm Cao Điểm Nhất"
+              title="Cao Điểm"
               value={peakItem ? peakItem.total.toLocaleString() : 'N/A'}
-              subValue="clicks"
               theme="blue"
-              badgeText="Kỷ Lục"
-              badgeType="info"
-              subtext={peakItem ? `${peakItem.label} (${peakItem.subLabel || ''})` : 'Chưa có dữ liệu'}
-              dataPoints={[18, 25, 42, 38, 65, 54, 88, 72, 105, 95]}
+              subtext={peakItem ? peakItem.label : 'Chưa có dữ liệu'}
+              dataPoints={peakSparklinePoints}
             />
 
             <SparklineCard
-              title="Ngày Vàng Trong Tuần"
+              title="Ngày Tốt Nhất"
               value={bestDayOfWeek ? bestDayOfWeek.name : 'Đang tính'}
-              subValue={`~${bestDayOfWeek?.avgClicks || 0}/ngày`}
               theme="amber"
-              badgeText="Tối Ưu"
-              badgeType="warning"
-              subtext={`Kỷ lục: ${data?.peakDay.date || '...'} (${data?.peakDay.clicks || 0} clicks)`}
+              subtext={`Trung bình ${bestDayOfWeek?.avgClicks || 0} click/ngày`}
               dataPoints={dayOfWeekAnalysis.map((d) => d.avgClicks)}
             />
           </section>
@@ -858,10 +832,6 @@ export default function AdminDashboardPage() {
                   items={currentGroupedItems}
                   totals={aggregatedTotals}
                   channels={dashboardChannels}
-                  topSource={topCurrentSource}
-                  peakItem={peakItem}
-                  bestDayName={bestDayOfWeek?.name}
-                  lastUpdated={data?.lastUpdated}
                 />
               </div>
             </div>

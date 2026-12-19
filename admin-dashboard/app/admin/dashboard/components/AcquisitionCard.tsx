@@ -26,11 +26,6 @@ export default function AcquisitionCard({ chronologicalItems, channels = CHANNEL
     [summary.channels]
   );
 
-  const quietChannels = useMemo(
-    () => summary.channels.filter((c) => c.today === 0 && c.yesterday === 0),
-    [summary.channels]
-  );
-
   const maxChannelVal = useMemo(() => {
     let max = 1;
     for (const c of activeChannels) {
@@ -57,9 +52,6 @@ export default function AcquisitionCard({ chronologicalItems, channels = CHANNEL
             <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white">
               {summary.isActualToday ? 'Hôm Nay vs Hôm Qua' : 'Mới Nhất vs Ngày Trước'}
             </h3>
-            <p className="text-[11px] sm:text-xs text-slate-300 mt-0.5">
-              Ngày hôm nay tốt hơn ngày hôm qua 1 chút
-            </p>
           </div>
           <div
             className={`p-2 rounded-lg border ${
@@ -231,33 +223,11 @@ export default function AcquisitionCard({ chronologicalItems, channels = CHANNEL
                 );
               })}
 
-              {quietChannels.length > 0 && (
-                <div className="px-2 pt-1.5 text-[10px] font-mono text-slate-500 truncate" title={quietChannels.map((c) => c.label).join(', ')}>
-                  Chưa phát sinh (0/0): {quietChannels.map((c) => c.label).join(' · ')}
-                </div>
-              )}
             </div>
           </>
         )}
       </div>
 
-      {/* Footer Takeaways */}
-      {summary.hasData && (
-        <div className="pt-2.5 border-t border-cyan-500/20 mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300">
-          <span>
-            Tăng tốt:{' '}
-            <strong className="text-emerald-300">
-              {summary.topGainer ? `${summary.topGainer.label} +${summary.topGainer.diff}` : 'Chưa có'}
-            </strong>
-          </span>
-          <span>
-            Cần kéo:{' '}
-            <strong className="text-amber-300">
-              {summary.topDropper ? `${summary.topDropper.label} ${summary.topDropper.diff}` : 'Không giảm'}
-            </strong>
-          </span>
-        </div>
-      )}
     </div>
   );
 }

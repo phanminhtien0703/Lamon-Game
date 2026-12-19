@@ -52,7 +52,7 @@ export default function AdminLoginPage() {
         <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] pb-3 border-b border-cyan-500/20">
           <span className="text-cyan-300 font-bold flex items-center gap-1.5">
             <Orbit className="w-3.5 h-3.5 text-cyan-400" />
-            <span>LAMON ORBITAL HUD</span>
+            <span>LAMON ADMIN</span>
           </span>
           <span className="text-emerald-300 flex items-center gap-1 font-bold">
             <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
