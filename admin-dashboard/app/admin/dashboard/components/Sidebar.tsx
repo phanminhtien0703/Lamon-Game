@@ -102,19 +102,19 @@ export default function Sidebar({
             <Link
               href="/admin/dashboard"
               className="flex items-center gap-2.5 group"
-              title="Lamon Game Admin"
+              title="Lamon Admin"
             >
               <img
                 src="/images/logo.png"
-                alt="Lamon Game"
+                alt=""
                 className="w-8 h-8 rounded-lg object-contain bg-cyan-500/10 border border-cyan-400/30 p-0.5 shadow-[0_0_12px_rgba(34,211,238,0.25)] flex-shrink-0"
               />
               <div className={isCollapsed ? 'lg:hidden' : 'block'}>
                 <span className="text-base font-black text-cyan-300 tracking-wider uppercase font-sans">
-                  LAMON GAME
+                  LAMON ADMIN
                 </span>
                 <span className="text-[9px] text-cyan-400/70 font-mono font-bold block -mt-0.5 tracking-[0.2em] uppercase">
-                  QUẢN TRỊ
+                  BẢNG THỐNG KÊ
                 </span>
               </div>
             </Link>
