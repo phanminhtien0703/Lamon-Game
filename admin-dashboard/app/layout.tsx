@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -11,12 +11,21 @@ export const metadata: Metadata = {
       { url: '/images/logo.webp', type: 'image/webp' },
     ],
     shortcut: '/favicon.ico',
-    apple: '/images/logo.png',
+    apple: '/icons/apple-180.png',
+  },
+  appleWebApp: {
+    capable: true,
+    title: 'Lamon Admin',
+    statusBarStyle: 'black',
   },
   robots: {
     index: false,
     follow: false,
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: '#030814',
 };
 
 export default function RootLayout({

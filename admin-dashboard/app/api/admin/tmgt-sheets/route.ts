@@ -4,6 +4,7 @@ import {
   mutateTmgtSheet,
   TmgtMutationPayload,
 } from '@/lib/tmgtSheets';
+import { requireAdmin } from '@/lib/auth';
 import { ROW_MISMATCH_CODE, TmgtRowMismatchError, sanitizeRowMatch } from '@/lib/tmgtRowMatch';
 
 export const dynamic = 'force-dynamic';
@@ -15,6 +16,9 @@ function isValidTmgtSheet(sheet: unknown): sheet is (typeof VALID_TMGT_SHEETS)[n
 }
 
 export async function GET(request: NextRequest) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const data = await fetchTmgtSheetsData();
     const redactPasswords = request.nextUrl.searchParams.get('redactPasswords') === '1';
@@ -36,6 +40,9 @@ export async function GET(request: NextRequest) {
 }
 
 async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationPayload['action']) {
+  const denied = await requireAdmin();
+  if (denied) return denied;
+
   try {
     const body = (await request.json()) as Partial<TmgtMutationPayload>;
     const action = body.action === 'cleanup' ? 'cleanup' : (forcedAction || body.action);
