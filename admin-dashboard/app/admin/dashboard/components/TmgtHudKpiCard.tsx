@@ -7,8 +7,8 @@ export type HudKpiAccent = 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
 export interface TmgtHudKpiCardProps {
   title: string;
   value: string | number;
-  badge: string;
-  subtext: string;
+  badge?: string;
+  subtext?: string;
   accent?: HudKpiAccent;
   icon?: React.ReactNode;
 }
@@ -49,21 +49,23 @@ const PALETTES: Record<HudKpiAccent, { title: string; val: string; badge: string
 export function TmgtHudKpiCard({ title, value, badge, subtext, accent = 'cyan', icon }: TmgtHudKpiCardProps) {
   const palette = PALETTES[accent];
   return (
-    <div className="hud-panel hud-corners rounded-xl overflow-hidden flex flex-col justify-between transition-all duration-200">
-      <div className="p-3 sm:p-4 text-left">
-        <div className="flex items-center justify-between gap-1.5 mb-1.5">
-          <span className={`text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider truncate flex items-center gap-1 ${palette.title}`}>
-            {icon}
-            <span className="truncate">{title}</span>
-          </span>
-          <span className={`text-[10px] font-mono font-bold px-2 py-0.5 rounded-full border flex-shrink-0 ${palette.badge}`}>
-            {badge}
-          </span>
+    <div className="hud-panel hud-corners rounded-xl overflow-hidden flex flex-col">
+      <div className="px-2 py-2.5 sm:p-3 text-center flex-1 flex flex-col items-center justify-center gap-1.5">
+        <div className={`flex items-center justify-center gap-1.5 text-[10px] sm:text-[11px] font-bold uppercase tracking-wide leading-tight [&_svg]:flex-shrink-0 ${palette.title}`}>
+          {icon}
+          <span>{title}</span>
         </div>
-        <div className={`text-2xl sm:text-3xl font-black font-mono tracking-tight tabular-nums ${palette.val}`}>
-          {value}
+        <div className="flex flex-wrap items-baseline justify-center gap-x-2 gap-y-1">
+          <span className={`text-lg sm:text-xl font-bold font-mono leading-none tracking-tight tabular-nums ${palette.val}`}>
+            {value}
+          </span>
+          {badge && (
+            <span className={`text-[10px] font-mono font-bold leading-none px-1.5 py-0.5 rounded-md border ${palette.badge}`}>
+              {badge}
+            </span>
+          )}
         </div>
-        <div className="text-[11px] sm:text-xs text-slate-300 mt-1 truncate">{subtext}</div>
+        {subtext && <div className="max-w-full text-[10px] sm:text-[11px] text-slate-300 truncate">{subtext}</div>}
       </div>
       <div className={`h-0.5 w-full bg-gradient-to-r ${palette.line}`} />
     </div>

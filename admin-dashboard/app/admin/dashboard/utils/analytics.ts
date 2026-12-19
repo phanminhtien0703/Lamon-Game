@@ -714,16 +714,16 @@ export function calculateConversionAnalysis(
   const funnelStages: FunnelStage[] = [
     {
       step: 1,
-      name: 'Lượt Truy Cập Trang (Traffic)',
+      name: 'Lượt Truy Cập Trang ',
       count: effectiveTraffic,
       rateOfTotal: 100,
       rateOfPrevious: 100,
-      description: 'Tổng số lượt click vào các Landing Page game',
+      description: 'Tổng số lượt click vào trang giới thiệu game',
       color: '#3b82f6',
     },
     {
       step: 2,
-      name: 'Nhấn Tải Game (Downloads)',
+      name: 'Nhấn Tải Game ',
       count: totalDownloads,
       rateOfTotal: overallCR,
       rateOfPrevious: overallCR,
@@ -736,7 +736,7 @@ export function calculateConversionAnalysis(
       count: totalMessenger,
       rateOfTotal: effectiveTraffic > 0 ? Math.round((totalMessenger / effectiveTraffic) * 1000) / 10 : 0,
       rateOfPrevious: messengerCR,
-      description: 'Click nút Messenger trong popup nhận code',
+      description: 'Click nút Messenger trong cửa sổ nhận code',
       color: '#0284c7',
     },
   ];

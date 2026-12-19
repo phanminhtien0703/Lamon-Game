@@ -1,3 +1,4 @@
+import { splitRedemptionNote } from './redemptionNote';
 import { google } from 'googleapis';
 import {
   TMGT_SHEET_ID,
@@ -74,9 +75,7 @@ function buildTmgtPayloadFromRows(
   accountRows: string[][],
   rechargeNotes?: string[][],
   featureRows: string[][] = [],
-  featuresGid?: string,
-  supportLogRows: string[][] = [],
-  supportLogsGid?: string
+  supportLogRows: string[][] = []
 ): TmgtSheetsPayload {
 
   // 1. DANH SÁCH QUY ĐỔI VẬT PHẨM (rowIndex is 1-based Sheet row: header=1, first data=2)
@@ -138,15 +137,16 @@ function buildTmgtPayloadFromRows(
     if (!character && !account) continue;
 
     const totalTopup = (r[3] || '0 đ').trim();
-    const totalPoints = (r[4] || '0').trim();
-    const remainingPoints = (r[5] || '0').trim();
+    // Điểm không phải tiền: bỏ chữ "đ" mà vài ô trong Sheet có kèm
+    const totalPoints = (r[4] || '0').replace(/\s*[đ₫]\s*$/i, '').trim();
+    const remainingPoints = (r[5] || '0').replace(/\s*[đ₫]\s*$/i, '').trim();
 
-    const redemptions: { label: string; value: string; note?: string; colIndex?: number }[] = [];
+    const redemptions: { label: string; value: string; note?: string; date?: string; colIndex?: number }[] = [];
     const noteRow = rechargeNotes?.[i] || [];
     const maxRedCols = Math.max(headerColCount, r.length, noteRow.length);
     for (let c = 6; c < maxRedCols; c++) {
       const val = (r[c] || '').trim();
-      const note = (noteRow[c] || '').trim();
+      const { text: note, date } = splitRedemptionNote(noteRow[c] || '');
       if (val || note) {
         const label = (rechargeHeader[c] || `ĐỔI ${c - 5}`).trim();
         redemptions.push({
@@ -154,6 +154,7 @@ function buildTmgtPayloadFromRows(
           value: val || '—',
           colIndex: c,
           ...(note ? { note } : {}),
+          ...(date ? { date } : {}),
         });
       }
     }
@@ -240,9 +241,6 @@ function buildTmgtPayloadFromRows(
   const writeMode = detectTmgtWriteMode();
 
   return {
-    sheetId: TMGT_SHEET_ID,
-    featuresGid: featuresGid || TMGT_SHEET_GIDS.features || undefined,
-    supportLogsGid: supportLogsGid || TMGT_SHEET_GIDS.supportLogs || undefined,
     lastUpdated: new Date().toLocaleTimeString('vi-VN', { hour12: false }),
     canWrite: writeMode !== 'readonly',
     writeMode,
@@ -308,9 +306,7 @@ export async function fetchTmgtSheetsData(): Promise<TmgtSheetsPayload> {
     snapshot.accounts,
     snapshot.rechargeNotes,
     snapshot.features || [],
-    snapshot.featuresGid,
-    snapshot.supportLogs || [],
-    snapshot.supportLogsGid
+    snapshot.supportLogs || []
   );
 }
 
@@ -444,9 +440,7 @@ export async function mutateTmgtSheet(
         parsed.snapshot.accounts,
         parsed.snapshot.rechargeNotes,
         parsed.snapshot.features || [],
-        parsed.snapshot.featuresGid,
-        parsed.snapshot.supportLogs || [],
-        parsed.snapshot.supportLogsGid
+        parsed.snapshot.supportLogs || []
       );
     }
 

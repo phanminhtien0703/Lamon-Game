@@ -48,7 +48,6 @@ interface TmgtCrudModalProps {
     savedLabel?: string,
     extra?: { syncedAccUser?: boolean; syncedServer?: string }
   ) => void | Promise<void>;
-  onOpenSetupGuide: () => void;
   /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
   onRowMismatch?: () => void;
 }
@@ -70,7 +69,6 @@ export function TmgtCrudModal({
   canWrite,
   onClose,
   onSuccess,
-  onOpenSetupGuide,
   onRowMismatch,
 }: TmgtCrudModalProps) {
   const [saving, setSaving] = useState(false);
@@ -91,7 +89,7 @@ export function TmgtCrudModal({
       setServerForm(initServerForm(target.data));
     } else if (target.sheet === 'recharges') {
       setRechargeForm(initRechargeForm(target.data, mode));
-      // Blank Acc User extras for the optional "sync to Acc User" panel
+      // Blank Tài Khoản User extras for the optional "sync to Tài Khoản User" panel
       setAccountForm(initAccountForm());
     } else if (target.sheet === 'accounts') {
       setAccountForm(initAccountForm(target.data));
@@ -194,16 +192,17 @@ export function TmgtCrudModal({
   const sheetTitle = CRUD_SHEET_TITLES[target.sheet];
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="w-full max-w-xl hud-panel hud-corners rounded-2xl p-4 sm:p-6 max-h-[90vh] overflow-y-auto space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-cyan-500/20">
+    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center sm:p-4">
+      <div className="w-full max-w-xl hud-panel hud-corners rounded-2xl p-4 sm:p-6 sm:max-h-[90vh] overflow-y-auto space-y-4 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:border-0 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto">
+        <div className="relative flex items-center justify-between max-sm:justify-center max-sm:px-10 max-sm:text-center pb-3 border-b border-cyan-500/20">
           <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
-            {mode === 'add' ? `+ Thêm Mới ${sheetTitle}` : `Sửa ${sheetTitle} (Dòng #${target.data?.rowIndex})`}
+            {mode === 'add' ? `+ Thêm Mới ${sheetTitle}` : `Sửa ${sheetTitle}`}
+            {mode === 'edit' && <span className="max-sm:hidden"> (Dòng #{target.data?.rowIndex})</span>}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
+            className="max-sm:absolute max-sm:right-0 max-sm:top-0 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -211,16 +210,7 @@ export function TmgtCrudModal({
 
         {!canWrite && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs space-y-1.5">
-            <div className="font-bold flex items-center justify-between gap-2">
-              <span>Google Sheet đang ở chế độ Chỉ Đọc (chưa nối quyền ghi).</span>
-              <button
-                type="button"
-                onClick={onOpenSetupGuide}
-                className="px-2 py-1 rounded bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer flex-shrink-0"
-              >
-                Bật ghi Sheet (2 phút)
-              </button>
-            </div>
+            <span className="font-bold">Đang ở chế độ Chỉ Đọc, chưa thể lưu thay đổi.</span>
           </div>
         )}
 
@@ -231,7 +221,7 @@ export function TmgtCrudModal({
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-3">
+        <form onSubmit={handleSubmit} className="space-y-3 max-sm:flex-1 max-sm:flex max-sm:flex-col">
           {target.sheet === 'items' && (
             <TmgtCrudItemFields form={itemForm} onChange={patchItem} categories={categories} />
           )}
@@ -265,7 +255,7 @@ export function TmgtCrudModal({
             <TmgtCrudAccountFields form={accountForm} onChange={patchAccount} mode={mode} existing={target.data} />
           )}
 
-          <div className="pt-3 border-t border-cyan-500/20 flex items-center justify-end gap-2">
+          <div className="max-sm:!mt-auto sticky -bottom-4 sm:-bottom-6 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 bg-[#06132b] border-t border-cyan-500/20 flex items-center justify-end gap-2 max-sm:[&>button]:flex-1 max-sm:[&>button]:h-10 max-sm:[&>button]:justify-center">
             <button
               type="button"
               onClick={onClose}
@@ -279,7 +269,7 @@ export function TmgtCrudModal({
               className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-black cursor-pointer disabled:opacity-50"
             >
               {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-              <span>{mode === 'add' ? 'Thêm vào Sheet' : 'Lưu thay đổi'}</span>
+              <span>{mode === 'add' ? 'Thêm mới' : 'Lưu thay đổi'}</span>
             </button>
           </div>
         </form>

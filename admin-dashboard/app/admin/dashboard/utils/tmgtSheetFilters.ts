@@ -138,7 +138,7 @@ export function buildVipUserNames(recharges: TmgtRechargeUser[]): Set<string> {
   return new Set(recharges.map((r) => r.character.trim().toLowerCase()).filter(Boolean));
 }
 
-/** Acc User rows sharing a characterId — previewed before a recharge row is deleted with sync. */
+/** Tài Khoản User rows sharing a characterId — previewed before a recharge row is deleted with sync. */
 export function findMatchedAccPreview(accounts: TmgtAccountUser[], characterId: string | undefined) {
   const targetNorm = characterId?.trim().toLowerCase();
   if (!targetNorm) return null;

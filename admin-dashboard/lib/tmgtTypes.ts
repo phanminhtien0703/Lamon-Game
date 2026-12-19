@@ -51,7 +51,7 @@ export interface TmgtRechargeUser {
   totalPointsNum: number;
   remainingPoints: string;
   remainingPointsNum: number;
-  redemptions: { label: string; value: string; note?: string; colIndex?: number }[];
+  redemptions: { label: string; value: string; note?: string; date?: string; colIndex?: number }[];
 }
 
 export interface TmgtAccountUser {
@@ -96,9 +96,6 @@ export interface TmgtSupportLog {
 }
 
 export interface TmgtSheetsPayload {
-  sheetId: string;
-  featuresGid?: string;
-  supportLogsGid?: string;
   lastUpdated: string;
   canWrite: boolean;
   writeMode: TmgtWriteMode;

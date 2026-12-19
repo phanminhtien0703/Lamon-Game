@@ -211,7 +211,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel, c
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-base font-bold text-slate-800 tracking-tight">
-                Biểu Đồ Xu Hướng & Cơ Cấu Traffic
+                Biểu Đồ Xu Hướng & Cơ Cấu Lưu Lượng
               </h2>
               <span className="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-600 font-semibold">
                 {granularityLabel} ({items.length} chu kỳ)
@@ -258,7 +258,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel, c
             }`}
           >
             <Layers className="w-3.5 h-3.5" />
-            <span>Cột Chồng (Bar)</span>
+            <span>Cột Chồng</span>
           </button>
         </div>
       </div>
@@ -604,7 +604,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel, c
               >
                 {hoverDonutKey
                   ? channels.find((c) => c.key === hoverDonutKey)?.label
-                  : 'Tổng Lượt Click'}
+                  : 'Tổng Click'}
               </text>
               <text
                 x="130"
@@ -698,7 +698,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel, c
       {chartType === 'STACKED_BAR' && (
         <div className="mt-5 space-y-4">
           <div className="flex items-center justify-between text-xs text-slate-500 pb-1">
-            <span>Cơ cấu các nguồn traffic xếp chồng theo từng chu kỳ</span>
+            <span>Cơ cấu các nguồn truy cập xếp chồng theo từng chu kỳ</span>
             <div className="flex items-center gap-2">
               {channels.map((ch) => (
                 <div key={ch.key} className="hidden sm:flex items-center gap-1 text-[11px]">
@@ -728,7 +728,7 @@ export default function AnalyticsCharts({ items, grandTotal, granularityLabel, c
                         {item.label}
                       </span>
                       <span className="text-cyan-400 font-extrabold text-xs block mb-1">
-                        {item.total.toLocaleString()} Clicks
+                        {item.total.toLocaleString()} Click
                       </span>
                       <div className="space-y-0.5 text-slate-300 font-mono text-[10px]">
                         {channels.map((ch) => {

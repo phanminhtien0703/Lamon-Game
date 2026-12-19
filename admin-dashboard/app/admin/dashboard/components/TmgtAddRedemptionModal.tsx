@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { AlertCircle, Loader2, Plus, Save, StickyNote, X } from 'lucide-react';
 import type { TmgtRechargeUser, TmgtSheetsPayload } from '@/lib/tmgtSheets';
+import { joinRedemptionNote, redemptionTimestamp } from '@/lib/redemptionNote';
 import { ROW_MISMATCH_CODE, rowMatchFor } from '@/lib/tmgtRowMatch';
 
 interface TmgtAddRedemptionModalProps {
@@ -11,7 +12,6 @@ interface TmgtAddRedemptionModalProps {
   canWrite: boolean;
   onClose: () => void;
   onSuccess: (freshData: TmgtSheetsPayload | undefined, slotLabel: string, pointsValue: string) => void | Promise<void>;
-  onOpenSetupGuide: () => void;
   /** Called when the Sheet rows shifted under us (ROW_MISMATCH) so the parent can reload. */
   onRowMismatch?: () => void;
 }
@@ -22,7 +22,6 @@ export function TmgtAddRedemptionModal({
   canWrite,
   onClose,
   onSuccess,
-  onOpenSetupGuide,
   onRowMismatch,
 }: TmgtAddRedemptionModalProps) {
   const [points, setPoints] = useState('');
@@ -78,7 +77,7 @@ export function TmgtAddRedemptionModal({
     try {
       const values = Array.from({ length: nextColIdx + 1 }, (_, i) => (i === nextColIdx ? cleanPoints : null));
       const cleanNote = note.trim();
-      const notes = cleanNote ? { [nextColIdx]: cleanNote } : undefined;
+      const notes = { [nextColIdx]: joinRedemptionNote(cleanNote, redemptionTimestamp()) };
 
       const res = await fetch('/api/admin/tmgt-sheets', {
         method: 'PATCH',
@@ -95,11 +94,6 @@ export function TmgtAddRedemptionModal({
 
       const json = (await res.json()) as { error?: string; code?: string; data?: TmgtSheetsPayload };
       if (!res.ok) {
-        if (json.code === 'READONLY_NO_CREDENTIALS') {
-          onClose();
-          onOpenSetupGuide();
-          return;
-        }
         if (json.code === ROW_MISMATCH_CODE) onRowMismatch?.();
         throw new Error(json.error || 'Không thể lưu lần đổi điểm mới');
       }
@@ -115,18 +109,18 @@ export function TmgtAddRedemptionModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center sm:p-4"
       onClick={() => {
         if (!saving) onClose();
       }}
     >
       <div
-        className="w-full max-w-lg hud-panel hud-corners rounded-2xl p-5 sm:p-6 border border-emerald-400/50 shadow-[0_0_40px_rgba(16,185,129,0.2)] space-y-4"
+        className="w-full max-w-lg hud-panel hud-corners rounded-2xl p-5 sm:p-6 border border-emerald-400/50 shadow-[0_0_40px_rgba(16,185,129,0.2)] space-y-4 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:border-0 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3 pb-3 border-b border-cyan-500/20">
+        <div className="relative flex items-start justify-between max-sm:justify-center max-sm:px-10 max-sm:text-center gap-3 pb-3 border-b border-cyan-500/20">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center flex-shrink-0 shadow-[0_0_16px_rgba(16,185,129,0.25)]">
+            <div className="max-sm:hidden w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/45 flex items-center justify-center flex-shrink-0 shadow-[0_0_16px_rgba(16,185,129,0.25)]">
               <Plus className="w-5 h-5 text-emerald-300" />
             </div>
             <div>
@@ -143,7 +137,7 @@ export function TmgtAddRedemptionModal({
             type="button"
             disabled={saving}
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-40"
+            className="max-sm:absolute max-sm:right-0 max-sm:top-0 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -165,14 +159,7 @@ export function TmgtAddRedemptionModal({
 
         {!canWrite && (
           <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs flex items-center justify-between gap-2">
-            <span>Google Sheet chưa nối quyền ghi.</span>
-            <button
-              type="button"
-              onClick={onOpenSetupGuide}
-              className="px-2 py-1 rounded bg-amber-400 text-slate-950 font-black text-[11px] cursor-pointer flex-shrink-0"
-            >
-              Kết nối Ghi Sheet
-            </button>
+            <span className="font-bold">Đang ở chế độ Chỉ Đọc, chưa thể lưu thay đổi.</span>
           </div>
         )}
 
@@ -185,7 +172,7 @@ export function TmgtAddRedemptionModal({
 
         {isFull ? (
           <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 text-center space-y-2">
-            <p>Người chơi này đã dùng hết {totalSlots} cột lịch sử quy đổi trên Google Sheet.</p>
+            <p>Người chơi này đã dùng hết {totalSlots} cột lịch sử quy đổi.</p>
             <button
               type="button"
               onClick={onClose}
@@ -195,7 +182,7 @@ export function TmgtAddRedemptionModal({
             </button>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-3">
+          <form onSubmit={handleSubmit} className="space-y-3 max-sm:flex-1 max-sm:flex max-sm:flex-col">
             <div>
               <label className="block text-[11px] font-mono font-bold text-cyan-200 uppercase mb-1">
                 Số Điểm Quy Đổi ({slotLabel})
@@ -214,7 +201,7 @@ export function TmgtAddRedemptionModal({
             <div>
               <label className="block text-[11px] font-mono font-bold text-amber-200 uppercase mb-1 flex items-center gap-1.5">
                 <StickyNote className="w-3.5 h-3.5 text-amber-300" />
-                <span>Ghi Chú Chi Tiết (lưu thành Note ô Sheet)</span>
+                <span>Ghi Chú Chi Tiết</span>
               </label>
               <textarea
                 rows={4}
@@ -225,7 +212,7 @@ export function TmgtAddRedemptionModal({
               />
             </div>
 
-            <div className="pt-2 border-t border-cyan-500/20 flex items-center justify-end gap-2">
+            <div className="pt-2 border-t border-cyan-500/20 flex items-center justify-end gap-2 max-sm:!mt-auto max-sm:[&>button]:flex-1 max-sm:[&>button]:h-10 max-sm:[&>button]:justify-center">
               <button
                 type="button"
                 disabled={saving}

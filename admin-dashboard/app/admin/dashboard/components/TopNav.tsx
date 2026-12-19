@@ -11,7 +11,6 @@ import {
   ChevronDown,
   PanelLeftClose,
   PanelLeftOpen,
-  Orbit,
 } from 'lucide-react';
 
 interface TopNavProps {
@@ -117,15 +116,13 @@ export default function TopNav({
 
         {/* Orbital Brand Title */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-cyan-500/15 border border-cyan-400/40 flex items-center justify-center shadow-[0_0_12px_rgba(34,211,238,0.25)]">
-            <Orbit className="w-4 h-4 text-cyan-300" />
-          </div>
+          <img src="/images/logo.png" alt="" className="w-8 h-8 sm:w-9 sm:h-9 object-contain flex-shrink-0" />
           <div className="leading-tight">
             <span className="text-sm sm:text-base font-black text-white tracking-wider uppercase block">
               LAMON ADMIN
             </span>
             <span className="hidden sm:block text-[10px] text-cyan-200/85 font-mono tracking-[0.16em] uppercase">
-              ANALYTICS HUD
+              BẢNG THỐNG KÊ
             </span>
           </div>
         </div>
@@ -134,7 +131,7 @@ export default function TopNav({
         <nav className="hidden xl:flex items-center gap-1 ml-3 pl-4 border-l border-cyan-500/20 text-xs font-bold tracking-wider uppercase">
           {[
             { label: 'Tổng Quan', id: 'dashboardOverview' },
-            { label: 'Orbital Traffic', id: 'orbitalHubSection' },
+            { label: 'Lưu Lượng', id: 'orbitalHubSection' },
             { label: 'Dữ Liệu', id: 'dataTableSection' },
           ].map((nav, i) => (
             <button
@@ -183,7 +180,7 @@ export default function TopNav({
           className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-[11px] sm:text-xs font-mono font-bold"
         >
           <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
-          <span className="hidden sm:inline">SYNC 8S</span>
+          <span className="hidden sm:inline">ĐỒNG BỘ 8 GIÂY</span>
         </div>
 
         {/* Manual Refresh */}
@@ -205,14 +202,14 @@ export default function TopNav({
             <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-gradient-to-tr from-cyan-500 to-indigo-500 flex items-center justify-center text-slate-950 font-black text-xs shadow-[0_0_12px_rgba(34,211,238,0.4)]">
               A
             </div>
-            <span className="hidden sm:inline text-xs font-bold text-slate-200 pr-0.5">Admin</span>
+            <span className="hidden sm:inline text-xs font-bold text-slate-200 pr-0.5">Quản trị</span>
             <ChevronDown className="w-3.5 h-3.5 text-cyan-300/70" />
           </button>
 
           {profileDropdownOpen && (
             <div className="absolute right-0 mt-2 w-52 bg-[#06132b] rounded-xl shadow-[0_12px_36px_rgba(0,0,0,0.65)] border border-cyan-500/35 py-1.5 z-50 text-xs">
               <div className="px-3.5 py-2.5 border-b border-cyan-500/20">
-                <p className="font-bold text-white">Admin Manager</p>
+                <p className="font-bold text-white">Quản trị viên</p>
                 <p className="text-[11px] text-cyan-300/70 truncate">admin@lamongame.com</p>
               </div>
 

@@ -4,6 +4,7 @@ import React from 'react';
 import { ArrowUpDown } from 'lucide-react';
 import type { TmgtRechargeUser, TmgtSheetKey } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar } from './TmgtPaginationBar';
+import { TmgtSelect, LIST_HEADER_CLS } from './TmgtSelect';
 
 function extractServerTag(charName: string): { display: string; server: string | null } {
   const m = charName.match(/\b(S\d+)\b/i);
@@ -52,33 +53,20 @@ export function TmgtRechargesTab({
   return (
     <div className="space-y-4">
       <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-        <div className="p-3.5 sm:p-5 border-b border-cyan-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-              <span>Bảng Điểm Nạp &amp; Quy Đổi VIP</span>
-              <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-200 bg-cyan-500/15 px-2.5 py-0.5 rounded-full border border-cyan-400/35">
-                {filteredCount} / {totalRechargeUsers} VIP
-              </span>
-            </h3>
-            <p className="text-xs text-slate-300 mt-0.5">
-              Theo dõi tổng nạp, tỷ lệ tiêu điểm và chi tiết từng lần quy đổi trên Google Sheet
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-1.5 bg-[#040c1f]/90 border border-cyan-500/25 rounded-lg px-3 py-1.5 text-xs self-start sm:self-auto">
-            <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-            <select
-              value={rechargeSort}
-              onChange={(e) =>
-                onChangeSort(e.target.value as 'default' | 'newest' | 'topup_desc' | 'remain_desc')
-              }
-              className="bg-transparent text-slate-200 font-semibold focus:outline-none cursor-pointer"
-            >
-              <option value="topup_desc" className="bg-[#06132b]">Nạp nhiều nhất</option>
-              <option value="newest" className="bg-[#06132b]">Mới thêm gần nhất</option>
-              <option value="remain_desc" className="bg-[#06132b]">Điểm tồn nhiều nhất</option>
-              <option value="default" className="bg-[#06132b]">Thứ tự Sheet</option>
-            </select>
-          </div>
+        <div className={LIST_HEADER_CLS}>
+          <TmgtSelect
+            icon={<ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />}
+            label="Sắp xếp"
+            value={rechargeSort}
+            onChange={onChangeSort}
+            options={[
+              { value: 'topup_desc', label: 'Nạp nhiều nhất' },
+              { value: 'newest', label: 'Mới thêm gần nhất' },
+              { value: 'remain_desc', label: 'Điểm tồn nhiều nhất' },
+              { value: 'default', label: 'Thứ tự gốc' },
+            ]}
+            className="lg:w-64"
+          />
         </div>
 
         {/* Mobile Cards */}
@@ -88,55 +76,62 @@ export function TmgtRechargesTab({
             const spentPct = u.totalPointsNum > 0 ? Math.round((spent / u.totalPointsNum) * 100) : 0;
             const { server } = extractServerTag(u.character);
 
+            // Tên trong sheet thường kèm "- S180 - TMGT", đã có nhãn server nên bỏ bớt
+            const shortName = u.character.split(/\s*-\s*S\d+\b/i)[0] || u.character;
+
             return (
-              <div key={`${u.account}-${idx}`} className="p-3.5 space-y-2.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      {server && (
-                        <span className="text-[10px] font-mono font-black px-1.5 py-0.2 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35">
-                          {server}
-                        </span>
-                      )}
-                      <span className="font-bold text-white text-sm truncate">{u.character}</span>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5 mt-1">
-                      {renderCopyBtn(u.account, `rc-acc-${idx}`, `TK: ${u.account}`)}
-                      {u.characterId && renderCopyBtn(u.characterId, `rc-id-${idx}`, `ID: ${u.characterId}`)}
-                      {renderCopyBtn(
-                        [u.character, u.account, u.characterId].filter(Boolean).join('\t'),
-                        `rc-full-${idx}`,
-                        'Copy dòng'
-                      )}
-                    </div>
+              <div key={`${u.account}-${idx}`} className="p-3.5 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {server && (
+                      <span className="text-[11px] font-mono font-black px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-200 border border-indigo-400/35 flex-shrink-0">
+                        {server}
+                      </span>
+                    )}
+                    <span className="font-bold text-white text-[15px] truncate" title={u.character}>
+                      {shortName}
+                    </span>
                   </div>
-                  <div className="text-right flex-shrink-0 font-mono">
-                    <div className="text-sm font-black text-emerald-300">{u.totalTopup}</div>
-                    <div className="text-xs text-cyan-300">Còn {u.remainingPoints}</div>
-                    <div className="flex items-center justify-end gap-1 mt-1">
-                      {renderCrudButtons(
-                        'recharges',
-                        u.rowIndex,
-                        u.character || u.account,
-                        () => onEditRecharge(u),
-                        true,
-                        u.characterId
-                      )}
-                    </div>
-                  </div>
+                  <span className="font-mono text-[15px] font-black text-emerald-300 flex-shrink-0">{u.totalTopup}</span>
                 </div>
 
-                <div className="space-y-1">
-                  <div className="flex justify-between text-[10px] font-mono text-slate-300">
-                    <span>Đã tiêu: {spent.toLocaleString()} / {u.totalPoints}</span>
-                    <span>{spentPct}%</span>
+                <div className="flex flex-wrap items-center gap-1.5 [&_button]:min-h-[28px] [&_button]:px-2">
+                  {renderCopyBtn(u.account, `rc-acc-${idx}`, `TK: ${u.account}`)}
+                  {u.characterId && renderCopyBtn(u.characterId, `rc-id-${idx}`, `ID: ${u.characterId}`)}
+                  {renderCopyBtn(
+                    [u.character, u.account, u.characterId].filter(Boolean).join('\t'),
+                    `rc-full-${idx}`,
+                    'Sao chép dòng'
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-baseline justify-between gap-2 font-mono">
+                    <span className="text-[11px] text-slate-400">
+                      Đã tiêu {spent.toLocaleString('vi-VN')} / {u.totalPoints} · {spentPct}%
+                    </span>
+                    <span className="text-xs font-bold text-cyan-300 flex-shrink-0">Còn {u.remainingPoints}</span>
                   </div>
                   <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden">
                     <div className="h-full bg-gradient-to-r from-amber-400 to-cyan-400" style={{ width: `${spentPct}%` }} />
                   </div>
                 </div>
 
-                {renderRedemptionActions(u, false)}
+                <div className="flex items-center gap-1.5">
+                  <div className="flex-1 min-w-0 [&>div]:flex-nowrap [&>div]:gap-1.5 [&_button]:flex-auto [&_button]:gap-1 [&_button]:text-[11px] [&_button:first-child>svg]:hidden [&_button]:h-9 [&_button]:justify-center [&_button]:whitespace-nowrap [&_button]:px-1.5">
+                    {renderRedemptionActions(u, false)}
+                  </div>
+                  <div className="flex items-center gap-1.5 flex-shrink-0 [&_button]:w-8 [&_button]:h-9 [&_button]:grid [&_button]:place-items-center">
+                    {renderCrudButtons(
+                      'recharges',
+                      u.rowIndex,
+                      u.character || u.account,
+                      () => onEditRecharge(u),
+                      true,
+                      u.characterId
+                    )}
+                  </div>
+                </div>
               </div>
             );
           })}
@@ -146,7 +141,7 @@ export function TmgtRechargesTab({
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-center border-collapse">
             <thead>
-              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
+              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase whitespace-nowrap">
                 <th className="py-3 px-4 text-center">Nhân Vật &amp; ID</th>
                 <th className="py-3 px-4 text-center">Tổng Nạp</th>
                 <th className="py-3 px-4 text-center w-56">Tiến Độ Dùng Điểm</th>
@@ -178,7 +173,7 @@ export function TmgtRechargesTab({
                         {renderCopyBtn(
                           [u.character, u.account, u.characterId].filter(Boolean).join('\t'),
                           `d-rc-full-${idx}`,
-                          'Copy dòng'
+                          'Sao chép dòng'
                         )}
                       </div>
                     </td>
@@ -188,7 +183,7 @@ export function TmgtRechargesTab({
                     <td className="py-3 px-4 text-center">
                       <div className="space-y-1 font-mono max-w-[200px] mx-auto">
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-amber-300 font-bold">{spent.toLocaleString()}</span>
+                          <span className="text-amber-300 font-bold">{spent.toLocaleString('vi-VN')}</span>
                           <span className="text-slate-400">/ {u.totalPoints} ({spentPct}%)</span>
                         </div>
                         <div className="w-full h-1.5 rounded-full bg-[#030816] overflow-hidden border border-cyan-500/20">

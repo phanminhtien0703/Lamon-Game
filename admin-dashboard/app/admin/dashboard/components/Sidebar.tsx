@@ -102,7 +102,7 @@ export default function Sidebar({
             <Link
               href="/admin/dashboard"
               className="flex items-center gap-2.5 group"
-              title="Lamon Game Orbital HUD"
+              title="Lamon Game Admin"
             >
               <img
                 src="/images/logo.png"
@@ -114,7 +114,7 @@ export default function Sidebar({
                   LAMON GAME
                 </span>
                 <span className="text-[9px] text-cyan-400/70 font-mono font-bold block -mt-0.5 tracking-[0.2em] uppercase">
-                  ORBITAL HUD
+                  QUẢN TRỊ
                 </span>
               </div>
             </Link>
@@ -153,7 +153,7 @@ export default function Sidebar({
                 <div className="hidden lg:block w-8 h-[1px] bg-cyan-500/20 mx-auto my-2" />
               ) : (
                 <div className="px-3 pb-2 text-[10px] font-mono font-bold text-cyan-400/70 uppercase tracking-[0.2em]">
-                  Command Rail
+                  Danh mục
                 </div>
               )}
               <ul className="space-y-1">
@@ -167,7 +167,7 @@ export default function Sidebar({
                       }
                       scrollToId('dashboardOverview', 'dashboard');
                     }}
-                    title="Dashboard"
+                    title="Tổng quan"
                     className={`w-full flex items-center rounded-lg text-xs font-semibold transition cursor-pointer ${
                       isCollapsed
                         ? 'lg:justify-center lg:p-2.5 px-3.5 py-2.5 justify-between'
@@ -182,7 +182,7 @@ export default function Sidebar({
                   >
                     <div className="flex items-center gap-2.5">
                       <LayoutDashboard className="w-4 h-4 flex-shrink-0 text-cyan-400" />
-                      <span className={isCollapsed ? 'lg:hidden' : 'inline'}>Dashboard</span>
+                      <span className={isCollapsed ? 'lg:hidden' : 'inline'}>Tổng quan</span>
                     </div>
                     {!isCollapsed && (
                       <ChevronDown
@@ -199,7 +199,7 @@ export default function Sidebar({
                       <li>
                         <button
                           onClick={() => scrollToId('orbitalHubSection', 'orbital')}
-                          title="Orbital Traffic Hub"
+                          title="Trung tâm lưu lượng"
                           className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition cursor-pointer ${
                             activeTab === 'orbital'
                               ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40 font-bold'
@@ -208,10 +208,10 @@ export default function Sidebar({
                         >
                           <div className="flex items-center gap-2.5 truncate">
                             <Orbit className="w-4 h-4 flex-shrink-0 text-cyan-400" />
-                            <span className="truncate">Orbital Traffic</span>
+                            <span className="truncate">Lưu lượng</span>
                           </div>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 font-mono font-bold flex-shrink-0">
-                            HUD
+                            TRỰC TIẾP
                           </span>
                         </button>
                       </li>
@@ -261,7 +261,7 @@ export default function Sidebar({
                       <li>
                         <button
                           onClick={() => scrollToId('orbitalHubSection', 'orbital')}
-                          title="Orbital Traffic"
+                          title="Lưu lượng"
                           className={`w-full flex items-center justify-center p-2 rounded-lg text-xs transition cursor-pointer ${
                             activeTab === 'orbital'
                               ? 'bg-cyan-500/20 text-cyan-200 border border-cyan-400/40'
@@ -302,13 +302,13 @@ export default function Sidebar({
               </ul>
             </div>
 
-            {/* Section 2: SEPARATE COMMAND RAIL FOR TMGT GOOGLE SHEETS */}
+            {/* Section 2: SEPARATE COMMAND RAIL FOR TMGT */}
             <div className="pt-2 border-t border-cyan-500/15">
               {isCollapsed ? (
                 <div className="hidden lg:block w-8 h-[1px] bg-cyan-500/20 mx-auto my-2" />
               ) : (
                 <div className="px-3 pb-2 text-[10px] font-mono font-bold text-emerald-300/85 uppercase tracking-[0.2em]">
-                  TMGT Sheets Rail
+                  Quản lý TMGT
                 </div>
               )}
               <ul className="space-y-1">
@@ -323,14 +323,14 @@ export default function Sidebar({
                         ? `${featureAlertCount}U`
                         : dormantVipAlertCount > 0
                         ? `${dormantVipAlertCount}!`
-                        : 'OPEN',
+                        : 'MỞ',
                     alertCount: featureAlertCount || dormantVipAlertCount,
                     hasAlert: featureAlertCount > 0 || dormantVipAlertCount > 0,
                     icon: Sparkles,
                     color: 'text-amber-300',
                   },
                   { key: 'sheet_recharges', label: 'Điểm Nạp User', badge: 'NẠP', icon: Coins, color: 'text-cyan-300' },
-                  { key: 'sheet_accounts', label: 'Acc User', badge: 'ACC', icon: Users, color: 'text-indigo-300' },
+                  { key: 'sheet_accounts', label: 'Tài Khoản User', badge: 'TK', icon: Users, color: 'text-indigo-300' },
                 ].map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.key;
@@ -342,7 +342,7 @@ export default function Sidebar({
                         onClick={() => selectSheetTab(item.key)}
                         title={
                           hasAlert
-                            ? `${item.label} (${featureAlertCount} user hôm nay${dormantVipAlertCount > 0 ? `, ${dormantVipAlertCount} VIP nghỉ ≥10d` : ''})`
+                            ? `${item.label} (${featureAlertCount} user hôm nay${dormantVipAlertCount > 0 ? `, ${dormantVipAlertCount} VIP nghỉ ≥10 ngày` : ''})`
                             : item.label
                         }
                         className={`relative w-full flex items-center rounded-lg text-xs font-semibold transition cursor-pointer ${
@@ -385,33 +385,6 @@ export default function Sidebar({
                 })}
               </ul>
             </div>
-
-            {/* Section 3: SYSTEM STATUS */}
-            <div>
-              {isCollapsed ? (
-                <div
-                  title="Google Sheets: Live Sync 8s"
-                  className="hidden lg:flex items-center justify-center p-2 rounded-xl bg-cyan-500/5 border border-cyan-500/20 text-emerald-400"
-                >
-                  <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] animate-pulse" />
-                </div>
-              ) : (
-                <>
-                  <div className="px-3 pb-2 text-[10px] font-mono font-bold text-cyan-400/70 uppercase tracking-[0.2em]">
-                    System Status
-                  </div>
-                  <div className="p-3 rounded-xl bg-[#07152e]/80 border border-cyan-500/20 space-y-2">
-                    <div className="flex items-center justify-between text-xs font-mono">
-                      <span className="text-slate-400">Sheets Link:</span>
-                      <div className="flex items-center gap-1.5 text-emerald-400 font-bold">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_8px_#10b981] animate-pulse" />
-                        <span>ONLINE 8s</span>
-                      </div>
-                    </div>
-                  </div>
-                </>
-              )}
-            </div>
           </nav>
         </div>
 
@@ -428,13 +401,13 @@ export default function Sidebar({
               className={`flex items-center gap-2.5 min-w-0 ${
                 isCollapsed ? 'lg:justify-center' : ''
               }`}
-              title="Admin Manager (admin@lamongame.com)"
+              title="Quản trị viên (admin@lamongame.com)"
             >
               <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-cyan-400 to-indigo-500 flex items-center justify-center text-slate-950 font-black text-xs shadow-[0_0_12px_rgba(34,211,238,0.35)] flex-shrink-0">
                 A
               </div>
               <div className={isCollapsed ? 'lg:hidden' : 'block min-w-0'}>
-                <div className="text-xs font-bold text-white truncate">Admin Manager</div>
+                <div className="text-xs font-bold text-white truncate">Quản trị viên</div>
                 <div className="text-[10px] text-cyan-300/70 truncate">admin@lamongame.com</div>
               </div>
             </div>

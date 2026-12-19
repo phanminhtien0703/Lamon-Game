@@ -130,7 +130,7 @@ export default function TrafficTable({
 
           <button
             onClick={onCopyClipboard}
-            title="Sao chép bảng để dán vào Excel / Google Sheets"
+            title="Sao chép bảng để dán vào Excel"
             className="flex items-center justify-center gap-1.5 whitespace-nowrap px-2 sm:px-3 py-2 sm:py-1.5 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
           >
             {copiedSuccess ? (
@@ -155,7 +155,7 @@ export default function TrafficTable({
       <div className="block md:hidden divide-y divide-cyan-500/15">
         {loading && (
           <div className="py-8 text-center text-slate-300 text-xs font-mono">
-            Đang đồng bộ số liệu Google Sheets...
+            ĐANG TẢI...
           </div>
         )}
 
@@ -319,7 +319,7 @@ export default function TrafficTable({
                 <td colSpan={channels.length + 2} className="py-12 text-center text-slate-300">
                   <div className="flex flex-col items-center justify-center gap-2">
                     <div className="w-5 h-5 border-2 border-cyan-400 border-t-transparent rounded-full animate-spin" />
-                    <span className="text-xs font-mono">Đang đồng bộ số liệu Google Sheets...</span>
+                    <span className="text-xs font-mono">ĐANG TẢI...</span>
                   </div>
                 </td>
               </tr>

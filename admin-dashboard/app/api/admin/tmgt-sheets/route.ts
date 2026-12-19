@@ -31,9 +31,8 @@ export async function GET(request: NextRequest) {
     return NextResponse.json(data);
   } catch (error: unknown) {
     console.error('Fetch TMGT sheets error:', error);
-    const message = error instanceof Error ? error.message : 'Unknown error';
     return NextResponse.json(
-      { error: 'Không thể đồng bộ dữ liệu Google Sheets TMGT', details: message },
+      { error: 'Không thể đồng bộ dữ liệu TMGT' },
       { status: 500 }
     );
   }
@@ -50,15 +49,15 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       return NextResponse.json({ error: 'Hành động không hợp lệ' }, { status: 400 });
     }
     if (!isValidTmgtSheet(body.sheet)) {
-      return NextResponse.json({ error: 'Sheet mục tiêu không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mục dữ liệu không hợp lệ' }, { status: 400 });
     }
 
     if (body.secondaryAdd && !isValidTmgtSheet(body.secondaryAdd.sheet)) {
-      return NextResponse.json({ error: 'Sheet đồng bộ phụ không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mục đồng bộ phụ không hợp lệ' }, { status: 400 });
     }
 
     if (body.secondaryDelete && !isValidTmgtSheet(body.secondaryDelete.sheet)) {
-      return NextResponse.json({ error: 'Sheet xóa đồng bộ không hợp lệ' }, { status: 400 });
+      return NextResponse.json({ error: 'Mục xóa đồng bộ không hợp lệ' }, { status: 400 });
     }
 
     const result = await mutateTmgtSheet({
@@ -91,7 +90,6 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       syncedServer: result.syncedServer,
       removedFromServers: result.removedFromServers,
       supportLogs: result.supportLogs,
-      supportLogsGid: result.supportLogsGid,
       data: freshData,
     });
   } catch (error: unknown) {
@@ -103,14 +101,14 @@ async function handleMutation(request: NextRequest, forcedAction?: TmgtMutationP
       return NextResponse.json(
         {
           error:
-            'Google Sheet đang ở chế độ Chỉ Đọc. Hãy cấu hình TMGT_APPS_SCRIPT_URL (hoặc Service Account Editor) trong .env.local để ghi trực tiếp lên Sheet.',
+            'Đang ở chế độ Chỉ Đọc, chưa thể lưu thay đổi.',
           code: 'READONLY_NO_CREDENTIALS',
         },
         { status: 403 }
       );
     }
     console.error('Mutate TMGT sheet error:', error);
-    return NextResponse.json({ error: message }, { status: 500 });
+    return NextResponse.json({ error: 'Không thể lưu dữ liệu. Vui lòng thử lại.' }, { status: 500 });
   }
 }
 

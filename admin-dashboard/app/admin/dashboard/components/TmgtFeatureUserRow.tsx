@@ -65,7 +65,7 @@ function ContactChip({
     <button
       type="button"
       onClick={() => onCopyText(value.trim(), copyId)}
-      title={`Copy ${label}: ${value}`}
+      title={`Sao chép ${label}: ${value}`}
       className={`inline-flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] font-mono transition cursor-pointer ${
         isCopied
           ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
@@ -108,7 +108,7 @@ export function TmgtFeatureUserRow({
         <button
           type="button"
           onClick={() => onCopyText(user.name, `${idPrefix}-name`)}
-          title={`Click để copy tên: ${user.name}`}
+          title={`Click để sao chép tên: ${user.name}`}
           className="group inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-cyan-200 transition cursor-pointer"
         >
           <span
@@ -128,7 +128,7 @@ export function TmgtFeatureUserRow({
           <button
             type="button"
             onClick={() => onCopyText(user.account, `${idPrefix}-account`)}
-            title={`Click để copy tài khoản: ${user.account}`}
+            title={`Click để sao chép tài khoản: ${user.account}`}
             className={`group inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-mono transition cursor-pointer ${
               accountCopied
                 ? 'bg-emerald-500/15 border-emerald-400/45 text-emerald-200'
@@ -158,7 +158,7 @@ export function TmgtFeatureUserRow({
             className="inline-flex items-center gap-1 text-[10px] font-mono font-semibold text-rose-300/90"
           >
             <AlertTriangle className="w-2.5 h-2.5" />
-            <span>Off {user.daysInactiveNum}d</span>
+            <span>Nghỉ {user.daysInactiveNum} ngày</span>
           </span>
         )}
       </div>
@@ -184,11 +184,11 @@ export function TmgtFeatureUserRow({
           <button
             type="button"
             onClick={() => onOpenAccount(user.name)}
-            title={`Mở tab Acc User và lọc tới ${user.name}`}
+            title={`Mở tab Tài Khoản User và lọc tới ${user.name}`}
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/35 text-[11px] font-semibold text-rose-200 transition cursor-pointer whitespace-nowrap"
           >
             <UserCheck className="w-3 h-3 text-rose-300" />
-            <span>Acc User</span>
+            <span>Tài Khoản User</span>
           </button>
         )}
 
@@ -208,11 +208,11 @@ export function TmgtFeatureUserRow({
           <button
             type="button"
             onClick={onOpenSupportNote}
-            title="Thêm ghi chú CSKH lên Google Sheet"
+            title="Thêm ghi chú CSKH"
             className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-slate-800/70 hover:bg-cyan-500/15 border border-slate-700 hover:border-cyan-400/40 text-[11px] font-medium text-slate-300 hover:text-cyan-200 transition cursor-pointer"
           >
             <StickyNote className="w-3 h-3 text-cyan-400" />
-            <span>Note</span>
+            <span>Ghi chú</span>
           </button>
         )}
 
@@ -234,7 +234,7 @@ export function TmgtFeatureUserRow({
             <span>{checked ? 'Đã hỗ trợ' : 'Đánh dấu'}</span>
             {savingSupport && (
               <span
-                title="Đang đồng bộ lên Google Sheet..."
+                title="Đang đồng bộ..."
                 className="w-1.5 h-1.5 rounded-full bg-cyan-300 animate-pulse ml-0.5"
               />
             )}

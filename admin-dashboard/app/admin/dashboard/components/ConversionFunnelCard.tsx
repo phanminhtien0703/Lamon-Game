@@ -46,7 +46,7 @@ export default function ConversionFunnelCard({
 
         <div className="flex items-center justify-between gap-2">
           <span className="text-[11px] font-mono font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/35">
-            CR {analysis.overallCR}%
+            Tỷ lệ {analysis.overallCR}%
           </span>
           <div className="text-xs font-mono text-slate-200 bg-[#040c1f]/90 px-2.5 py-0.5 rounded-lg border border-cyan-500/25 tabular-nums">
             <strong className="text-cyan-300">{analysis.totalDownloads.toLocaleString()}</strong>

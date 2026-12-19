@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Lamon Game | Orbital Analytics HUD',
+  title: 'Lamon Game | Bảng Thống Kê',
   description: 'Bảng điều khiển lưu lượng truy cập và thống kê tải game Lamon Game',
   icons: {
     icon: [

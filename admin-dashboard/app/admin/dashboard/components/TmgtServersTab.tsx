@@ -1,9 +1,10 @@
 'use client';
 
 import React from 'react';
-import { ArrowUpDown, Check, Clock, Copy, Flame, Plus, Users } from 'lucide-react';
+import { ArrowUpDown, Check, Clock, Copy, Flame, Plus, Server } from 'lucide-react';
 import type { TmgtFeatureMilestone, TmgtServerItem } from '@/lib/tmgtSheets';
 import { TmgtPaginationBar, TMGT_PAGE_SIZE } from './TmgtPaginationBar';
+import { TmgtSelect, LIST_HEADER_CLS, LIST_CONTROL_CLS } from './TmgtSelect';
 
 export type ServerStageFilter = 'all' | 'launch' | 'growth' | 'mature' | 'has_users';
 
@@ -30,14 +31,6 @@ interface TmgtServersTabProps {
   onToggleSort: () => void;
   copiedKey: string | null;
   onCopyText: (value: string, key: string) => void;
-  renderHudKpiCard: (opts: {
-    title: string;
-    value: string | number;
-    badge: string;
-    subtext: string;
-    accent?: 'cyan' | 'emerald' | 'amber' | 'rose' | 'indigo';
-    icon?: React.ReactNode;
-  }) => React.ReactNode;
   renderCopyBtn: (value: string, key: string, label?: string) => React.ReactNode;
   renderCrudButtons: (
     sheet: 'items' | 'servers' | 'recharges' | 'accounts',
@@ -68,7 +61,6 @@ export function TmgtServersTab({
   onToggleSort,
   copiedKey,
   onCopyText,
-  renderHudKpiCard,
   renderCopyBtn,
   renderCrudButtons,
   onEditServer,
@@ -77,7 +69,7 @@ export function TmgtServersTab({
 }: TmgtServersTabProps) {
   const stageButtons: { key: ServerStageFilter; label: string }[] = [
     { key: 'all', label: `Tất cả (${totalServers})` },
-    { key: 'launch', label: `Mới mở ≤ 7d (${serverStats.launch})` },
+    { key: 'launch', label: `Mới ≤ 7 ngày (${serverStats.launch})` },
     { key: 'growth', label: `8–30 ngày (${serverStats.growth})` },
     { key: 'mature', label: `> 30 ngày (${serverStats.mature})` },
     { key: 'has_users', label: `Có User (${serverStats.withUsers})` },
@@ -97,7 +89,7 @@ export function TmgtServersTab({
               key={cKey}
               type="button"
               onClick={() => onCopyText(userLabel, cKey)}
-              title={`${isVip ? 'Đã có trong Điểm Nạp VIP' : 'Chưa có trong Điểm Nạp'} • Click để copy: ${userLabel}`}
+              title={`${isVip ? 'Đã có trong Điểm Nạp VIP' : 'Chưa có trong Điểm Nạp'} • Click để sao chép: ${userLabel}`}
               className={`inline-flex items-center gap-1.5 max-w-full px-2 py-0.5 rounded-md text-xs font-medium border transition cursor-pointer ${
                 isCopied
                   ? 'bg-cyan-500/25 border-cyan-300/60 text-white'
@@ -155,86 +147,32 @@ export function TmgtServersTab({
 
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-        {renderHudKpiCard({
-          title: 'Tổng Server',
-          value: totalServers,
-          badge: 'HOẠT ĐỘNG',
-          subtext: `Mới nhất: ${newestServer}`,
-          accent: 'cyan',
-        })}
-        {renderHudKpiCard({
-          title: 'Mới Mở (≤ 7d)',
-          value: serverStats.launch,
-          badge: '≤ 7 NGÀY',
-          subtext: 'Máy chủ mới ra mắt',
-          accent: 'emerald',
-        })}
-        {renderHudKpiCard({
-          title: 'Tăng Trưởng (8–30d)',
-          value: serverStats.growth,
-          badge: '8–30 NGÀY',
-          subtext: 'Giai đoạn mở rộng',
-          accent: 'indigo',
-        })}
-        {renderHudKpiCard({
-          title: 'Server Có User',
-          value: `${serverStats.withUsers}/${totalServers}`,
-          badge: `${serverStats.totalUsers} USER`,
-          subtext: `> 30 ngày: ${serverStats.mature} server`,
-          accent: 'amber',
-          icon: <Users className="w-3.5 h-3.5 text-amber-300 flex-shrink-0" />,
-        })}
-      </div>
-
       <div className="hud-panel hud-corners rounded-xl overflow-hidden">
-        <div className="p-3.5 sm:p-5 border-b border-cyan-500/20 flex flex-col gap-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div>
-              <h3 className="text-sm sm:text-[15px] font-extrabold uppercase tracking-wider text-white flex items-center gap-2">
-                <span>Danh Sách Ngày Mở Server</span>
-                <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-200 bg-cyan-500/15 px-2.5 py-0.5 rounded-full border border-cyan-400/35">
-                  {totalFilteredServers} / {totalServers} Server
-                </span>
-              </h3>
-              <p className="text-xs text-slate-300 mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span>Theo dõi ngày mở, số ngày vận hành và User theo từng server</span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-300">
-                  <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                  Đã có Điểm Nạp
-                </span>
-                <span className="inline-flex items-center gap-1 text-[11px] text-slate-400">
-                  <span className="w-2 h-2 rounded-full bg-slate-400/70" />
-                  Chưa có trong Điểm Nạp
-                </span>
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={onToggleSort}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#040c1f]/90 border border-cyan-500/25 text-xs font-bold text-cyan-200 cursor-pointer self-start sm:self-auto"
-            >
+        <div className={LIST_HEADER_CLS}>
+          <div className="flex items-center gap-2">
+            <TmgtSelect
+              icon={<Server className="w-3.5 h-3.5 text-cyan-400" />}
+              label="Lọc server"
+              value={serverStage}
+              onChange={onChangeStage}
+              options={stageButtons.map((st) => ({ value: st.key, label: st.label }))}
+              className="flex-1 lg:w-64"
+            />
+            <button type="button" onClick={onToggleSort} className={`${LIST_CONTROL_CLS} flex-shrink-0 hover:bg-cyan-500/10 transition cursor-pointer`}>
               <ArrowUpDown className="w-3.5 h-3.5 text-cyan-400" />
-              <span>{serverSort === 'newest' ? 'Mới nhất trước' : 'Lâu đời nhất trước'}</span>
+              <span>{serverSort === 'newest' ? 'Mới trước' : 'Cũ trước'}</span>
             </button>
           </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {stageButtons.map((st) => (
-              <button
-                key={st.key}
-                type="button"
-                onClick={() => onChangeStage(st.key)}
-                className={`px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer ${
-                  serverStage === st.key
-                    ? 'bg-cyan-500 text-slate-950'
-                    : 'bg-[#040c1f] text-slate-300 border border-cyan-500/25 hover:text-white'
-                }`}
-              >
-                {st.label}
-              </button>
-            ))}
-          </div>
+          <p className="flex items-center justify-center gap-4 text-[11px]">
+            <span className="inline-flex items-center gap-1 text-emerald-300">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              Đã nạp
+            </span>
+            <span className="inline-flex items-center gap-1 text-slate-400">
+              <span className="w-2 h-2 rounded-full bg-slate-400/70" />
+              Chưa nạp
+            </span>
+          </p>
         </div>
 
         {/* Mobile 1-Server-Per-Row List */}
@@ -244,22 +182,18 @@ export function TmgtServersTab({
             return (
               <div key={sv.name} className={`p-3.5 space-y-2 ${isLaunch ? 'bg-emerald-500/5' : ''}`}>
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0 whitespace-nowrap">
                     <span
                       className={`w-2 h-2 rounded-full flex-shrink-0 ${
                         isLaunch ? 'bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]' : 'bg-cyan-400/70'
                       }`}
                     />
                     <span className="text-sm font-black font-mono text-white">{sv.name}</span>
-                    {isLaunch && (
-                      <span className="text-[9.5px] font-black px-1.5 py-0.2 rounded bg-emerald-400 text-slate-950">
-                        LAUNCH
-                      </span>
-                    )}
-                    <span className="text-xs font-mono text-slate-300">• {sv.openDate}</span>
-                    <span className="text-xs font-mono font-bold text-cyan-300">• Ngày {sv.daysRunning}</span>
+                    <span className="basis-full text-xs font-mono text-slate-400">
+                      {sv.openDate} · <strong className="text-cyan-300">Ngày {sv.daysRunning}</strong>
+                    </span>
                   </div>
-                  <div className="flex items-center gap-1 flex-shrink-0">
+                  <div className="flex items-center gap-1.5 flex-shrink-0 [&_button]:w-9 [&_button]:h-9 [&_button]:grid [&_button]:place-items-center">
                     {renderCopyBtn(sv.name, `m-sv-${sv.name}`)}
                     {renderCrudButtons('servers', sv.rowIndex, sv.name, () => onEditServer(sv), true)}
                   </div>
@@ -275,10 +209,10 @@ export function TmgtServersTab({
         <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-center border-collapse">
             <thead>
-              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase">
+              <tr className="bg-[#040c1f]/90 border-b border-cyan-500/25 text-xs font-mono font-bold text-cyan-200 uppercase whitespace-nowrap">
                 <th className="py-3 px-4 text-center w-14">#</th>
                 <th className="py-3 px-4 text-center">Tên Server</th>
-                <th className="py-3 px-4 text-center">Ngày Ra Server</th>
+                <th className="py-3 px-4 text-center">Ngày Mở</th>
                 <th className="py-3 px-4 text-center w-44">Số Ngày Hoạt Động</th>
                 <th className="py-3 px-4 text-center">Danh Sách User</th>
                 <th className="py-3 px-4 text-center w-24">Thao Tác</th>
@@ -306,11 +240,6 @@ export function TmgtServersTab({
                           }`}
                         />
                         <span className="font-black font-mono text-white">{sv.name}</span>
-                        {isLaunch && (
-                          <span className="text-[10px] font-black px-1.5 py-0.5 rounded bg-emerald-400 text-slate-950">
-                            LAUNCH
-                          </span>
-                        )}
                         {renderCopyBtn(sv.name, `d-sv-${sv.name}`)}
                       </div>
                     </td>

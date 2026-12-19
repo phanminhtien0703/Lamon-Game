@@ -2,16 +2,14 @@
 
 import React from 'react';
 import {
+  ArrowLeft,
   Search,
   RefreshCw,
-  ExternalLink,
   AlertCircle,
   FileSpreadsheet,
-  Terminal,
   Plus,
-  KeyRound,
 } from 'lucide-react';
-import { TMGT_SHEET_ID, type TmgtSheetsPayload } from '@/lib/tmgtTypes';
+import type { TmgtSheetsPayload } from '@/lib/tmgtTypes';
 import { SHEET_TABS, type TmgtSheetTabKey, type TmgtSheetTabMeta } from './tmgtSheetTabs';
 
 const ghostBtnCls =
@@ -22,7 +20,6 @@ interface TmgtConsoleHeaderProps {
   data: TmgtSheetsPayload | null;
   refreshing: boolean;
   onAdd: () => void;
-  onOpenSetupGuide: () => void;
   onRefresh: () => void;
   onExportCsv: () => void;
   onBackToDashboard: () => void;
@@ -34,93 +31,59 @@ export function TmgtConsoleHeader({
   data,
   refreshing,
   onAdd,
-  onOpenSetupGuide,
   onRefresh,
   onExportCsv,
   onBackToDashboard,
 }: TmgtConsoleHeaderProps) {
+  // DOM order is the phone layout (back · title · sync, then actions); sm:order-* rearranges it for wide screens.
   return (
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-      <div className="flex items-start sm:items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/40 shadow-[0_0_18px_rgba(34,211,238,0.22)] flex items-center justify-center flex-shrink-0">
-          <Terminal className="w-5 h-5 text-cyan-300" />
-        </div>
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans">
-              TMGT // LiveOps Console
-            </h1>
-            <span className="text-[10px] sm:text-[11px] font-mono font-bold px-2 py-0.5 rounded bg-cyan-500/15 border border-cyan-400/35 text-cyan-200">
-              {activeMeta.code}
-            </span>
-          </div>
-          <p className="text-xs sm:text-sm text-slate-300 mt-0.5">
-            {activeMeta.label} • Đồng bộ trực tiếp Google Sheets lúc{' '}
-            <span className="font-mono text-cyan-200">{data?.lastUpdated || '--:--:--'}</span>
-          </p>
-        </div>
-      </div>
+    <div className="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        onClick={onBackToDashboard}
+        aria-label="Về Tổng quan"
+        className={`${ghostBtnCls} justify-center h-11 w-11 sm:h-9 sm:w-auto sm:order-5 text-slate-200 hover:text-white cursor-pointer`}
+      >
+        <ArrowLeft className="w-4 h-4 flex-shrink-0" />
+        <span className="hidden sm:inline">Tổng quan</span>
+      </button>
 
-      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-        <button
-          type="button"
-          onClick={onAdd}
-          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>Thêm Mới</span>
-        </button>
+      <h1 className="flex-1 min-w-0 truncate text-center sm:text-left sm:order-1 text-base sm:text-2xl font-black text-white tracking-wide uppercase font-sans">
+        {activeMeta.label}
+      </h1>
 
-        {data && !data.canWrite && (
-          <button
-            type="button"
-            onClick={onOpenSetupGuide}
-            title="Cấu hình Apps Script hoặc Service Account để lưu Thêm/Sửa/Xóa vào Google Sheet"
-            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/45 text-xs font-bold text-amber-200 transition cursor-pointer"
-          >
-            <KeyRound className="w-3.5 h-3.5 text-amber-300" />
-            <span>Kết nối Ghi Sheet</span>
-          </button>
-        )}
+      <button
+        type="button"
+        onClick={onRefresh}
+        disabled={refreshing}
+        aria-label="Đồng bộ"
+        title={`Đồng bộ lúc ${data?.lastUpdated || '--:--:--'}`}
+        className={`${ghostBtnCls} justify-center h-11 w-11 sm:h-9 sm:w-auto sm:order-3 text-slate-200 hover:text-white cursor-pointer disabled:opacity-50`}
+      >
+        <RefreshCw className={`w-4 h-4 sm:w-3.5 sm:h-3.5 flex-shrink-0 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
+        <span className="hidden sm:inline">Đồng bộ</span>
+      </button>
 
-        <button
-          type="button"
-          onClick={onRefresh}
-          disabled={refreshing}
-          className={`${ghostBtnCls} text-slate-200 hover:text-white cursor-pointer disabled:opacity-50`}
-        >
-          <RefreshCw className={`w-3.5 h-3.5 text-cyan-300 ${refreshing ? 'animate-spin' : ''}`} />
-          <span>Đồng bộ</span>
-        </button>
+      <span className="basis-full h-0 sm:hidden" aria-hidden="true" />
 
-        <button
-          type="button"
-          onClick={onExportCsv}
-          disabled={!data}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-200 shadow-[0_0_12px_rgba(34,211,238,0.14)] transition cursor-pointer disabled:opacity-40"
-        >
-          <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-300" />
-          <span>Xuất CSV</span>
-        </button>
+      <button
+        type="button"
+        onClick={onAdd}
+        className="flex-1 sm:flex-none sm:order-2 inline-flex items-center justify-center gap-1.5 h-11 sm:h-9 px-4 rounded-lg bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black text-xs shadow-[0_0_16px_rgba(34,211,238,0.35)] transition cursor-pointer active:scale-95"
+      >
+        <Plus className="w-4 h-4" />
+        <span>Thêm Mới</span>
+      </button>
 
-        <a
-          href={`https://docs.google.com/spreadsheets/d/${data?.sheetId || TMGT_SHEET_ID}/edit`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${ghostBtnCls} text-cyan-200 hover:text-white`}
-        >
-          <span>Google Sheet</span>
-          <ExternalLink className="w-3.5 h-3.5" />
-        </a>
-
-        <button
-          type="button"
-          onClick={onBackToDashboard}
-          className="px-3 py-2 rounded-lg bg-[#040c1f]/90 hover:bg-cyan-500/10 border border-cyan-500/25 hover:border-cyan-400/50 text-xs font-semibold text-slate-200 hover:text-white transition cursor-pointer"
-        >
-          ← Dashboard
-        </button>
-      </div>
+      <button
+        type="button"
+        onClick={onExportCsv}
+        disabled={!data}
+        className="sm:order-4 inline-flex items-center justify-center gap-1.5 h-11 sm:h-9 px-4 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-xs font-bold text-cyan-200 transition cursor-pointer disabled:opacity-40"
+      >
+        <FileSpreadsheet className="w-4 h-4 text-emerald-300" />
+        <span>Xuất CSV</span>
+      </button>
     </div>
   );
 }
@@ -146,7 +109,7 @@ export function TmgtSheetTabsBar({
   return (
     <section className="hud-panel hud-corners rounded-xl p-3 sm:p-3.5 md:sticky md:top-16 md:z-20 bg-[#051026]/95 backdrop-blur-md shadow-[0_8px_24px_rgba(2,6,23,0.65)]">
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-        <div className="flex items-center p-1 bg-[#040c1f] rounded-lg border border-cyan-500/25 gap-1 overflow-x-auto no-scrollbar">
+        <div className="grid grid-cols-5 sm:flex items-center p-1 bg-[#040c1f] rounded-lg border border-cyan-500/25 gap-1 sm:overflow-x-auto no-scrollbar">
           {SHEET_TABS.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeSheetTab === tab.key;
@@ -157,7 +120,7 @@ export function TmgtSheetTabsBar({
                 key={tab.key}
                 type="button"
                 onClick={() => onSelectSheetTab(tab.key)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs transition cursor-pointer flex-shrink-0 ${
+                className={`inline-flex max-sm:flex-col items-center sm:justify-center gap-1 sm:gap-1.5 px-0.5 sm:px-3 py-1.5 rounded-md text-[11px] sm:text-xs max-sm:min-w-0 max-sm:text-center max-sm:leading-tight sm:whitespace-nowrap transition cursor-pointer flex-shrink-0 ${
                   isActive
                     ? 'bg-cyan-500 text-slate-950 font-black shadow-[0_0_12px_rgba(34,211,238,0.4)]'
                     : 'text-slate-200 hover:text-white font-semibold'
@@ -168,7 +131,7 @@ export function TmgtSheetTabsBar({
                 <span className="sm:hidden">{tab.shortLabel}</span>
                 {count !== undefined && (
                   <span
-                    className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+                    className={`max-sm:hidden text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
                       isActive ? 'bg-slate-950/20 text-slate-950 font-black' : 'bg-cyan-500/15 text-cyan-300'
                     }`}
                   >
@@ -206,13 +169,9 @@ export function TmgtLoadErrorBanner({ message }: { message: string }) {
 
 export function TmgtMutationErrorBanner({
   message,
-  showSetupGuide,
-  onOpenSetupGuide,
   onDismiss,
 }: {
   message: string;
-  showSetupGuide: boolean;
-  onOpenSetupGuide: () => void;
   onDismiss: () => void;
 }) {
   return (
@@ -222,15 +181,6 @@ export function TmgtMutationErrorBanner({
         <span>{message}</span>
       </div>
       <div className="flex items-center gap-2">
-        {showSetupGuide && (
-          <button
-            type="button"
-            onClick={onOpenSetupGuide}
-            className="px-2.5 py-1 rounded-lg bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
-          >
-            Mở hướng dẫn 2 phút
-          </button>
-        )}
         <button
           type="button"
           onClick={onDismiss}

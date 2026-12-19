@@ -92,8 +92,8 @@ export function groupFeaturesByDay(
 }
 
 /**
- * Lịch tính năng chỉ cần user đang chơi: bỏ khỏi danh sách server những user có Acc User
- * mang status khác "Đang chơi". User chưa có dòng trong Acc User vẫn giữ lại.
+ * Lịch tính năng chỉ cần user đang chơi: bỏ khỏi danh sách server những user có Tài Khoản User
+ * mang status khác "Đang chơi". User chưa có dòng trong Tài Khoản User vẫn giữ lại.
  */
 export function filterServersToPlayingUsers(
   servers: TmgtServerItem[],

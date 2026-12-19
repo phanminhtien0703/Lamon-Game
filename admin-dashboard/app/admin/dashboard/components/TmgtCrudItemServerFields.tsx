@@ -49,7 +49,7 @@ export function TmgtCrudItemFields({
       />
       <TmgtLabeledInput
         className="sm:col-span-2"
-        label="Link Ảnh (Google Drive / URL)"
+        label="Liên Kết Ảnh (Google Drive / URL)"
         value={form.image}
         onChange={(image) => onChange({ image })}
         placeholder="https://drive.google.com/file/d/..."
@@ -82,7 +82,7 @@ export function TmgtCrudServerFields({
           placeholder="VD: S203"
         />
         <TmgtLabeledInput
-          label="Ngày Ra Server"
+          label="Ngày Mở"
           required
           value={form.openDate}
           onChange={(openDate) => onChange({ openDate })}
@@ -91,7 +91,7 @@ export function TmgtCrudServerFields({
         <TmgtFormulaReadout
           label="Đang Ngày Thứ (Công thức)"
           valueCls="text-xs sm:text-sm text-cyan-300"
-          value={mode === 'edit' && existing ? `Day ${existing.daysRunning} (Tự tính)` : 'Tự tính theo ngày mở'}
+          value={mode === 'edit' && existing ? `Ngày ${existing.daysRunning} (Tự tính)` : 'Tự tính theo ngày mở'}
         />
       </div>
       <TmgtServerUsersFields

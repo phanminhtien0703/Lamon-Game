@@ -23,7 +23,7 @@ export function TmgtCopyButton({
         e.stopPropagation();
         onCopy();
       }}
-      title={`Copy ${value}`}
+      title={`Sao chép ${value}`}
       className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded font-mono text-[11px] transition cursor-pointer ${
         copied
           ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'

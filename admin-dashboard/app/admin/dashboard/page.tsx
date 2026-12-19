@@ -141,7 +141,7 @@ export default function AdminDashboardPage() {
           router.push('/admin/login');
           return;
         }
-        if (!res.ok) throw new Error('Không thể đồng bộ số liệu Google Sheets');
+        if (!res.ok) throw new Error('Không thể đồng bộ số liệu');
         const result = await res.json();
         setData(result);
         setError(null);
@@ -410,7 +410,7 @@ export default function AdminDashboardPage() {
   }, [finalDisplayItems]);
 
   const topCurrentSource = useMemo(() => {
-    let topName = 'Direct';
+    let topName = 'Trực tiếp';
     let topKey = 'direct';
     let topClicks = 0;
     dashboardChannels.forEach((c) => {
@@ -588,7 +588,7 @@ export default function AdminDashboardPage() {
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1 sm:pb-0 sm:flex-wrap no-scrollbar">
 
                 {[
-                  { key: 'ALL', label: `Tất cả (${data?.totalDays || 0}d)` },
+                  { key: 'ALL', label: `Tất cả (${data?.totalDays || 0} ngày)` },
                   { key: 'TODAY', label: 'Hôm nay' },
                   { key: 'YESTERDAY', label: 'Hôm qua' },
                   { key: '7D', label: '7 ngày qua' },
@@ -772,7 +772,7 @@ export default function AdminDashboardPage() {
               }
               subtext={
                 compareEnabled && aggregatedTotals.comparison
-                  ? `Chênh lệch: ${aggregatedTotals.comparison.grandTotal.diff >= 0 ? '+' : ''}${aggregatedTotals.comparison.grandTotal.diff.toLocaleString()} vs kỳ trước`
+                  ? `Chênh lệch: ${aggregatedTotals.comparison.grandTotal.diff >= 0 ? '+' : ''}${aggregatedTotals.comparison.grandTotal.diff.toLocaleString()} so với kỳ trước`
                   : undefined
               }
               dataPoints={totalSparklinePoints}
@@ -806,8 +806,8 @@ export default function AdminDashboardPage() {
           {/* MOBILE COCKPIT TAB SWITCHER (Hidden on desktop lg+) */}
           <div className="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#050e23] border border-cyan-500/25 lg:hidden">
             {[
-              { key: 'orbital', label: 'Orbital HUD' },
-              { key: 'acquisition', label: 'Nay vs Qua' },
+              { key: 'orbital', label: 'Lưu lượng' },
+              { key: 'acquisition', label: 'Nay & Qua' },
             ].map((t) => (
               <button
                 key={t.key}

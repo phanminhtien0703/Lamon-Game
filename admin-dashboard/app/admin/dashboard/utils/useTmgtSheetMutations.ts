@@ -14,7 +14,6 @@ interface TmgtMutationResponse {
   deletedRows?: number;
   removedFromServers?: string[];
   supportLogs?: TmgtSupportLog[];
-  supportLogsGid?: string;
 }
 
 async function callTmgtSheetsApi(
@@ -30,7 +29,6 @@ async function callTmgtSheetsApi(
   return { ok: res.ok, json };
 }
 
-const isReadonlyError = (json: TmgtMutationResponse) => json?.code === 'READONLY_NO_CREDENTIALS';
 const isRowMismatch = (json: TmgtMutationResponse) => json?.code === ROW_MISMATCH_CODE;
 
 export interface TmgtDeleteTarget {
@@ -49,7 +47,6 @@ interface UseTmgtSheetMutationsParams {
   applyFreshData: (fresh?: TmgtSheetsPayload) => Promise<void>;
   refetch: () => Promise<void>;
   setMutationError: (error: string | null) => void;
-  openSetupGuide: () => void;
   showSuccessToast: (variant: ToastVariant, title: string, detail?: string) => void;
   activeSheetLabel: string;
 }
@@ -64,7 +61,6 @@ export function useTmgtSheetMutations({
   applyFreshData,
   refetch,
   setMutationError,
-  openSetupGuide,
   showSuccessToast,
   activeSheetLabel,
 }: UseTmgtSheetMutationsParams) {
@@ -113,21 +109,20 @@ export function useTmgtSheetMutations({
       });
       if (!ok) {
         setDeleteTarget(null);
-        if (isReadonlyError(json)) openSetupGuide();
         if (isRowMismatch(json)) void refetch();
-        setMutationError(json?.error || 'Không thể xóa dòng trên Google Sheet.');
+        setMutationError(json?.error || 'Không thể xóa dòng.');
         return;
       }
       await applyFreshData(json?.data);
       setDeleteTarget(null);
 
       const syncParts: string[] = [];
-      if (secondaryDelete) syncParts.push('Acc User');
+      if (secondaryDelete) syncParts.push('Tài Khoản User');
       if (Array.isArray(json?.removedFromServers) && json.removedFromServers.length > 0) {
         syncParts.push(`Server ${json.removedFromServers.join(', ')}`);
       }
       const syncMsg = syncParts.length ? ` (đã gỡ khỏi ${syncParts.join(' & ')})` : '';
-      showSuccessToast('delete', 'Đã xóa khỏi Google Sheet', `Đã xóa "${label}" khỏi ${activeSheetLabel}${syncMsg}.`);
+      showSuccessToast('delete', 'Đã xóa', `Đã xóa "${label}" khỏi ${activeSheetLabel}${syncMsg}.`);
     } catch (err: unknown) {
       setDeleteTarget(null);
       setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi xóa dòng');
@@ -142,7 +137,6 @@ export function useTmgtSheetMutations({
     try {
       const { ok, json } = await callTmgtSheetsApi('POST', { action: 'cleanup', sheet });
       if (!ok) {
-        if (isReadonlyError(json)) openSetupGuide();
         setMutationError(json?.error || 'Không thể dọn dòng trống thừa.');
         return;
       }
@@ -150,13 +144,13 @@ export function useTmgtSheetMutations({
       const deletedCount = json.deletedRows || 0;
       showSuccessToast(
         'edit',
-        'Đã tối ưu Google Sheet',
+        'Đã dọn dòng trống',
         deletedCount > 0
           ? `Đã dọn ${deletedCount.toLocaleString()} dòng trống thừa trong ${activeSheetLabel}.`
-          : `Sheet ${activeSheetLabel} đã gọn sẵn (không có dòng trống thừa).`
+          : `Mục ${activeSheetLabel} đã gọn sẵn (không có dòng trống thừa).`
       );
     } catch (err: unknown) {
-      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi dọn sheet');
+      setMutationError(err instanceof Error ? err.message : 'Lỗi kết nối khi dọn dữ liệu');
     } finally {
       setCleaningSheet(false);
     }
@@ -172,7 +166,6 @@ export function useTmgtSheetMutations({
             ? {
                 ...prev,
                 supportLogs: nextLogs,
-                ...(json.supportLogsGid ? { supportLogsGid: json.supportLogsGid } : {}),
               }
             : prev
         );
@@ -213,16 +206,15 @@ export function useTmgtSheetMutations({
           values: values.map((v) => String(v)),
         });
         if (!ok) {
-          if (isReadonlyError(json)) openSetupGuide();
           if (isRowMismatch(json)) void refetch();
-          setMutationError(json?.error || 'Không thể lưu trạng thái hỗ trợ lên Google Sheet.');
+          setMutationError(json?.error || 'Không thể lưu trạng thái hỗ trợ.');
           return null;
         }
         const nextLogs = await applySupportLogsResponse(json);
         if (!silent) {
           showSuccessToast(
             isUpdate ? 'edit' : 'add',
-            isUpdate ? 'Đã cập nhật ghi chú hỗ trợ' : 'Đã đánh dấu hỗ trợ lên Sheet',
+            isUpdate ? 'Đã cập nhật ghi chú hỗ trợ' : 'Đã đánh dấu hỗ trợ',
             `${label} đã được ghi vào tab HỖ TRỢ TÍNH NĂNG.`
           );
         }
@@ -232,7 +224,7 @@ export function useTmgtSheetMutations({
         return null;
       }
     },
-    [applySupportLogsResponse, openSetupGuide, refetch, setMutationError, showSuccessToast]
+    [applySupportLogsResponse, refetch, setMutationError, showSuccessToast]
   );
 
   const deleteSupportLog = useCallback(
@@ -246,9 +238,8 @@ export function useTmgtSheetMutations({
           match: rowMatchFor.supportLogs(log),
         });
         if (!ok) {
-          if (isReadonlyError(json)) openSetupGuide();
           if (isRowMismatch(json)) void refetch();
-          setMutationError(json?.error || 'Không thể bỏ đánh dấu hỗ trợ trên Google Sheet.');
+          setMutationError(json?.error || 'Không thể bỏ đánh dấu hỗ trợ.');
           return null;
         }
         const nextLogs = await applySupportLogsResponse(json);
@@ -256,7 +247,7 @@ export function useTmgtSheetMutations({
           showSuccessToast(
             'delete',
             'Đã bỏ đánh dấu hỗ trợ',
-            `Đã gỡ log hỗ trợ của ${log.character} (${log.serverName}) khỏi Sheet.`
+            `Đã gỡ log hỗ trợ của ${log.character} (${log.serverName}).`
           );
         }
         return nextLogs;
@@ -265,7 +256,7 @@ export function useTmgtSheetMutations({
         return null;
       }
     },
-    [applySupportLogsResponse, openSetupGuide, refetch, setMutationError, showSuccessToast]
+    [applySupportLogsResponse, refetch, setMutationError, showSuccessToast]
   );
 
   return {

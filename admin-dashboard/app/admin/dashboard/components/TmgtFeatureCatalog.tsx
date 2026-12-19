@@ -61,9 +61,6 @@ export function TmgtFeatureCatalog({
               <Server className="w-4 h-4 text-cyan-300" />
               <span>Lộ Trình Theo Server</span>
             </h4>
-            <p className="text-xs text-slate-400 mt-0.5">
-              Chọn máy chủ để xem các mốc đã mở, mở hôm nay và sắp mở
-            </p>
           </div>
           {servers.length > 0 && (
             <select
@@ -113,7 +110,7 @@ export function TmgtFeatureCatalog({
                       {step.status === 'today'
                         ? 'Hôm nay'
                         : step.status === 'upcoming'
-                        ? `+${step.deltaDays}d`
+                        ? `+${step.deltaDays} ngày`
                         : 'Đã mở'}
                     </span>
                   </div>

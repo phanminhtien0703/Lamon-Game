@@ -2,7 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Lock, User, AlertCircle, Loader2, ShieldCheck, Orbit, Radio } from 'lucide-react';
+import { Lock, User, AlertCircle, Loader2, ShieldCheck } from 'lucide-react';
 
 export default function AdminLoginPage() {
   const router = useRouter();
@@ -51,12 +51,8 @@ export default function AdminLoginPage() {
         {/* Top Telemetry Bar */}
         <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-[0.18em] pb-3 border-b border-cyan-500/20">
           <span className="text-cyan-300 font-bold flex items-center gap-1.5">
-            <Orbit className="w-3.5 h-3.5 text-cyan-400" />
+            <img src="/images/logo.png" alt="" className="w-6 h-6 object-contain" />
             <span>LAMON ADMIN</span>
-          </span>
-          <span className="text-emerald-300 flex items-center gap-1 font-bold">
-            <Radio className="w-3 h-3 animate-pulse text-emerald-400" />
-            <span>AUTH GATEWAY</span>
           </span>
         </div>
 
@@ -81,9 +77,6 @@ export default function AdminLoginPage() {
           <h1 className="text-xl sm:text-2xl font-black tracking-wide uppercase text-white">
             Quản Trị Hệ Thống
           </h1>
-          <p className="text-xs text-slate-400 mt-1 font-mono">
-            TRUNG TÂM ĐIỀU HÀNH LƯU LƯỢNG LAMON GAME
-          </p>
         </div>
 
         {error && (
@@ -105,7 +98,7 @@ export default function AdminLoginPage() {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Nhập tài khoản admin"
+                placeholder="Nhập tài khoản quản trị"
                 className="w-full pl-10 pr-4 py-2.5 bg-[#040c1f]/90 border border-cyan-500/30 hover:border-cyan-400/50 rounded-xl focus:outline-none focus:border-cyan-400 focus:ring-1 focus:ring-cyan-400/40 text-white placeholder-slate-500 text-sm transition"
               />
             </div>
@@ -146,11 +139,6 @@ export default function AdminLoginPage() {
             )}
           </button>
         </form>
-
-        <div className="pt-2 border-t border-cyan-500/15 flex items-center justify-between text-[10px] font-mono text-slate-500">
-          <span>ENCRYPTION: JWT HS256</span>
-          <span className="text-cyan-400/80">STATUS: READY</span>
-        </div>
       </div>
     </div>
   );

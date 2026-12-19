@@ -55,18 +55,18 @@ export function TmgtDeleteConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center sm:p-4"
       onClick={() => {
         if (!deleting) onCancel();
       }}
     >
       <div
-        className="w-full max-w-md hud-panel hud-corners rounded-2xl p-5 sm:p-6 border border-rose-400/50 shadow-[0_0_40px_rgba(244,63,94,0.2)] space-y-4"
+        className="w-full max-w-md hud-panel hud-corners rounded-2xl p-5 sm:p-6 border border-rose-400/50 shadow-[0_0_40px_rgba(244,63,94,0.2)] space-y-4 max-sm:h-[100dvh] max-sm:max-h-[100dvh] max-sm:rounded-none max-sm:border-0 max-sm:flex max-sm:flex-col max-sm:overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between gap-3">
+        <div className="relative flex items-start justify-between max-sm:justify-center max-sm:px-10 max-sm:text-center gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/45 flex items-center justify-center flex-shrink-0 shadow-[0_0_16px_rgba(244,63,94,0.25)]">
+            <div className="max-sm:hidden w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/45 flex items-center justify-center flex-shrink-0 shadow-[0_0_16px_rgba(244,63,94,0.25)]">
               <AlertTriangle className="w-5 h-5 text-rose-300" />
             </div>
             <div>
@@ -83,7 +83,7 @@ export function TmgtDeleteConfirmModal({
             type="button"
             disabled={deleting}
             onClick={onCancel}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-40"
+            className="max-sm:absolute max-sm:right-0 max-sm:top-0 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 cursor-pointer disabled:opacity-40"
           >
             <X className="w-4 h-4" />
           </button>
@@ -91,7 +91,7 @@ export function TmgtDeleteConfirmModal({
 
         <div className="p-3.5 rounded-xl bg-[#040c1f]/90 border border-rose-500/25 space-y-1.5">
           <div className="text-xs text-slate-300">
-            Bồ có chắc chắn muốn xóa bản ghi sau khỏi Google Sheet?
+            Bồ có chắc chắn muốn xóa bản ghi sau này?
           </div>
           <div className="text-sm font-black text-white font-mono break-words">
             &ldquo;{recordLabel || `Dòng #${rowIndex}`}&rdquo;
@@ -102,7 +102,7 @@ export function TmgtDeleteConfirmModal({
             </div>
           )}
           <div className="text-[11px] text-rose-300/90 pt-1">
-            Lưu ý: Dòng này sẽ bị xóa trực tiếp trên Google Sheet và không thể hoàn tác.
+            Lưu ý: Dữ liệu sẽ bị xóa vĩnh viễn và không thể hoàn tác.
           </div>
         </div>
 
@@ -116,7 +116,7 @@ export function TmgtDeleteConfirmModal({
                   </div>
                   <div className="min-w-0">
                     <div className="text-xs font-bold text-white">
-                      Xóa chung bên sheet Acc User
+                      Xóa chung bên Tài Khoản User
                     </div>
                     <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
                       Khớp ID <strong className="text-cyan-300 font-mono">{characterId}</strong>:{' '}
@@ -143,8 +143,8 @@ export function TmgtDeleteConfirmModal({
             ) : (
               <div className="text-[11px] font-mono text-slate-400">
                 {characterId?.trim()
-                  ? `Không tìm thấy ID nhân vật "${characterId.trim()}" bên sheet Acc User.`
-                  : 'Bản ghi này chưa có ID nhân vật để đối chiếu xóa bên Acc User.'}
+                  ? `Không tìm thấy ID nhân vật "${characterId.trim()}" bên Tài Khoản User.`
+                  : 'Bản ghi này chưa có ID nhân vật để đối chiếu xóa bên Tài Khoản User.'}
               </div>
             )}
           </div>
@@ -154,7 +154,7 @@ export function TmgtDeleteConfirmModal({
           <div className="rounded-xl border border-cyan-500/25 bg-[#040c1f]/85 p-3">
             <div className="flex items-center justify-between gap-2.5">
               <div className="min-w-0">
-                <div className="text-xs font-bold text-white">Gỡ tên khỏi sheet Ngày Mở Server</div>
+                <div className="text-xs font-bold text-white">Gỡ tên khỏi Ngày Mở Server</div>
                 <div className="text-[11px] text-slate-300 mt-0.5 leading-snug">
                   Đang gắn ở: <strong className="text-amber-300 font-mono">{matchedServerNames.join(', ')}</strong>
                 </div>
@@ -177,7 +177,7 @@ export function TmgtDeleteConfirmModal({
           </div>
         )}
 
-        <div className="pt-2 flex items-center justify-end gap-2.5">
+        <div className="pt-2 flex items-center justify-end gap-2.5 max-sm:!mt-auto max-sm:[&>button]:flex-1 max-sm:[&>button]:h-10 max-sm:[&>button]:justify-center">
           <button
             type="button"
             disabled={deleting}
@@ -198,7 +198,7 @@ export function TmgtDeleteConfirmModal({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-rose-500 hover:bg-rose-400 text-white text-xs font-black shadow-[0_0_16px_rgba(244,63,94,0.35)] transition cursor-pointer disabled:opacity-60"
           >
             {deleting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
-            <span>{deleting ? 'Đang xóa...' : syncCount > 1 ? `Xóa cả ${syncCount} sheet` : 'Xác nhận xóa'}</span>
+            <span>{deleting ? 'Đang xóa...' : syncCount > 1 ? `Xóa cả ${syncCount} mục` : 'Xác nhận xóa'}</span>
           </button>
         </div>
       </div>
