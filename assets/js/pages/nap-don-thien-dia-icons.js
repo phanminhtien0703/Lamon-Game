@@ -190,7 +190,7 @@
                 rows.forEach(function (r) { addBlock(r, 0, 1, 3); addBlock(r, 5, 6, 8); addBlock(r, 10, 11, 13); });
             } else {
                 // Tab "ẢNH TOÀN BỘ VẬT PHẨM TMGT": chỉ có 2 cột TÊN VẬT PHẨM | LINK ẢNH (không có LOẠI)
-                rows.forEach(function (r) { addBlock(r, 2, 0, 1); });
+                rows.forEach(function (r) { addBlock(r, -1, 0, 1); });
             }
             return items;
         }
