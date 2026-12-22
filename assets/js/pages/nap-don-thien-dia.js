@@ -42,12 +42,17 @@
         return (window.TMGT_GAME_ICONS && window.TMGT_GAME_ICONS.splitItemQty) ? window.TMGT_GAME_ICONS.splitItemQty(text) : { name: String(text || '').trim(), qty: '' };
     }
 
+    // Bỏ khác biệt dấu gạch ngang/khoảng trắng: "Đan Long Hồn - Cực" == "Đan Long Hồn Cực"
+    function normalizeItemName(name) {
+        return String(name || '').toLowerCase().replace(/[\s-]+/g, ' ').trim();
+    }
+
     function findExactMaterialImages(matText) {
-        var clean = splitItemQty(matText).name.toLowerCase().replace(/\s*-\s*/g, '-');
+        var clean = normalizeItemName(splitItemQty(matText).name);
         if (!clean || !state.sheetItems.length) return [];
         var found = [];
         state.sheetItems.forEach(function (item) {
-            if (item.name.toLowerCase().replace(/\s*-\s*/g, '-') === clean) {
+            if (normalizeItemName(item.name) === clean) {
                 item.images.forEach(function (url) { found.push({ url: url, label: item.name }); });
             }
         });
