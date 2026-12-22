@@ -726,7 +726,8 @@ function uploadImageToDrive_(payload) {
   var b64 = String(payload.base64 || '');
   if (!b64 || b64.length > IMAGE_MAX_BASE64) return { error: 'Ảnh trống hoặc quá lớn' };
   var ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
-  var base = String(payload.fileName || 'vat-pham').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'vat-pham';
+  // Giữ nguyên tên vật phẩm làm tên file (Drive cho phép dấu tiếng Việt, dấu gạch, ngoặc...)
+  var base = String(payload.fileName || 'vat-pham').normalize('NFC').replace(/\s+/g, ' ').trim().slice(0, 200) || 'vat-pham';
   var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, base + '.' + ext);
   var file = getImageFolder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
