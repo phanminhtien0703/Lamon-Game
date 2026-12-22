@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { parseEventPost, collectEventItemNames, eventToPostText, normalizeItemName } from '@/lib/tmgtEventParser';
+import { ITEM_RENAMED_PREFIX, parseEventPost, collectEventItemNames, eventToPostText, normalizeItemName } from '@/lib/tmgtEventParser';
 import {
   appendEventToSheet,
   deleteEventFromSheet,
@@ -24,8 +24,15 @@ export async function GET() {
   if (denied) return denied;
   try {
     const events = await fetchAllEvents();
+    let haveImages: string[] | null = null;
+    try {
+      haveImages = Array.from((await fetchItemImageState()).have);
+    } catch {
+      haveImages = null;
+    }
     return NextResponse.json({
       events: (events || []).map((e) => ({ ...e, postText: eventToPostText(e) })),
+      haveImages,
     });
   } catch (err) {
     console.warn('List events failed:', err);
@@ -139,6 +146,10 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ event, missingImages, missingItems, duplicate, duplicateCheckAvailable: existingIds !== null });
   }
 
+  const renamed = event.warnings.find((w) => w.startsWith(ITEM_RENAMED_PREFIX));
+  if (renamed) {
+    return NextResponse.json({ error: `${renamed} Chưa thể lưu để tránh sai tên vật phẩm.` }, { status: 422 });
+  }
   if (!event.id || !event.title) {
     return NextResponse.json({ error: 'Không tách được tên sự kiện, chưa thể lưu.' }, { status: 422 });
   }

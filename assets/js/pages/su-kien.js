@@ -46,7 +46,7 @@
     /* ---------- Dữ liệu sự kiện ---------- */
     function parseItems(text) {
         return String(text || '').split(/[,;]\s*/).map(function (r) { return r.trim(); }).filter(Boolean).map(function (raw) {
-            var m = raw.match(/^(.*?)\s*[*xX×]\s*([\d.,]+[KkMm]?)\s*$/);
+            var m = raw.match(/^(.*?)\s*[*×]\s*([\d.,]+[KkMm]?)\s*$/); // không nhận chữ x: tên như "Đan Tăng ST X2" phải giữ nguyên
             return (m && m[1].trim()) ? { name: m[1].trim(), qty: m[2].trim() } : { name: raw, qty: '' };
         });
     }
