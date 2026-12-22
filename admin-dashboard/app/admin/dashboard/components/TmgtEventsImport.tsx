@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardPaste, ChevronDown, ExternalLink, Gift, ImagePlus, ImageOff, ListChecks, Loader2, Pencil, RefreshCw, Save, Trash2, X } from 'lucide-react';
-import { parseEventPost, type EventItem, type ParsedEvent } from '@/lib/tmgtEventParser';
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardPaste, Eye, ExternalLink, Gift, ImageIcon, ImagePlus, ImageOff, ListChecks, Loader2, Pencil, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { ITEM_RENAMED_PREFIX, normalizeItemName, parseEventPost, type EventItem, type EventPackage, type ParsedEvent } from '@/lib/tmgtEventParser';
 
 interface MissingItem {
   name: string;
@@ -61,6 +61,105 @@ function formatVi(dt: string) {
   return m ? `${m[4]}:${m[5]} ${m[3]}/${m[2]}/${m[1]}` : dt || '—';
 }
 
+function tierParts(label: string): { k: string; v: string } {
+  const m = /^(mốc)\s+(.+)$/i.exec(label || '');
+  return m ? { k: m[1], v: m[2] } : { k: '', v: label };
+}
+
+const PKG_STYLES = [
+  { head: 'from-sky-700 to-cyan-600', th: 'bg-sky-500/10 text-sky-300', tier: 'text-sky-300', box: 'border-sky-400/40' },
+  { head: 'from-rose-800 to-rose-600', th: 'bg-rose-500/10 text-rose-300', tier: 'text-rose-300', box: 'border-rose-400/40' },
+  { head: 'from-amber-800 to-amber-600', th: 'bg-amber-500/10 text-amber-300', tier: 'text-amber-300', box: 'border-amber-400/50' },
+];
+
+/** Bảng quà giống trang Sự Kiện công khai: Mốc | Phần thưởng | Ảnh. */
+function RewardTable({ title, tiers, style, haveImages }: { title: string; tiers: EventPackage['tiers']; style: (typeof PKG_STYLES)[number]; haveImages: Set<string> | null }) {
+  return (
+    <article className={`rounded-xl border ${style.box} overflow-hidden bg-[#050f22]`}>
+      <div className={`px-4 py-2.5 bg-gradient-to-r ${style.head} text-white font-black text-center tracking-wide`}>{title}</div>
+      <table className="w-full table-fixed border-collapse text-sm">
+        <caption className="sr-only">{title}</caption>
+        <thead>
+          <tr className={`${style.th} text-[11px] uppercase tracking-wider`}>
+            <th scope="col" className="w-24 sm:w-32 py-2 border-r border-white/10">Mốc sự kiện</th>
+            <th scope="col" className="py-2 border-r border-white/10">Phần thưởng</th>
+            <th scope="col" className="w-14 py-2">Ảnh</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tiers.map((t, ti) => {
+            const p = tierParts(t.label);
+            const items = t.items.length ? t.items : [{ name: '—', qty: '' }];
+            return items.map((it, k) => (
+              <tr key={`${t.label}-${k}`} className={`${k === 0 ? 'border-t border-white/15' : 'border-t border-white/5'} ${ti % 2 ? 'bg-white/[0.025]' : ''}`}>
+                {k === 0 && (
+                  <th scope="row" rowSpan={items.length} className={`border-r border-white/10 px-1 py-2 text-center align-middle ${style.tier}`}>
+                    <div aria-hidden="true">💥</div>
+                    {p.k && <div className="text-[10px] uppercase tracking-widest opacity-75">{p.k}</div>}
+                    <div className="text-base font-black leading-tight">{p.v}</div>
+                  </th>
+                )}
+                <td className="border-r border-white/10 px-3 py-2 align-middle text-slate-200">
+                  • {it.name}
+                  {it.qty && <span className="ml-1.5 font-black text-sky-300">×{it.qty}</span>}
+                </td>
+                <td className="px-1 py-1 text-center align-middle">
+                  {haveImages === null || it.name === '—' ? (
+                    <span className="text-slate-600">–</span>
+                  ) : haveImages.has(normalizeItemName(it.name)) ? (
+                    <span title="Đã có ảnh" className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-cyan-400/50 bg-cyan-500/10 text-cyan-300">
+                      <ImageIcon className="w-4 h-4" />
+                    </span>
+                  ) : (
+                    <span title="Chưa có ảnh" className="inline-flex items-center justify-center w-8 h-8 rounded-lg border border-amber-400/40 bg-amber-500/10 text-amber-300">
+                      <ImageOff className="w-4 h-4" />
+                    </span>
+                  )}
+                </td>
+              </tr>
+            ));
+          })}
+        </tbody>
+      </table>
+    </article>
+  );
+}
+
+function EventPreview({ ev, haveImages }: { ev: ParsedEvent; haveImages: Set<string> | null }) {
+  return (
+    <div className="space-y-4 text-sm">
+      <ul className="list-disc pl-5 space-y-1.5 text-slate-200">
+        {ev.scope && (
+          <li>
+            <b className="text-white">Phạm vi:</b> {ev.scope}
+          </li>
+        )}
+        {ev.rules.map((r, i) => (
+          <li key={i}>{r}</li>
+        ))}
+      </ul>
+      {ev.packages.map((pkg, i) => (
+        <RewardTable key={pkg.name} title={`💌 ${pkg.name}`} tiers={pkg.tiers} style={PKG_STYLES[i % 2]} haveImages={haveImages} />
+      ))}
+      {ev.bonus && ev.bonus.items.length > 0 && (
+        <RewardTable
+          title="🎁 Phần thưởng nhận thêm"
+          tiers={[{ label: ev.bonus.label || 'Nhận thêm', items: ev.bonus.items }]}
+          style={PKG_STYLES[2]}
+          haveImages={haveImages}
+        />
+      )}
+      {ev.notes.length > 0 && (
+        <ul className="list-disc pl-5 space-y-1 text-xs text-slate-400">
+          {ev.notes.map((n, i) => (
+            <li key={i}>{n}</li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export default function TmgtEventsImport() {
   const [post, setPost] = useState('');
   const [check, setCheck] = useState<CheckResult | null>(null);
@@ -71,8 +170,9 @@ export default function TmgtEventsImport() {
   const [list, setList] = useState<EventRow[] | null>(null);
   const [listError, setListError] = useState('');
   const [listLoading, setListLoading] = useState(false);
+  const [haveImages, setHaveImages] = useState<Set<string> | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [listMessage, setListMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
@@ -96,7 +196,10 @@ export default function TmgtEventsImport() {
     try {
       const res = await fetch('/api/admin/events', { cache: 'no-store' });
       const data = await res.json();
-      if (res.ok) setList(data.events as EventRow[]);
+      if (res.ok) {
+        setList(data.events as EventRow[]);
+        setHaveImages(Array.isArray(data.haveImages) ? new Set<string>(data.haveImages) : null);
+      }
       else setListError(data.error || 'Không đọc được danh sách sự kiện.');
     } catch {
       setListError('Mất kết nối, chưa đọc được danh sách.');
@@ -108,6 +211,27 @@ export default function TmgtEventsImport() {
   useEffect(() => {
     loadList();
   }, []);
+
+  const detail = useMemo(() => (list || []).find((x) => x.id === detailId) || null, [list, detailId]);
+
+  useEffect(() => {
+    if (!detailId) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') setDetailId(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [detailId]);
+
+  useEffect(() => {
+    if (!editingId) return;
+    const onKey = (ev: KeyboardEvent) => {
+      if (ev.key === 'Escape') cancelEdit();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editingId]);
 
   const sortedList = useMemo(() => {
     const now = Date.now();
@@ -149,6 +273,7 @@ export default function TmgtEventsImport() {
     if (!event.title) blocking.push('Chưa có tên sự kiện');
     if (!event.start || !event.end) blocking.push('Chưa tách được thời gian');
     if (event.packages.length === 0) blocking.push('Chưa thấy gói quà nào');
+    if (event.warnings.some((w) => w.startsWith(ITEM_RENAMED_PREFIX))) blocking.push('Tên vật phẩm bị thay đổi so với bài đăng');
     if (check?.duplicate) blocking.push(`Đã có sự kiện "${event.id}" trong sheet`);
   }
   const canSave = Boolean(event) && blocking.length === 0 && !saving;
@@ -212,6 +337,7 @@ export default function TmgtEventsImport() {
       const data = await res.json();
       if (res.ok && data.ok) {
         setImgAdded((cur) => [...cur, item.name]);
+        setHaveImages((cur) => (cur ? new Set(cur).add(normalizeItemName(item.name)) : cur));
         setPopup({ title: 'Đã tải ảnh lên', text: `Đã lưu ảnh lên Drive và gắn cho "${item.name}" trong sheet.` });
       } else {
         setImgErrors((cur) => ({ ...cur, [item.name]: data.error || 'Không thể tải ảnh lên.' }));
@@ -244,6 +370,7 @@ export default function TmgtEventsImport() {
       const data = await res.json();
       if (res.ok && data.ok) {
         setImgAdded((cur) => [...cur, item.name]);
+        setHaveImages((cur) => (cur ? new Set(cur).add(normalizeItemName(item.name)) : cur));
         setPopup({ title: 'Đã thêm ảnh', text: `Đã gắn ảnh cho "${item.name}" vào sheet ảnh vật phẩm.` });
       } else {
         setImgErrors((cur) => ({ ...cur, [item.name]: data.error || 'Không thể thêm ảnh.' }));
@@ -260,7 +387,6 @@ export default function TmgtEventsImport() {
     setPost(row.postText);
     setConfirmDeleteId(null);
     setListMessage(null);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
     window.setTimeout(() => textareaRef.current?.focus(), 300);
   }
 
@@ -298,6 +424,64 @@ export default function TmgtEventsImport() {
 
   return (
     <div className="space-y-4 max-w-5xl">
+      {detail && (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/65 p-3 sm:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="event-detail-title"
+          onClick={() => setDetailId(null)}
+        >
+          <div
+            className="w-full max-w-4xl max-h-[88vh] flex flex-col rounded-2xl border border-cyan-400/40 bg-[#061226] shadow-[0_0_40px_rgba(34,211,238,0.18)]"
+            onClick={(ev) => ev.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 p-4 border-b border-cyan-500/20">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {detail.tag && <span className="px-1.5 py-0.5 rounded bg-rose-500/20 border border-rose-400/40 text-rose-200 text-[10px] font-black tracking-widest">{detail.tag}</span>}
+                  <h3 id="event-detail-title" className="text-base sm:text-lg font-black text-white break-words">{detail.title}</h3>
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  {formatVi(detail.start)} → {formatVi(detail.end)} · ID: {detail.id}
+                </p>
+              </div>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => setDetailId(null)}
+                aria-label="Đóng"
+                className="p-1.5 rounded-lg border border-cyan-500/30 text-cyan-200 hover:bg-cyan-500/10 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-4 overflow-y-auto">
+              <EventPreview ev={detail} haveImages={haveImages} />
+            </div>
+            <div className="p-3 border-t border-cyan-500/20 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const row = detail;
+                  setDetailId(null);
+                  startEdit(row);
+                }}
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-amber-400/40 text-amber-200 text-xs hover:bg-amber-500/10 cursor-pointer"
+              >
+                <Pencil className="w-3.5 h-3.5" /> Sửa
+              </button>
+              <button
+                type="button"
+                onClick={() => setDetailId(null)}
+                className="px-4 py-1.5 rounded-lg bg-cyan-500 text-slate-950 font-black text-xs hover:bg-cyan-400 cursor-pointer"
+              >
+                Đóng
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {popup && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 p-4"
@@ -334,6 +518,48 @@ export default function TmgtEventsImport() {
         </p>
       </div>
 
+      <div
+        className={
+          editingId
+            ? 'fixed inset-0 z-[80] flex items-center justify-center bg-black/65 p-3 sm:p-6'
+            : 'contents'
+        }
+        {...(editingId ? { role: 'dialog', 'aria-modal': true, 'aria-label': 'Sửa sự kiện' } : {})}
+      >
+        <div
+          className={
+            editingId
+              ? 'w-full max-w-5xl max-h-[92vh] flex flex-col rounded-2xl border border-amber-400/40 bg-[#061226] shadow-[0_0_40px_rgba(245,158,11,0.15)] overflow-hidden'
+              : 'contents'
+          }
+        >
+          {editingId && (
+            <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 py-3 border-b border-amber-400/30 bg-[#08162e]">
+              <h2 className="text-base sm:text-lg font-black text-white flex items-center gap-2">
+                <Pencil className="w-4 h-4 text-amber-300" /> Sửa sự kiện
+              </h2>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSave}
+                  disabled={!canSave}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 font-black text-xs sm:text-sm disabled:opacity-40 disabled:cursor-not-allowed hover:bg-emerald-400 cursor-pointer"
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
+                  <span>{saving ? 'Đang lưu...' : 'Cập nhật'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={cancelEdit}
+                  aria-label="Đóng"
+                  className="p-1.5 rounded-lg border border-cyan-500/30 text-cyan-200 hover:bg-cyan-500/10 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            </div>
+          )}
+          <div className={editingId ? 'flex-1 min-h-0 overflow-y-auto p-3 sm:p-5 space-y-4' : 'contents'}>
       <section className="hud-panel hud-corners rounded-xl p-3 sm:p-4 space-y-3">
         {editingId && (
           <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-400/40 text-amber-200 text-xs sm:text-sm flex items-center justify-between gap-2">
@@ -541,6 +767,9 @@ export default function TmgtEventsImport() {
           </div>
         </section>
       )}
+          </div>
+        </div>
+      </div>
 
       <section className="hud-panel hud-corners rounded-xl p-3 sm:p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
@@ -596,11 +825,11 @@ export default function TmgtEventsImport() {
                 <div className="px-3 pb-3 flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => setExpandedId(expandedId === e.id ? null : e.id)}
-                    aria-expanded={expandedId === e.id}
+                    onClick={() => setDetailId(e.id)}
+                    aria-haspopup="dialog"
                     className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-cyan-500/30 text-cyan-200 text-xs hover:bg-cyan-500/10 cursor-pointer"
                   >
-                    <ChevronDown className={`w-3.5 h-3.5 transition-transform ${expandedId === e.id ? 'rotate-180' : ''}`} /> Xem chi tiết
+                    <Eye className="w-3.5 h-3.5" /> Xem chi tiết
                   </button>
                   <button
                     type="button"
@@ -634,51 +863,6 @@ export default function TmgtEventsImport() {
                     </button>
                   )}
                 </div>
-                {expandedId === e.id && (
-                  <div className="border-t border-cyan-500/15 p-3 space-y-3 text-xs sm:text-sm">
-                    <div className="text-slate-300">
-                      <b className="text-cyan-300">Phạm vi:</b> {e.scope || '—'}
-                    </div>
-                    {e.rules.length > 0 && (
-                      <div>
-                        <div className="text-cyan-300 font-bold mb-1">Quy tắc ({e.rules.length})</div>
-                        <ul className="list-disc pl-4 space-y-0.5 text-slate-300">
-                          {e.rules.map((r, i) => (
-                            <li key={i}>{r}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    <div className="grid lg:grid-cols-2 gap-3">
-                      {e.packages.map((pkg) => (
-                        <div key={pkg.name} className="p-3 rounded-lg bg-[#020817] border border-amber-400/25">
-                          <div className="flex items-center gap-1.5 text-amber-300 font-bold mb-2">
-                            <Gift className="w-4 h-4" /> {pkg.name} · {pkg.tiers.length} mốc
-                          </div>
-                          <ul className="space-y-1.5 text-xs text-slate-300">
-                            {pkg.tiers.map((t) => (
-                              <li key={t.label}>
-                                <b className="text-white">{t.label}:</b> {formatItems(t.items)}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      ))}
-                    </div>
-                    {e.bonus && (
-                      <div className="text-slate-300">
-                        <b className="text-fuchsia-300">Quà nhận thêm ({e.bonus.label}):</b> {formatItems(e.bonus.items)}
-                      </div>
-                    )}
-                    {e.notes.length > 0 && (
-                      <ul className="list-disc pl-4 space-y-0.5 text-slate-400">
-                        {e.notes.map((n, i) => (
-                          <li key={i}>{n}</li>
-                        ))}
-                      </ul>
-                    )}
-                  </div>
-                )}
               </li>
             ))}
           </ul>

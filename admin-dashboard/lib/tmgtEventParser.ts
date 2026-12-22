@@ -53,6 +53,9 @@ export const EVENT_SHEET_HEADERS = [
   'GHI CHÚ',
 ] as const;
 
+/** Cảnh báo bắt đầu bằng chuỗi này nghĩa là tên vật phẩm bị biến đổi -> KHÔNG cho lưu. */
+export const ITEM_RENAMED_PREFIX = 'Tên vật phẩm bị thay đổi:';
+
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu;
 
 function stripEmoji(s: string): string {
@@ -86,7 +89,8 @@ export function parseItems(text: string): EventItem[] {
     .map((raw) => raw.trim())
     .filter(Boolean)
     .map((raw) => {
-      const m = raw.match(/^(.*?)\s*[*xX×]\s*([\d.,]+[KkMm]?)\s*$/);
+      // Chỉ nhận dấu * hoặc × làm dấu số lượng. KHÔNG nhận chữ x/X: nhiều vật phẩm có tên kết thúc bằng "X2" (vd. "Đan Tăng ST X2").
+      const m = raw.match(/^(.*?)\s*[*×]\s*([\d.,]+[KkMm]?)\s*$/);
       if (m && m[1].trim()) return { name: m[1].trim(), qty: m[2].trim() };
       return { name: raw, qty: '' };
     });
@@ -234,6 +238,13 @@ export function parseEventPost(raw: string): ParsedEvent {
   if (ev.rules.length === 0) warnings.push('Không thấy phần QUY TẮC.');
   if (!ev.scope) warnings.push('Không thấy dòng PHẠM VI.');
   if (ev.start && ev.end && ev.start > ev.end) warnings.push('Thời gian bắt đầu đang sau thời gian kết thúc.');
+
+  // Chốt chặn: tên vật phẩm sau khi tách phải còn NGUYÊN VĂN trong bài đăng (không được bị đổi/cắt chữ).
+  const rawNorm = stripEmoji(raw);
+  const allItems = [...ev.packages.flatMap((p) => p.tiers.flatMap((t) => t.items)), ...(ev.bonus ? ev.bonus.items : [])];
+  Array.from(new Set(allItems.map((i) => i.name)))
+    .filter((n) => !rawNorm.includes(n))
+    .forEach((n) => warnings.push(`${ITEM_RENAMED_PREFIX} "${n}" không còn đúng nguyên văn như bài đăng.`));
 
   return ev;
 }
