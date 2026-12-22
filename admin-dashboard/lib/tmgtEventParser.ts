@@ -1,0 +1,342 @@
+/**
+ * Tách bài đăng sự kiện fanpage (dạng ⏰ THỜI GIAN / 💢 PHẠM VI / 🌟 QUY TẮC / 💌 GÓI QUÀ / 💥 MỐC ...)
+ * thành dữ liệu có cấu trúc, và chuyển qua lại với 1 dòng của tab "SỰ KIỆN FANPAGE".
+ * Chỉ chứa hàm thuần (không phụ thuộc server) để dùng được cả ở client lẫn server.
+ */
+
+export interface EventItem {
+  name: string;
+  qty: string;
+}
+
+export interface EventTier {
+  label: string;
+  items: EventItem[];
+}
+
+export interface EventPackage {
+  name: string;
+  tiers: EventTier[];
+}
+
+export interface EventBonus {
+  label: string;
+  items: EventItem[];
+}
+
+export interface ParsedEvent {
+  id: string;
+  title: string;
+  tag: string;
+  /** "YYYY-MM-DD HH:mm" (giờ Việt Nam) hoặc '' nếu không tách được */
+  start: string;
+  end: string;
+  scope: string;
+  rules: string[];
+  packages: EventPackage[];
+  bonus: EventBonus | null;
+  notes: string[];
+  warnings: string[];
+}
+
+/** Thứ tự cột của tab "SỰ KIỆN FANPAGE" (chỉ ghi/đọc theo đúng thứ tự này). */
+export const EVENT_SHEET_HEADERS = [
+  'ID',
+  'TÊN SỰ KIỆN',
+  'NHÃN',
+  'BẮT ĐẦU',
+  'KẾT THÚC',
+  'PHẠM VI',
+  'QUY TẮC',
+  'GÓI QUÀ',
+  'QUÀ NHẬN THÊM',
+  'GHI CHÚ',
+] as const;
+
+const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu;
+
+function stripEmoji(s: string): string {
+  return s.replace(EMOJI_RE, '').replace(/\s+/g, ' ').trim();
+}
+
+export function slugify(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+function pad2(n: number | string): string {
+  return String(n).padStart(2, '0');
+}
+
+/** "00H00 ngày 21/12/2026" -> "2026-12-21 00:00" */
+function parseViDateTime(text: string): string {
+  const m = text.match(/(\d{1,2})\s*[Hh:]\s*(\d{2})?\s*(?:ngày|ngay)?\s*(\d{1,2})\s*[\/.-]\s*(\d{1,2})\s*[\/.-]\s*(\d{4})/);
+  if (!m) return '';
+  return `${m[5]}-${pad2(m[4])}-${pad2(m[3])} ${pad2(m[1])}:${pad2(m[2] || '00')}`;
+}
+
+export function parseItems(text: string): EventItem[] {
+  return text
+    .split(/[,;]\s*|\s+\+\s+/)
+    .map((raw) => raw.trim())
+    .filter(Boolean)
+    .map((raw) => {
+      const m = raw.match(/^(.*?)\s*[*xX×]\s*([\d.,]+[KkMm]?)\s*$/);
+      if (m && m[1].trim()) return { name: m[1].trim(), qty: m[2].trim() };
+      return { name: raw, qty: '' };
+    });
+}
+
+function formatItems(items: EventItem[]): string {
+  return items.map((it) => (it.qty ? `${it.name}*${it.qty}` : it.name)).join(', ');
+}
+
+function normalizeTierLabel(label: string): string {
+  const m = label.match(/^m[ốo]c\s*(.+)$/i);
+  return m ? `Mốc ${m[1].trim().toUpperCase()}` : label.trim();
+}
+
+function normalizePackageName(name: string): string {
+  const clean = name.replace(/\s+/g, ' ').trim();
+  if (!clean) return clean;
+  return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
+}
+
+export function parseEventPost(raw: string): ParsedEvent {
+  const warnings: string[] = [];
+  const lines = raw
+    .replace(/\r/g, '')
+    .split('\n')
+    .map((l) => l.trim());
+
+  const ev: ParsedEvent = {
+    id: '',
+    title: '',
+    tag: '',
+    start: '',
+    end: '',
+    scope: '',
+    rules: [],
+    packages: [],
+    bonus: null,
+    notes: [],
+    warnings,
+  };
+
+  // --- Tiêu đề: dòng đầu tiên có chữ, bỏ emoji, [HOT]_ ...
+  const firstLine = lines.find((l) => stripEmoji(l).replace(/[-_=\s]/g, '') !== '') || '';
+  let title = stripEmoji(firstLine);
+  const tagMatch = title.match(/^\[([^\]]+)\]\s*[_\-:]*\s*/);
+  if (tagMatch) {
+    ev.tag = tagMatch[1].trim().toUpperCase();
+    title = title.slice(tagMatch[0].length);
+  }
+  ev.title = title.replace(/^[_\-:\s]+/, '').trim();
+  ev.id = slugify(ev.title);
+  if (!ev.title) warnings.push('Không tách được tên sự kiện (dòng đầu tiên).');
+
+  type Section = 'none' | 'rules' | 'rewards' | 'tail';
+  let section: Section = 'none';
+  let currentPkg: EventPackage | null = null;
+  let seenSeparatorAfterRewards = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line) continue;
+    const text = stripEmoji(line);
+    const upper = text.toUpperCase();
+
+    if (/^[-–—_=\s]{6,}$/.test(line)) {
+      // Đường kẻ: sau phần thưởng là sang phần ghi chú cuối
+      if (section === 'rewards' || section === 'rules') seenSeparatorAfterRewards = true;
+      if (seenSeparatorAfterRewards) section = 'tail';
+      continue;
+    }
+
+    if (/^THỜI GIAN\s*:/.test(upper)) {
+      const body = text.replace(/^[^:]*:/, '').trim();
+      const parts = body.split(/\s+đến\s+|\s+den\s+|\s*[–—]\s*|\s+-\s+(?=\d)/i);
+      ev.start = parseViDateTime(parts[0] || '');
+      ev.end = parseViDateTime(parts[1] || '');
+      if (!ev.start || !ev.end) warnings.push('Không tách được thời gian bắt đầu/kết thúc từ dòng THỜI GIAN.');
+      section = 'none';
+      continue;
+    }
+    if (/^PHẠM VI\s*:/.test(upper)) {
+      ev.scope = text.replace(/^[^:]*:/, '').trim().replace(/^Áp dụng cho\s*/i, '');
+      ev.scope = ev.scope.charAt(0).toUpperCase() + ev.scope.slice(1);
+      section = 'none';
+      continue;
+    }
+    if (/^QUY TẮC\s*:?\s*$/.test(upper) || /^QUY TẮC\s*:/.test(upper)) {
+      section = 'rules';
+      const rest = text.replace(/^[^:]*:?/, '').trim();
+      if (rest) ev.rules.push(rest);
+      continue;
+    }
+    if (/^PHẦN THƯỞNG\s*:?\s*$/.test(upper)) {
+      section = 'rewards';
+      continue;
+    }
+
+    const bonusMatch = text.match(/^PHẦN THƯỞNG NHẬN THÊM\s*(?:\(([^)]*)\))?\s*:\s*(.*)$/i);
+    if (bonusMatch) {
+      section = 'rewards';
+      const items = parseItems(bonusMatch[2] || '');
+      if (items.length === 0) warnings.push('Dòng PHẦN THƯỞNG NHẬN THÊM không có vật phẩm.');
+      ev.bonus = { label: (bonusMatch[1] || '').trim() || 'Nhận thêm', items };
+      continue;
+    }
+
+    const pkgMatch = text.match(/^(GÓI\s+QUÀ\s*[\w\d]*|GÓI\s*[\w\d]+)\s*:?\s*$/i);
+    if (pkgMatch && !/^m[ốo]c/i.test(text)) {
+      section = 'rewards';
+      currentPkg = { name: normalizePackageName(pkgMatch[1]), tiers: [] };
+      ev.packages.push(currentPkg);
+      continue;
+    }
+
+    const tierMatch = text.match(/^(M[ỐO]C\s*[^:]+?)\s*:\s*(.+)$/i);
+    if (tierMatch) {
+      section = 'rewards';
+      if (!currentPkg) {
+        currentPkg = { name: 'Gói quà', tiers: [] };
+        ev.packages.push(currentPkg);
+        warnings.push('Có mốc quà nhưng chưa thấy dòng "GÓI QUÀ" — đã gom vào "Gói quà".');
+      }
+      const items = parseItems(tierMatch[2]);
+      if (items.length === 0) warnings.push(`${tierMatch[1]} không có vật phẩm.`);
+      currentPkg.tiers.push({ label: normalizeTierLabel(tierMatch[1]), items });
+      continue;
+    }
+
+    if (section === 'rules') {
+      const bullet = line.replace(/^[-•*·]\s*/, '').trim();
+      if (bullet) ev.rules.push(bullet);
+      continue;
+    }
+
+    if (section === 'tail') {
+      // Bỏ dòng link (🔹), dòng chữ ký thương hiệu và lời nhắc chung; giữ ghi chú còn lại
+      if (/^\p{Extended_Pictographic}?\s*(link|https?:)/iu.test(line) || /https?:\/\//i.test(line)) continue;
+      if (/^Thần Ma Giáng Thế\s*-\s*Lamon Game$/i.test(text)) continue;
+      const note = line.replace(/^[•*·-]\s*/, '').replace(/^\p{Extended_Pictographic}+\s*/u, '').trim();
+      if (note) ev.notes.push(note);
+    }
+  }
+
+  if (ev.packages.length === 0) warnings.push('Không thấy gói quà/mốc nào (dòng "GÓI QUÀ", "MỐC ...").');
+  if (ev.rules.length === 0) warnings.push('Không thấy phần QUY TẮC.');
+  if (!ev.scope) warnings.push('Không thấy dòng PHẠM VI.');
+  if (ev.start && ev.end && ev.start > ev.end) warnings.push('Thời gian bắt đầu đang sau thời gian kết thúc.');
+
+  return ev;
+}
+
+/** Biến sự kiện đã tách thành 1 dòng cho tab "SỰ KIỆN FANPAGE" (theo EVENT_SHEET_HEADERS). */
+export function eventToSheetRow(ev: ParsedEvent): string[] {
+  const packages = ev.packages
+    .flatMap((p) => p.tiers.map((t) => `${p.name} | ${t.label} | ${formatItems(t.items)}`))
+    .join('\n');
+  const bonus = ev.bonus ? `${ev.bonus.label} | ${formatItems(ev.bonus.items)}` : '';
+  return [
+    ev.id,
+    ev.title,
+    ev.tag,
+    ev.start,
+    ev.end,
+    ev.scope,
+    ev.rules.join('\n'),
+    packages,
+    bonus,
+    ev.notes.join('\n'),
+  ];
+}
+
+/** Đọc ngược 1 dòng sheet (CSV) thành sự kiện — dùng để kiểm tra vòng khứ hồi. */
+export function sheetRowToEvent(row: string[]): ParsedEvent {
+  const [id, title, tag, start, end, scope, rules, packages, bonus, notes] = row.map((c) => (c || '').trim());
+  const pkgMap = new Map<string, EventPackage>();
+  (packages || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .forEach((line) => {
+      const [pName, tLabel, ...rest] = line.split('|').map((s) => s.trim());
+      if (!pName || !tLabel) return;
+      let pkg = pkgMap.get(pName);
+      if (!pkg) {
+        pkg = { name: pName, tiers: [] };
+        pkgMap.set(pName, pkg);
+      }
+      pkg.tiers.push({ label: tLabel, items: parseItems(rest.join('|')) });
+    });
+  let bonusObj: EventBonus | null = null;
+  if (bonus) {
+    const [label, ...rest] = bonus.split('|').map((s) => s.trim());
+    bonusObj = { label, items: parseItems(rest.join('|')) };
+  }
+  return {
+    id,
+    title,
+    tag,
+    start,
+    end,
+    scope,
+    rules: (rules || '').split('\n').map((l) => l.trim()).filter(Boolean),
+    packages: Array.from(pkgMap.values()),
+    bonus: bonusObj,
+    notes: (notes || '').split('\n').map((l) => l.trim()).filter(Boolean),
+    warnings: [],
+  };
+}
+
+/** Tên vật phẩm → khoá so khớp ảnh (bỏ khác biệt gạch ngang/khoảng trắng, không phân biệt hoa thường). */
+export function normalizeItemName(name: string): string {
+  return String(name || '').toLowerCase().replace(/[\s-]+/g, ' ').trim();
+}
+
+export function collectEventItemNames(ev: ParsedEvent): string[] {
+  const names = new Set<string>();
+  ev.packages.forEach((p) => p.tiers.forEach((t) => t.items.forEach((it) => names.add(it.name))));
+  ev.bonus?.items.forEach((it) => names.add(it.name));
+  return Array.from(names);
+}
+
+function viDateTime(dt: string): string {
+  const m = dt.match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);
+  return m ? `${m[4]}H${m[5]} ngày ${m[3]}/${m[2]}/${m[1]}` : '';
+}
+
+/** Dựng lại "bài đăng" từ sự kiện đã lưu để sửa; parseEventPost đọc lại được đúng dữ liệu. */
+export function eventToPostText(ev: ParsedEvent): string {
+  const out: string[] = [];
+  out.push(`${ev.tag ? `🔥[${ev.tag}]_ ` : ''}${ev.title}`);
+  out.push('------------------------------------------------------------------');
+  out.push(`⏰THỜI GIAN: Áp dụng từ ${viDateTime(ev.start)} đến ${viDateTime(ev.end)}`);
+  if (ev.scope) out.push(`💢PHẠM VI: ${ev.scope}`);
+  if (ev.rules.length) {
+    out.push('🌟QUY TẮC:');
+    ev.rules.forEach((r) => out.push(`- ${r}`));
+  }
+  out.push('', '🎁PHẦN THƯỞNG:');
+  ev.packages.forEach((p, i) => {
+    if (i) out.push('');
+    out.push(`💌 ${p.name.toUpperCase()}:`);
+    p.tiers.forEach((t) => out.push(`💥${t.label}: ${formatItems(t.items)}`));
+  });
+  if (ev.bonus) {
+    const label = ev.bonus.label && ev.bonus.label !== 'Nhận thêm' ? ` (${ev.bonus.label})` : '';
+    out.push('', `🎁PHẦN THƯỞNG NHẬN THÊM${label}: ${formatItems(ev.bonus.items)}`);
+  }
+  if (ev.notes.length) {
+    out.push('', '----------------------------');
+    ev.notes.forEach((n) => out.push(n));
+  }
+  return out.join('\n');
+}

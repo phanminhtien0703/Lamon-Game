@@ -431,6 +431,10 @@ function doPost(e) {
       });
     }
 
+    if (action === 'uploadImage') {
+      return jsonResponse_(uploadImageToDrive_(payload));
+    }
+
     if (action === 'syncFeaturesSeed') {
       var fSheet = ensureFeaturesSheet_(ss);
       var rowsToWrite = Array.isArray(payload.rows) && payload.rows.length ? payload.rows : DEFAULT_FEATURES_SEED;
@@ -695,4 +699,41 @@ function removeUserFromServerSheet_(ss, serverUserDelete) {
     }
   }
   return removedServers;
+}
+
+
+/* ---------- Tải ảnh vật phẩm lên Google Drive ---------- */
+var IMAGE_FOLDER_NAME = 'LAMON - ẢNH VẬT PHẨM';
+var IMAGE_MAX_BASE64 = 6 * 1024 * 1024; // ~4.5MB ảnh thật
+
+function getImageFolder_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('IMAGE_FOLDER_ID');
+  if (id) {
+    try { return DriveApp.getFolderById(id); } catch (err) { /* thư mục bị xoá/đổi -> tạo lại bên dưới */ }
+  }
+  var it = DriveApp.getFoldersByName(IMAGE_FOLDER_NAME);
+  var folder = it.hasNext() ? it.next() : DriveApp.createFolder(IMAGE_FOLDER_NAME);
+  props.setProperty('IMAGE_FOLDER_ID', folder.getId());
+  return folder;
+}
+
+function uploadImageToDrive_(payload) {
+  var mime = String(payload.mimeType || '').toLowerCase();
+  if (['image/png', 'image/jpeg', 'image/webp'].indexOf(mime) === -1) {
+    return { error: 'Chỉ nhận ảnh PNG, JPG hoặc WEBP' };
+  }
+  var b64 = String(payload.base64 || '');
+  if (!b64 || b64.length > IMAGE_MAX_BASE64) return { error: 'Ảnh trống hoặc quá lớn' };
+  var ext = mime === 'image/jpeg' ? 'jpg' : mime === 'image/webp' ? 'webp' : 'png';
+  var base = String(payload.fileName || 'vat-pham').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100) || 'vat-pham';
+  var blob = Utilities.newBlob(Utilities.base64Decode(b64), mime, base + '.' + ext);
+  var file = getImageFolder_().createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  return {
+    ok: true,
+    action: 'uploadImage',
+    fileId: file.getId(),
+    link: 'https://drive.google.com/file/d/' + file.getId() + '/view?usp=drive_link',
+  };
 }
