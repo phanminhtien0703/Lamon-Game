@@ -5,8 +5,8 @@
 (function () {
     'use strict';
 
-    var SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRrY1AK4tcg5If5_3SDXSPtmRh5enVqcGSDLsZMXSTxRrmn59G4I51iVvK9R6Z9LnHGz0__LBaTU-y0/pub?gid=0&single=true&output=csv';
-    var CACHE_KEY = 'TMGT_THIEN_DIA_SHEET_IMAGES_V2';
+    var SHEET_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vRrY1AK4tcg5If5_3SDXSPtmRh5enVqcGSDLsZMXSTxRrmn59G4I51iVvK9R6Z9LnHGz0__LBaTU-y0/pub?gid=318962728&single=true&output=csv';
+    var CACHE_KEY = 'TMGT_THIEN_DIA_SHEET_IMAGES_V3';
     var CACHE_TTL = 10 * 60 * 1000;
     var MESSENGER_BASE = 'https://m.me/lamongame?text=';
 
@@ -28,7 +28,7 @@
         if (!rule || !state.sheetItems.length) return [];
         var found = [];
         state.sheetItems.forEach(function (item) {
-            var catOk = !rule.category || item.category.toLowerCase() === rule.category.toLowerCase();
+            var catOk = !rule.category || !item.category || item.category.toLowerCase() === rule.category.toLowerCase();
             var nameLower = item.name.toLowerCase();
             var match = rule.exactName
                 ? nameLower === rule.exactName.toLowerCase()

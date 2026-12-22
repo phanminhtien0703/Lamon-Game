@@ -185,7 +185,13 @@
                 var imgs = rawImg.split(/[\r\n;,|]+/).map(self.normalizeDriveUrl).filter(Boolean);
                 if (imgs.length) items.push({ category: cat, name: name, images: imgs });
             }
-            rows.forEach(function (r) { addBlock(r, 0, 1, 3); addBlock(r, 5, 6, 8); addBlock(r, 10, 11, 13); });
+            var hasCategoryCol = rows.length && /^lo[aạ]i$/i.test((rows[0][0] || '').trim());
+            if (hasCategoryCol) {
+                rows.forEach(function (r) { addBlock(r, 0, 1, 3); addBlock(r, 5, 6, 8); addBlock(r, 10, 11, 13); });
+            } else {
+                // Tab "ẢNH TOÀN BỘ VẬT PHẨM TMGT": chỉ có 2 cột TÊN VẬT PHẨM | LINK ẢNH (không có LOẠI)
+                rows.forEach(function (r) { addBlock(r, -1, 0, 1); });
+            }
             return items;
         }
     };

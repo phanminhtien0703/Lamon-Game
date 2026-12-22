@@ -294,7 +294,7 @@
                 ruby: 'Thẻ 5000 Ruby*20',
                 kcCard: 'Thẻ 20000 KC*50',
                 highlights: [
-                    { text: 'Hệ Thống Trang Bị Tứ Thánh: Chu Tước*1', sheetMatch: { category: 'Tứ Thánh Trang', keyword: 'chu tước' } },
+                    { text: 'Hệ Thống Trang Bị Tứ Thánh: Chu Tước*1', sheetMatch: { category: 'Tứ Thánh Trang', keyword: 'chu tước ly hỏa' } },
                     { text: 'Hắc Ám Thần Trang: Vong Linh (5 món)*1', sheetMatch: { category: 'Hắc Ám Thần Trang', keyword: 'vong linh' } },
                     { text: 'Hắc Ám Thần Trang: Huyết Ma (5 món)*1', sheetMatch: { category: 'Hắc Ám Thần Trang', keyword: 'huyết ma' } },
                     { text: 'Hắc Ám Thần Trang: Địa Ngục (5 món)*1', sheetMatch: { category: 'Hắc Ám Thần Trang', keyword: 'địa ngục' } },
@@ -332,7 +332,7 @@
                 ruby: 'Thẻ 10000 Ruby*15',
                 kcCard: 'Thẻ 50000 KC*30',
                 highlights: [
-                    { text: 'Bộ Thánh Trang - Thanh Long*1', sheetMatch: { category: 'Thanh Long Thánh Trang' } },
+                    { text: 'Bộ Thánh Trang - Thanh Long*1', sheetMatch: { category: 'Thanh Long Thánh Trang', keyword: 'thanh long huyền âm' } },
                     { text: 'Thương Lan Xích Kỳ*1', sheetMatch: { exactName: 'Thương Lan Xích Kỳ Lân' } },
                     { text: 'Bộ Ảo Hóa Biến Dị - Phúc Thố Hạ Xuân*1' },
                     { text: 'Bộ Tọa Kỵ - Tọa Kỵ Truyền Kỳ III*1' },
@@ -364,7 +364,7 @@
                 ruby: 'Thẻ 5000 Ruby*30',
                 kcCard: 'Thẻ 50000 KC*30',
                 highlights: [
-                    { text: 'Hệ Thống Trang Bị Tứ Thánh: Huyền Vũ*1', sheetMatch: { category: 'Tứ Thánh Trang', keyword: 'huyền vũ' } },
+                    { text: 'Hệ Thống Trang Bị Tứ Thánh: Huyền Vũ*1', sheetMatch: { category: 'Tứ Thánh Trang', keyword: 'huyền vũ u minh' } },
                     { text: 'Hệ Thống Thủ Hộ Linh: Long Uy Giảo Thố*1', sheetMatch: { exactName: 'Long Uy Giảo Thố' } },
                     { text: 'Rương TB Thủ Hộ Linh Hồng*30' },
                     { text: 'Rương Chung Yên Thánh Long*20', sheetMatch: { exactName: 'Chung Yên Thánh Long' } },
