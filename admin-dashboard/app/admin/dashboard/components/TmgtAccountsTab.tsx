@@ -333,7 +333,7 @@ export function TmgtAccountsTab({
                         )}
                         <span className="font-bold text-white">{a.character}</span>
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5 [&_button]:whitespace-nowrap [&_button]:flex-shrink-0">
                         {renderCopyBtn(a.account, `d-acc-${idx}`, a.account)}
                         {a.characterId && renderCopyBtn(a.characterId, `d-id-${idx}`, `ID: ${a.characterId}`)}
                         {renderCopyBtn(
@@ -380,11 +380,7 @@ export function TmgtAccountsTab({
                               : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
                           }`}
                         >
-                          {a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                            ? `< 10 NGÀY • ${a.daysInactive} ngày`
-                            : a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                            ? `≥ 15 NGÀY • ${a.daysInactive} ngày`
-                            : `10–14 NGÀY • ${a.daysInactive} ngày`}
+                          {a.daysInactive} ngày
                         </span>
                       )}
                     </td>
