@@ -380,11 +380,7 @@ export function TmgtAccountsTab({
                               : 'bg-amber-500/15 text-amber-300 border border-amber-400/30'
                           }`}
                         >
-                          {a.daysInactiveNum !== null && a.daysInactiveNum < 10
-                            ? `< 10 NGÀY • ${a.daysInactive} ngày`
-                            : a.daysInactiveNum !== null && a.daysInactiveNum >= 15
-                            ? `≥ 15 NGÀY • ${a.daysInactive} ngày`
-                            : `10–14 NGÀY • ${a.daysInactive} ngày`}
+                          {a.daysInactive} ngày
                         </span>
                       )}
                     </td>
