@@ -238,6 +238,11 @@ export function TmgtAccountsTab({
                 <div className="flex flex-wrap items-center gap-1.5 [&_button]:min-h-[28px] [&_button]:px-2">
                   {renderCopyBtn(a.account, `m-acc-${idx}`, `TK: ${a.account}`)}
                   {a.characterId && renderCopyBtn(a.characterId, `m-id-${idx}`, `ID: ${a.characterId}`)}
+                  {renderCopyBtn(
+                    [a.character, a.account, a.characterId].filter(Boolean).join('\t'),
+                    `m-full-${idx}`,
+                    'Sao chép dòng'
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5 text-xs font-mono">
@@ -331,6 +336,11 @@ export function TmgtAccountsTab({
                       <div className="flex items-center justify-center gap-1.5 mt-1.5">
                         {renderCopyBtn(a.account, `d-acc-${idx}`, a.account)}
                         {a.characterId && renderCopyBtn(a.characterId, `d-id-${idx}`, `ID: ${a.characterId}`)}
+                        {renderCopyBtn(
+                          [a.character, a.account, a.characterId].filter(Boolean).join('\t'),
+                          `d-full-${idx}`,
+                          'Sao chép dòng'
+                        )}
                       </div>
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-center">
