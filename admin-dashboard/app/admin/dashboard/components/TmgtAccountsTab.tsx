@@ -333,7 +333,7 @@ export function TmgtAccountsTab({
                         )}
                         <span className="font-bold text-white">{a.character}</span>
                       </div>
-                      <div className="flex items-center justify-center gap-1.5 mt-1.5">
+                      <div className="flex flex-wrap items-center justify-center gap-1.5 mt-1.5 [&_button]:whitespace-nowrap [&_button]:flex-shrink-0">
                         {renderCopyBtn(a.account, `d-acc-${idx}`, a.account)}
                         {a.characterId && renderCopyBtn(a.characterId, `d-id-${idx}`, `ID: ${a.characterId}`)}
                         {renderCopyBtn(
