@@ -44,35 +44,8 @@
     <link rel="stylesheet" href="/assets/css/pages/doi-diem-tmgt-theme.css?v=5">
     <link rel="stylesheet" href="/assets/css/components/tmgt-shared-widgets.css?v=3">
 
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        brand: {
-                            flame: '#0284c7',
-                            'flame-hover': '#0369a1',
-                            gold: '#fbbf24',
-                            'gold-light': '#fde68a',
-                            emerald: '#059669',
-                            'emerald-dark': '#047857',
-                            dark: '#07090f',
-                            surface: '#0e121b',
-                            'surface-card': '#0e121b',
-                            'surface-hover': '#131b2b',
-                            border: 'rgba(255, 255, 255, 0.1)',
-                        }
-                    },
-                    fontFamily: {
-                        sans: ['"Plus Jakarta Sans"', 'sans-serif']
-                    }
-                }
-            }
-        }
-    </script>
+    <!-- Tailwind CSS (biên dịch sẵn từ assets/css/pages/doi-diem-tailwind.config.js, thay cho cdn.tailwindcss.com) -->
+    <link rel="stylesheet" href="/assets/css/pages/doi-diem-tailwind.min.css?v=1">
 
     <!-- Dark Theme Lock (Anti-FOUC) -->
     <script>
