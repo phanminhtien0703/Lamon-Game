@@ -1,7 +1,7 @@
 /**
  * In-App Browser Helper (Messenger, TikTok, Facebook, Zalo, Instagram...)
- * Tự động chuyển hướng sang Google Chrome trên Android khi mở link từ mạng xã hội
- * hoặc khi bấm tải game (file .apk) để tránh lỗi "Định dạng tập tin không được hỗ trợ".
+ * Hiện banner "Mở Chrome" và chuyển sang Google Chrome trên Android khi người dùng bấm
+ * tải game (file .apk) từ trình duyệt nhúng, để tránh lỗi "Định dạng tập tin không được hỗ trợ".
  * 
  * File: assets/js/core/inapp-browser-helper.js
  */
@@ -22,14 +22,9 @@
         return 'intent://' + clean + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + fallback + ';end;';
     }
 
-    // 1. Tự động thử chuyển toàn bộ trang web sang Chrome (1 lần mỗi phiên)
-    try {
-        var sessionKey = '_inapp_chrome_tried';
-        if (!sessionStorage.getItem(sessionKey)) {
-            sessionStorage.setItem(sessionKey, '1');
-            window.location.href = getChromeIntentUrl(window.location.href);
-        }
-    } catch (e) {}
+    // 1. KHÔNG tự động chuyển sang Chrome khi vừa vào trang nữa: việc đó làm mất nguồn
+    //    truy cập (Facebook/Zalo bị tính thành Direct) và bỏ rơi người dùng không có Chrome.
+    //    Chỉ chuyển khi người dùng chủ động bấm "Mở Chrome" hoặc bấm tải APK.
 
     // 2. Chặn các liên kết tải APK để mở bằng Chrome Intent tránh lỗi định dạng
     function handleApkClick(e) {

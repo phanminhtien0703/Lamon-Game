@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
-Disallow: /next/
+Allow: /next/static/
+Disallow: /next/data/
 
 Sitemap: https://lamongame.com/sitemap.xml
