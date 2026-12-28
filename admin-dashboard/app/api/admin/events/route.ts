@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/auth';
-import { ITEM_RENAMED_PREFIX, parseEventPost, collectEventItemNames, eventToPostText, normalizeItemName } from '@/lib/tmgtEventParser';
+import { ITEM_RENAMED_PREFIX, parseEventPost, collectEventItemNames, eventToPostText, normalizeItemName, getRewardErrors } from '@/lib/tmgtEventParser';
 import {
   appendEventToSheet,
   deleteEventFromSheet,
@@ -155,6 +155,10 @@ export async function POST(request: NextRequest) {
   }
   if (event.packages.length === 0) {
     return NextResponse.json({ error: 'Không thấy gói quà nào, chưa thể lưu.' }, { status: 422 });
+  }
+  const rewardErrors = getRewardErrors(event);
+  if (rewardErrors.length) {
+    return NextResponse.json({ error: `${rewardErrors.join(' · ')}, chưa thể lưu.` }, { status: 422 });
   }
   if (!event.start || !event.end) {
     return NextResponse.json({ error: 'Không tách được thời gian sự kiện, chưa thể lưu.' }, { status: 422 });
