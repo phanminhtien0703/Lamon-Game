@@ -56,6 +56,16 @@ export const EVENT_SHEET_HEADERS = [
 /** Cảnh báo bắt đầu bằng chuỗi này nghĩa là tên vật phẩm bị biến đổi -> KHÔNG cho lưu. */
 export const ITEM_RENAMED_PREFIX = 'Tên vật phẩm bị thay đổi:';
 
+const UNREAD_PREFIX = 'Dòng quà chưa đọc được:';
+
+/** Lỗi làm mất quà nếu vẫn lưu: còn dòng quà chưa đọc được, hoặc có gói/mốc trống. */
+export function getRewardErrors(ev: ParsedEvent): string[] {
+  const errors: string[] = [];
+  if (ev.warnings.some((w) => w.startsWith(UNREAD_PREFIX))) errors.push('Còn dòng quà chưa đọc được');
+  if (ev.packages.some((p) => p.tiers.length === 0 || p.tiers.some((t) => t.items.length === 0))) errors.push('Có gói/mốc không có vật phẩm');
+  return errors;
+}
+
 const EMOJI_RE = /[\p{Extended_Pictographic}\uFE0F\u200D\u20E3]/gu;
 
 function stripEmoji(s: string): string {
@@ -179,7 +189,7 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
-    if (/^THỜI GIAN\s*:/.test(upper)) {
+    if (/^THỜI GIAN(\s+DIỄN RA(\s+SỰ KIỆN)?)?\s*:/.test(upper)) {
       const body = text.replace(/^[^:]*:/, '').trim();
       const parts = body.split(/\s+đến\s+|\s+den\s+|\s*[–—]\s*|\s+-\s+(?=\d)/i);
       ev.start = parseViDateTime(parts[0] || '');
@@ -211,8 +221,8 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
-    if (openTier && /^[▪▫■]/.test(line)) {
-      openTier.items.push(...parseItems(text.replace(/^[▪▫■]\s*/, '')));
+    if (openTier && /^([▪▫■]|=>)/.test(line)) {
+      openTier.items.push(...parseItems(text.replace(/^([▪▫■]|=>)\s*/, '')));
       continue;
     }
 
@@ -281,7 +291,7 @@ export function parseEventPost(raw: string): ParsedEvent {
 
     // Dòng có dạng "vật phẩm*số" trong phần quà mà không khớp mẫu nào -> báo để không mất quà âm thầm
     if (section === 'rewards' && /[*×]\s*\d/.test(text)) {
-      warnings.push(`Dòng quà chưa đọc được: "${text}"`);
+      warnings.push(`${UNREAD_PREFIX} "${text}"`);
       continue;
     }
 
@@ -422,7 +432,11 @@ export function eventToPostText(ev: ParsedEvent): string {
       p.tiers.forEach((t) => out.push(`💢 Hoàn Thành ${t.label} nhận => ${formatItems(t.items)}`));
     } else {
       out.push(`💌 ${p.name.toUpperCase()}:`);
-      p.tiers.forEach((t) => out.push(`💥${t.label}: ${formatItems(t.items)}`));
+      p.tiers.forEach((t) => {
+        // "Gói 300K (giá ưu đãi)": parser đọc tên gói và vật phẩm ở 2 dòng riêng
+        if (/^Gói \w+ \(.+\)$/.test(t.label)) out.push(`💥${t.label}`, `▪️ ${formatItems(t.items)}`);
+        else out.push(`💥${t.label}: ${formatItems(t.items)}`);
+      });
     }
   });
   if (ev.bonus) {

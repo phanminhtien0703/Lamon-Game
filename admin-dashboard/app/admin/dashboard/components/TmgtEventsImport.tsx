@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardPaste, Eye, ExternalLink, Gift, ImageIcon, ImagePlus, ImageOff, ListChecks, Loader2, Pencil, RefreshCw, Save, Trash2, X } from 'lucide-react';
-import { ITEM_RENAMED_PREFIX, normalizeItemName, parseEventPost, type EventItem, type EventPackage, type ParsedEvent } from '@/lib/tmgtEventParser';
+import { ITEM_RENAMED_PREFIX, getRewardErrors, normalizeItemName, parseEventPost, type EventItem, type EventPackage, type ParsedEvent } from '@/lib/tmgtEventParser';
 
 interface MissingItem {
   name: string;
@@ -273,6 +273,7 @@ export default function TmgtEventsImport() {
     if (!event.title) blocking.push('Chưa có tên sự kiện');
     if (!event.start || !event.end) blocking.push('Chưa tách được thời gian');
     if (event.packages.length === 0) blocking.push('Chưa thấy gói quà nào');
+    blocking.push(...getRewardErrors(event));
     if (event.warnings.some((w) => w.startsWith(ITEM_RENAMED_PREFIX))) blocking.push('Tên vật phẩm bị thay đổi so với bài đăng');
     if (check?.duplicate) blocking.push(`Đã có sự kiện "${event.id}" trong sheet`);
   }
