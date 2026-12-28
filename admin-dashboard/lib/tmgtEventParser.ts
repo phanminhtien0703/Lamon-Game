@@ -111,6 +111,10 @@ function normalizePackageName(name: string): string {
   return clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase();
 }
 
+/** Tên khung gom các mốc thưởng "Hoàn Thành X/Y tầng". */
+const FLOOR_BONUS_NAME = 'Phần thưởng nhận thêm';
+const FLOOR_RE = /^Tầng (\d+)$/;
+
 export function parseEventPost(raw: string): ParsedEvent {
   const warnings: string[] = [];
   const lines = raw
@@ -134,7 +138,7 @@ export function parseEventPost(raw: string): ParsedEvent {
 
   // --- Tiêu đề: dòng đầu tiên có chữ, bỏ emoji, [HOT]_ ...
   const firstLine = lines.find((l) => stripEmoji(l).replace(/[-_=\s]/g, '') !== '') || '';
-  let title = stripEmoji(firstLine);
+  let title = stripEmoji(firstLine).replace(/^[_\s]+|[_\s]+$/g, '');
   const tagMatch = title.match(/^\[([^\]]+)\]\s*[_\-:]*\s*/);
   if (tagMatch) {
     ev.tag = tagMatch[1].trim().toUpperCase();
@@ -148,6 +152,18 @@ export function parseEventPost(raw: string): ParsedEvent {
   let section: Section = 'none';
   let currentPkg: EventPackage | null = null;
   let seenSeparatorAfterRewards = false;
+  // Sự kiện nhiều tầng: mỗi "TẦNG n" là 1 khung, mỗi "GÓI x - (giá)" là 1 dòng, vật phẩm ở các dòng ▪️ bên dưới
+  let floor: EventPackage | null = null;
+  let openTier: EventTier | null = null;
+
+  const getPackage = (name: string): EventPackage => {
+    let pkg = ev.packages.find((p) => p.name === name);
+    if (!pkg) {
+      pkg = { name, tiers: [] };
+      ev.packages.push(pkg);
+    }
+    return pkg;
+  };
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -155,7 +171,8 @@ export function parseEventPost(raw: string): ParsedEvent {
     const text = stripEmoji(line);
     const upper = text.toUpperCase();
 
-    if (/^[-–—_=\s]{6,}$/.test(line)) {
+    if (/^["“”']?[-–—_=\s]{6,}["“”']?$/.test(line)) {
+      openTier = null;
       // Đường kẻ: sau phần thưởng là sang phần ghi chú cuối
       if (section === 'rewards' || section === 'rules') seenSeparatorAfterRewards = true;
       if (seenSeparatorAfterRewards) section = 'tail';
@@ -177,9 +194,47 @@ export function parseEventPost(raw: string): ParsedEvent {
       section = 'none';
       continue;
     }
-    if (/^QUY TẮC\s*:?\s*$/.test(upper) || /^QUY TẮC\s*:/.test(upper)) {
+    const floorMatch = text.match(/^TẦNG\s*(\d+)\s*:?\s*(?:\(.*\))?$/i);
+    if (floorMatch) {
+      section = 'rewards';
+      floor = getPackage(`Tầng ${floorMatch[1]}`);
+      currentPkg = null;
+      openTier = null;
+      continue;
+    }
+
+    const floorPkgMatch = text.match(/^GÓI\s*(\w+)\s*[-–—:]?\s*\(([^)]+)\)\s*:?$/i);
+    if (floorPkgMatch) {
+      section = 'rewards';
+      openTier = { label: `Gói ${floorPkgMatch[1]} (${floorPkgMatch[2].trim()})`, items: [] };
+      (floor || getPackage('Gói quà')).tiers.push(openTier);
+      continue;
+    }
+
+    if (openTier && /^[▪▫■]/.test(line)) {
+      openTier.items.push(...parseItems(text.replace(/^[▪▫■]\s*/, '')));
+      continue;
+    }
+
+    const floorDoneMatch = text.match(/^HOÀN THÀNH\s+(?:HẾT\s+)?TẦNG\s*(\d+)\s+NHẬN THÊM\s*:\s*(.+)$/i);
+    if (floorDoneMatch) {
+      section = 'rewards';
+      openTier = null;
+      getPackage(`Tầng ${floorDoneMatch[1]}`).tiers.push({ label: `Hoàn thành tầng ${floorDoneMatch[1]}`, items: parseItems(floorDoneMatch[2]) });
+      continue;
+    }
+
+    const floorCountMatch = text.match(/^HOÀN THÀNH\s+(\d+)\s*\/\s*(\d+)\s+TẦNG[^=:→]*(?:=>|→|:|=)\s*(.+)$/i);
+    if (floorCountMatch) {
+      section = 'rewards';
+      openTier = null;
+      getPackage(FLOOR_BONUS_NAME).tiers.push({ label: `${floorCountMatch[1]}/${floorCountMatch[2]} tầng`, items: parseItems(floorCountMatch[3]) });
+      continue;
+    }
+
+    if (/^(QUY TẮC|NỘI DUNG)\s*(:|$)/.test(upper)) {
       section = 'rules';
-      const rest = text.replace(/^[^:]*:?/, '').trim();
+      const rest = text.replace(/^(QUY TẮC|NỘI DUNG)\s*:?/i, '').trim();
       if (rest) ev.rules.push(rest);
       continue;
     }
@@ -191,7 +246,11 @@ export function parseEventPost(raw: string): ParsedEvent {
     const bonusMatch = text.match(/^PHẦN THƯỞNG NHẬN THÊM\s*(?:\(([^)]*)\))?\s*:\s*(.*)$/i);
     if (bonusMatch) {
       section = 'rewards';
-      const items = parseItems(bonusMatch[2] || '');
+      openTier = null;
+      const rest = (bonusMatch[2] || '').trim();
+      // Sau dấu ":" chỉ có chú thích trong ngoặc (hoặc để trống) và đây là sự kiện nhiều tầng -> quà nằm ở các dòng "Hoàn Thành X/Y tầng"
+      if (/^(\(.*\))?$/.test(rest) && ev.packages.some((p) => FLOOR_RE.test(p.name))) continue;
+      const items = parseItems(rest);
       if (items.length === 0) warnings.push('Dòng PHẦN THƯỞNG NHẬN THÊM không có vật phẩm.');
       ev.bonus = { label: (bonusMatch[1] || '').trim() || 'Nhận thêm', items };
       continue;
@@ -200,6 +259,7 @@ export function parseEventPost(raw: string): ParsedEvent {
     const pkgMatch = text.match(/^(GÓI\s+QUÀ\s*[\w\d]*|GÓI\s*[\w\d]+)\s*:?\s*$/i);
     if (pkgMatch && !/^m[ốo]c/i.test(text)) {
       section = 'rewards';
+      openTier = null;
       currentPkg = { name: normalizePackageName(pkgMatch[1]), tiers: [] };
       ev.packages.push(currentPkg);
       continue;
@@ -219,6 +279,12 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
+    // Dòng có dạng "vật phẩm*số" trong phần quà mà không khớp mẫu nào -> báo để không mất quà âm thầm
+    if (section === 'rewards' && /[*×]\s*\d/.test(text)) {
+      warnings.push(`Dòng quà chưa đọc được: "${text}"`);
+      continue;
+    }
+
     if (section === 'rules') {
       const bullet = line.replace(/^[-•*·]\s*/, '').trim();
       if (bullet) ev.rules.push(bullet);
@@ -233,6 +299,11 @@ export function parseEventPost(raw: string): ParsedEvent {
       if (note) ev.notes.push(note);
     }
   }
+
+  ev.packages.forEach((p) => {
+    if (p.tiers.length === 0) warnings.push(`${p.name} chưa có gói/mốc nào.`);
+    p.tiers.filter((t) => t.items.length === 0).forEach((t) => warnings.push(`${p.name} - ${t.label} không có vật phẩm.`));
+  });
 
   if (ev.packages.length === 0) warnings.push('Không thấy gói quà/mốc nào (dòng "GÓI QUÀ", "MỐC ...").');
   if (ev.rules.length === 0) warnings.push('Không thấy phần QUY TẮC.');
@@ -338,8 +409,21 @@ export function eventToPostText(ev: ParsedEvent): string {
   out.push('', '🎁PHẦN THƯỞNG:');
   ev.packages.forEach((p, i) => {
     if (i) out.push('');
-    out.push(`💌 ${p.name.toUpperCase()}:`);
-    p.tiers.forEach((t) => out.push(`💥${t.label}: ${formatItems(t.items)}`));
+    const floorNo = p.name.match(FLOOR_RE)?.[1];
+    if (floorNo) {
+      out.push(`🎁TẦNG ${floorNo}:`);
+      p.tiers.forEach((t) => {
+        const g = t.label.match(/^Gói (\w+) \((.+)\)$/);
+        if (g) out.push(`💌 GÓI ${g[1]} - (${g[2]})`, `▪️ ${formatItems(t.items)}`);
+        else out.push(`💌HOÀN THÀNH HẾT TẦNG ${floorNo} NHẬN THÊM: ${formatItems(t.items)}`);
+      });
+    } else if (p.name === FLOOR_BONUS_NAME) {
+      out.push('🎁PHẦN THƯỞNG NHẬN THÊM:');
+      p.tiers.forEach((t) => out.push(`💢 Hoàn Thành ${t.label} nhận => ${formatItems(t.items)}`));
+    } else {
+      out.push(`💌 ${p.name.toUpperCase()}:`);
+      p.tiers.forEach((t) => out.push(`💥${t.label}: ${formatItems(t.items)}`));
+    }
   });
   if (ev.bonus) {
     const label = ev.bonus.label && ev.bonus.label !== 'Nhận thêm' ? ` (${ev.bonus.label})` : '';
