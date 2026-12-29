@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  BellRing, Check, CheckCircle2, Copy, Headset, Inbox, Loader, MessageCircle, RefreshCw, Search,
+  BellRing, Check, CheckCircle2, ChevronDown, Copy, Headset, Inbox, Loader, MessageCircle, RefreshCw, Search,
 } from 'lucide-react';
 import { SUPPORT_STATUSES, type SupportRequest, type SupportStatus } from '@/lib/supportTypes';
 import { copyTextToClipboard } from '../utils/clipboard';
@@ -32,6 +32,15 @@ function timeAgo(value: string) {
   if (minutes < 60) return `${minutes} phút trước`;
   if (minutes < 1440) return `${Math.floor(minutes / 60)} giờ trước`;
   return `${Math.floor(minutes / 1440)} ngày trước`;
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-slate-400">{label}</dt>
+      <dd className="mt-0.5 text-sm text-slate-100 break-words">{children}</dd>
+    </div>
+  );
 }
 
 export default function SupportRequestsTab() {
@@ -189,7 +198,7 @@ export default function SupportRequestsTab() {
           {requests.length ? 'Không có yêu cầu khớp bộ lọc.' : 'Chưa có yêu cầu nào.'}
         </div>
       ) : (
-        <ul className="grid gap-3 xl:grid-cols-2">
+        <ul className="space-y-3 [container-type:inline-size]">
           {visible.map((r) => {
             const meta = STATUS_META[r.status];
             const StatusIcon = meta.icon;
@@ -199,89 +208,81 @@ export default function SupportRequestsTab() {
             return (
               <li key={r.row} className="hud-panel rounded-xl overflow-hidden flex">
                 <span className={`w-1.5 flex-shrink-0 ${meta.stripe}`} aria-hidden="true" />
-                <article className="flex-1 min-w-0 p-3 sm:p-4 flex flex-col gap-3">
-                  <div className="flex items-start gap-3">
+                {/* Màn rộng: một hàng ngang. Màn hẹp: thông tin xếp lưới */}
+                <article className="flex-1 min-w-0 p-3 sm:p-4 grid grid-cols-2 md:grid-cols-3 [@container(min-width:1080px)]:grid-cols-[240px_minmax(0,.6fr)_minmax(0,.9fr)_minmax(0,.9fr)_minmax(0,1.4fr)_minmax(0,1fr)_225px_140px] gap-x-3 gap-y-3 [@container(min-width:1080px)]:items-center">
+                  <div className="col-span-2 md:col-span-3 [@container(min-width:1080px)]:col-span-1 flex items-center gap-3 min-w-0">
                     {logo ? (
-                      <img src={logo} alt="" width={44} height={44} className="w-11 h-11 rounded-lg object-cover border border-cyan-400/30" />
+                      <img src={logo} alt="" width={44} height={44} className="w-11 h-11 flex-shrink-0 rounded-lg object-cover border border-cyan-400/30" />
                     ) : (
-                      <span className="w-11 h-11 rounded-lg bg-slate-700/50 border border-cyan-400/30 flex items-center justify-center">
+                      <span className="w-11 h-11 flex-shrink-0 rounded-lg bg-slate-700/50 border border-cyan-400/30 flex items-center justify-center">
                         <Headset className="w-5 h-5 text-cyan-300" aria-hidden="true" />
                       </span>
                     )}
-                    <div className="flex-1 min-w-0">
-                      <h2 className="text-sm font-bold text-white truncate">{r.game}</h2>
+                    <div className="min-w-0">
+                      <h2 className="text-sm font-bold text-white">{r.game}</h2>
                       <p className="text-xs text-slate-400" title={r.time}>
                         {timeAgo(r.time)} · <span className="font-mono">{r.time.slice(0, 16)}</span>
                       </p>
                     </div>
-                    <span className={`flex items-center gap-1 text-xs font-bold whitespace-nowrap ${meta.text}`}>
-                      <StatusIcon className="w-4 h-4" aria-hidden="true" />
-                      {r.status}
-                    </span>
                   </div>
 
-                  <dl className="grid grid-cols-3 gap-2">
-                    {[['Server', r.server], ['Nhân vật', r.character], ['ID', r.characterId]].map(([label, value]) => (
-                      <div key={label} className="rounded-lg bg-black/25 border border-cyan-500/15 px-2.5 py-1.5 min-w-0">
-                        <dt className="text-[11px] uppercase tracking-wide text-slate-400">{label}</dt>
-                        <dd className="flex items-center justify-between gap-1 text-sm text-slate-100">
-                          <span className="truncate" title={value}>{value || '—'}</span>
-                          {label === 'ID' && value && (
-                            <button onClick={() => copy(idKey, value)} aria-label={`Chép ID ${value}`} className={`p-1 rounded text-slate-400 hover:text-cyan-200 cursor-pointer ${FOCUS}`}>
-                              {copied === idKey ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
-                            </button>
-                          )}
-                        </dd>
-                      </div>
-                    ))}
+                  <dl className="contents">
+                    <Field label="Server">{r.server || '—'}</Field>
+                    <Field label="Nhân vật">{r.character || '—'}</Field>
+                    <Field label="ID">
+                      {r.characterId || '—'}
+                      {r.characterId && (
+                        <button onClick={() => copy(idKey, r.characterId)} aria-label={`Chép ID ${r.characterId}`} className={`ml-1 p-1 align-middle rounded text-slate-400 hover:text-cyan-200 cursor-pointer ${FOCUS}`}>
+                          {copied === idKey ? <Check className="w-3.5 h-3.5 text-emerald-300" /> : <Copy className="w-3.5 h-3.5" />}
+                        </button>
+                      )}
+                    </Field>
+                    <Field label="Ghi chú">
+                      <span className="whitespace-pre-wrap">{r.note || 'Không có ghi chú'}</span>
+                    </Field>
+                    <Field label="Gửi từ">{r.page || '—'}</Field>
+                    <Field label="Zalo">
+                      <span className="flex items-center gap-x-1 whitespace-nowrap">
+                        {/^0\d{9}$/.test(r.zalo) ? (
+                          <a
+                            href={`https://zalo.me/${r.zalo}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`inline-flex items-center gap-1.5 rounded text-sky-300 hover:text-sky-200 ${FOCUS}`}
+                          >
+                            <MessageCircle className="w-4 h-4" aria-hidden="true" />
+                            <span className="font-bold">Nhắn Zalo</span>
+                            <span className="font-mono text-slate-100">{r.zalo}</span>
+                          </a>
+                        ) : (
+                          <span className="font-mono">{r.zalo || '—'}</span>
+                        )}
+                        {r.zalo && (
+                          <button onClick={() => copy(zaloKey, r.zalo)} aria-label={`Chép số ${r.zalo}`} className={`p-1.5 rounded text-slate-400 hover:text-cyan-200 cursor-pointer ${FOCUS}`}>
+                            {copied === zaloKey ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
+                          </button>
+                        )}
+                      </span>
+                    </Field>
                   </dl>
 
-                  {/* Lời nhắn của người chơi */}
-                  <div className="flex-1">
-                    <p className="inline-block max-w-full rounded-2xl rounded-tl-sm bg-cyan-500/10 border border-cyan-500/25 px-3.5 py-2 text-sm text-slate-100 whitespace-pre-wrap break-words">
-                      {r.note || <span className="text-slate-400">Không có ghi chú</span>}
-                    </p>
-                    {r.page && <p className="mt-1.5 text-[11px] text-slate-500 truncate">Gửi từ {r.page}</p>}
-                  </div>
-
-                  <div className="flex gap-2">
-                    {/^0\d{9}$/.test(r.zalo) && (
-                      <a
-                        href={`https://zalo.me/${r.zalo}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`flex-1 min-h-[44px] flex items-center justify-center gap-2 rounded-lg bg-gradient-to-r from-sky-500 to-sky-700 hover:brightness-110 text-sm font-bold text-white transition ${FOCUS}`}
-                      >
-                        <MessageCircle className="w-4 h-4" aria-hidden="true" />
-                        Nhắn Zalo <span className="font-mono">{r.zalo}</span>
-                      </a>
-                    )}
-                    <button
-                      onClick={() => copy(zaloKey, r.zalo)}
-                      aria-label={`Chép số ${r.zalo}`}
-                      className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg border border-cyan-400/40 text-cyan-200 hover:bg-cyan-500/15 cursor-pointer ${FOCUS}`}
+                  <label className={`col-span-2 md:col-span-3 [@container(min-width:1080px)]:col-span-1 justify-self-start [@container(min-width:1080px)]:justify-self-end relative flex items-center ${meta.text}`}>
+                    <StatusIcon className="absolute left-3 w-4 h-4 pointer-events-none" aria-hidden="true" />
+                    <select
+                      aria-label={`Trạng thái của ${r.zalo}`}
+                      value={r.status}
+                      disabled={savingRow !== null}
+                      onChange={(e) => changeStatus(r, e.target.value as SupportStatus)}
+                      className={`min-h-[40px] appearance-none rounded-full border pl-9 pr-9 text-xs font-bold cursor-pointer disabled:opacity-50 ${meta.active} ${FOCUS}`}
                     >
-                      {copied === zaloKey ? <Check className="w-4 h-4 text-emerald-300" /> : <Copy className="w-4 h-4" />}
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={`Trạng thái của ${r.zalo}`}>
-                    {SUPPORT_STATUSES.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => changeStatus(r, s)}
-                        disabled={savingRow !== null || r.status === s}
-                        aria-pressed={r.status === s}
-                        className={`min-h-[40px] rounded-lg border text-xs font-bold transition ${FOCUS} ${
-                          r.status === s
-                            ? STATUS_META[s].active
-                            : 'border-cyan-500/20 text-slate-400 hover:text-white hover:border-cyan-400/50 cursor-pointer disabled:opacity-50'
-                        }`}
-                      >
-                        {savingRow === r.row && r.status !== s ? '…' : s}
-                      </button>
-                    ))}
-                  </div>
+                      {SUPPORT_STATUSES.map((s) => (
+                        <option key={s} value={s} className="bg-[#06112a] text-slate-100">
+                          {s}
+                        </option>
+                      ))}
+                    </select>
+                    <ChevronDown className="absolute right-3 w-4 h-4 pointer-events-none" aria-hidden="true" />
+                  </label>
                 </article>
               </li>
             );
