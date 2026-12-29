@@ -19,6 +19,7 @@ import {
   Users,
   Sparkles,
   ClipboardPaste,
+  Headset,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -333,6 +334,7 @@ export default function Sidebar({
                   { key: 'sheet_recharges', label: 'Điểm Nạp User', badge: 'NẠP', icon: Coins, color: 'text-cyan-300' },
                   { key: 'sheet_accounts', label: 'Tài Khoản User', badge: 'TK', icon: Users, color: 'text-indigo-300' },
                   { key: 'events_import', label: 'Sự Kiện Fanpage', badge: 'SK', icon: ClipboardPaste, color: 'text-rose-300' },
+                  { key: 'support_requests', label: 'Yêu Cầu Hỗ Trợ', badge: 'HT', icon: Headset, color: 'text-sky-300' },
                 ].map((item) => {
                   const Icon = item.icon;
                   const isActive = activeTab === item.key;
