@@ -1,0 +1,12 @@
+name = "lamongame-support"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+# Giới hạn gửi: 3 lần / 60 giây cho mỗi IP và mỗi số Zalo (cần wrangler >= 4.36)
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+
+[ratelimits.simple]
+limit = 3
+period = 60

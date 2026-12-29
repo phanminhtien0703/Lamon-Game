@@ -44,6 +44,7 @@ import AcquisitionCard from './components/AcquisitionCard';
 import OrbitalTrafficHub from './components/OrbitalTrafficHub';
 import TmgtSheetsView, { TmgtSheetTabKey } from './components/TmgtSheetsView';
 import TmgtEventsImport from './components/TmgtEventsImport';
+import SupportRequestsTab from './components/SupportRequestsTab';
 import { TmgtTodaySummaryWidget } from './components/TmgtTodaySummaryWidget';
 import { summarizeTodayFeatureSupport } from './utils/featureSchedule';
 import type { TmgtSheetsPayload } from '@/lib/tmgtSheets';
@@ -474,7 +475,7 @@ export default function AdminDashboardPage() {
           setSearchQuery={setSearchQuery}
           lastUpdated={data?.lastUpdated}
           onNavigateDashboard={(targetId) => {
-            const wasSheet = activeTab.startsWith('sheet_') || activeTab === 'events_import';
+            const wasSheet = activeTab.startsWith('sheet_') || activeTab === 'events_import' || activeTab === 'support_requests';
             setActiveTab('dashboard');
             setTimeout(() => {
               const el = document.getElementById(targetId);
@@ -484,7 +485,9 @@ export default function AdminDashboardPage() {
         />
 
         <main className="p-3 sm:p-5 lg:p-6 space-y-4 sm:space-y-5 flex-1">
-          {activeTab === 'events_import' ? (
+          {activeTab === 'support_requests' ? (
+            <SupportRequestsTab />
+          ) : activeTab === 'events_import' ? (
             <TmgtEventsImport />
           ) : activeTab.startsWith('sheet_') ? (
             <TmgtSheetsView
