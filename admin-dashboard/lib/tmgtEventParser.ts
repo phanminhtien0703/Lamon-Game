@@ -223,8 +223,19 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
-    if (openTier && /^([▪▫■]|=>)/.test(line)) {
-      openTier.items.push(...parseItems(text.replace(/^([▪▫■]|=>)\s*/, '')));
+    // "HOÀN THÀNH FULL 5 GÓI NHẬN THÊM:" / "Đặc biệt ... nhận thêm quà:" rồi liệt kê mỗi quà 1 dòng "- ..."
+    const extraMatch = text.match(/^((?:HOÀN THÀNH FULL|ĐẶC BIỆT)[^:]*?)\s+NHẬN THÊM(?:\s+QUÀ)?\s*:$/iu);
+    if (extraMatch) {
+      section = 'rewards';
+      const head = extraMatch[1].trim();
+      const label = head === head.toUpperCase() ? head.charAt(0) + head.slice(1).toLowerCase() : head;
+      openTier = { label, items: [] };
+      getPackage(FLOOR_BONUS_NAME).tiers.push(openTier);
+      continue;
+    }
+
+    if (openTier && /^([▪▫■]|=>|[-•]\s)/.test(line)) {
+      openTier.items.push(...parseItems(text.replace(/^([▪▫■]|=>|[-•])\s*/, '')));
       continue;
     }
 
@@ -430,8 +441,11 @@ export function eventToPostText(ev: ParsedEvent): string {
         else out.push(`💌HOÀN THÀNH HẾT TẦNG ${floorNo} NHẬN THÊM: ${formatItems(t.items)}`);
       });
     } else if (p.name === FLOOR_BONUS_NAME) {
-      out.push('🎁PHẦN THƯỞNG NHẬN THÊM:');
-      p.tiers.forEach((t) => out.push(`💢 Hoàn Thành ${t.label} nhận => ${formatItems(t.items)}`));
+      if (p.tiers.some((t) => /^\d+\/\d+ tầng$/.test(t.label))) out.push('🎁PHẦN THƯỞNG NHẬN THÊM:');
+      p.tiers.forEach((t) => {
+        if (/^\d+\/\d+ tầng$/.test(t.label)) out.push(`💢 Hoàn Thành ${t.label} nhận => ${formatItems(t.items)}`);
+        else out.push(`🎁${t.label} NHẬN THÊM:`, ...t.items.map((it) => `- ${formatItems([it])}`));
+      });
     } else {
       out.push(`💌 ${p.name.toUpperCase()}:`);
       p.tiers.forEach((t) => {
