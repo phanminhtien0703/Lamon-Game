@@ -63,6 +63,8 @@ export function getRewardErrors(ev: ParsedEvent): string[] {
   const errors: string[] = [];
   if (ev.warnings.some((w) => w.startsWith(UNREAD_PREFIX))) errors.push('Còn dòng quà chưa đọc được');
   if (ev.packages.some((p) => p.tiers.length === 0 || p.tiers.some((t) => t.items.length === 0))) errors.push('Có gói/mốc không có vật phẩm');
+  // Trùng tên mốc trong 1 gói = đã sót dòng tên gói, các gói bị dính vào nhau
+  if (ev.packages.some((p) => new Set(p.tiers.map((t) => t.label)).size < p.tiers.length)) errors.push('Có gói bị lặp tên mốc (kiểm tra các dòng tên gói)');
   return errors;
 }
 
@@ -213,7 +215,7 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
-    const floorPkgMatch = text.match(/^GÓI\s*(\w+)\s*[-–—:]?\s*\(([^)]+)\)\s*:?$/i);
+    const floorPkgMatch = text.match(/^GÓI\s*([\p{L}\p{M}\p{N}_]+)\s*[-–—:]?\s*\(([^)]+)\)\s*:?$/iu);
     if (floorPkgMatch) {
       section = 'rewards';
       openTier = { label: `Gói ${floorPkgMatch[1]} (${floorPkgMatch[2].trim()})`, items: [] };
@@ -266,7 +268,7 @@ export function parseEventPost(raw: string): ParsedEvent {
       continue;
     }
 
-    const pkgMatch = text.match(/^(GÓI\s+QUÀ\s*[\w\d]*|GÓI\s*[\w\d]+)\s*:?\s*$/i);
+    const pkgMatch = text.match(/^(GÓI\s+QUÀ\s*[\p{L}\p{M}\p{N}_]*|GÓI\s*[\p{L}\p{M}\p{N}_]+)\s*:?\s*$/iu);
     if (pkgMatch && !/^m[ốo]c/i.test(text)) {
       section = 'rewards';
       openTier = null;
@@ -423,7 +425,7 @@ export function eventToPostText(ev: ParsedEvent): string {
     if (floorNo) {
       out.push(`🎁TẦNG ${floorNo}:`);
       p.tiers.forEach((t) => {
-        const g = t.label.match(/^Gói (\w+) \((.+)\)$/);
+        const g = t.label.match(/^Gói ([\p{L}\p{M}\p{N}_]+) \((.+)\)$/u);
         if (g) out.push(`💌 GÓI ${g[1]} - (${g[2]})`, `▪️ ${formatItems(t.items)}`);
         else out.push(`💌HOÀN THÀNH HẾT TẦNG ${floorNo} NHẬN THÊM: ${formatItems(t.items)}`);
       });
@@ -434,7 +436,7 @@ export function eventToPostText(ev: ParsedEvent): string {
       out.push(`💌 ${p.name.toUpperCase()}:`);
       p.tiers.forEach((t) => {
         // "Gói 300K (giá ưu đãi)": parser đọc tên gói và vật phẩm ở 2 dòng riêng
-        if (/^Gói \w+ \(.+\)$/.test(t.label)) out.push(`💥${t.label}`, `▪️ ${formatItems(t.items)}`);
+        if (/^Gói [\p{L}\p{M}\p{N}_]+ \(.+\)$/u.test(t.label)) out.push(`💥${t.label}`, `▪️ ${formatItems(t.items)}`);
         else out.push(`💥${t.label}: ${formatItems(t.items)}`);
       });
     }
