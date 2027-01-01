@@ -139,10 +139,39 @@
             }).join('') + '</tbody></table></div>';
     }
 
+    /* ---------- Khung quà nhận thêm (quà hiếm: hiện ảnh trực tiếp dạng thẻ) ---------- */
+    var EXTRA_PKG = 'Phần thưởng nhận thêm';
+    var GIFT_ICON = '<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 1 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 1 0 0-5C13 2 12 7 12 7z"/></svg>';
+
+    function lootHtml(it) {
+        var imgs = imagesFor(it.name);
+        var pic = GIFT_ICON;
+        if (imgs.length) {
+            pic += '<img src="' + esc(candidates(imgs[0].url).list[0].replace('sz=w1000', 'sz=w240')) + '" alt="" loading="lazy" referrerpolicy="no-referrer" width="72" height="72">';
+        }
+        var inner = '<span class="sk-loot-pic">' + pic + '</span><span class="sk-loot-name">' + esc(it.name) + '</span>' +
+            (it.qty ? '<span class="sk-loot-qty">×' + esc(it.qty) + '</span>' : '');
+        return '<li>' + (imgs.length
+            ? '<button type="button" class="sk-loot-card" title="Xem ảnh" data-preview-title="' + esc(it.name) + '" data-preview-json="' + esc(JSON.stringify(imgs)) + '">' + inner + '</button>'
+            : '<div class="sk-loot-card">' + inner + '</div>') + '</li>';
+    }
+
+    function extraHtml(pkg) {
+        return '<section class="sk-extra" aria-label="' + EXTRA_PKG + '">' +
+            '<h3 class="sk-extra-title">🎁 ' + EXTRA_PKG + ' 🎁</h3>' +
+            pkg.tiers.map(function (t) {
+                var top = /đặc biệt|nhanh nhất/i.test(t.label);
+                var label = /^\d+\/\d+ tầng$/.test(t.label) ? 'Hoàn thành ' + t.label : t.label;
+                return '<div class="sk-extra-tier' + (top ? ' is-top' : '') + '"><h4 class="sk-extra-label"><span aria-hidden="true">' +
+                    (top ? '🏆' : '👑') + '</span> ' + esc(label) + '</h4><ul class="sk-loot">' + t.items.map(lootHtml).join('') + '</ul></div>';
+            }).join('') + '</section>';
+    }
+
     // Mỗi gói 1 khung (xanh = gói 1, đỏ = gói 2), xếp nối nhau; bảng 2 cột: mốc | phần thưởng
     function packagesHtml(ev) {
         if (!ev.packages.length) return '';
-        var boxes = ev.packages.map(function (p, i) {
+        var extra = ev.packages.filter(function (p) { return p.name === EXTRA_PKG; })[0];
+        var boxes = ev.packages.filter(function (p) { return p !== extra; }).map(function (p, i) {
             return '<article class="pkg-table-box ' + (i % 2 ? 'is-dia' : 'is-thien') + '"><div class="pkg-table-head">' +
                 '<span class="pkg-head-title">' + '💌 ' + esc(p.name) + '</span>' +
                 '</div>' +
@@ -153,7 +182,7 @@
             bonus = '<article class="pkg-table-box is-bonus"><div class="pkg-table-head"><span class="pkg-head-title">🎁 Phần thưởng nhận thêm</span></div>' +
                 tableHtml([{ label: ev.bonus.label || 'Nhận thêm', items: ev.bonus.items }], 'Phần thưởng nhận thêm') + '</article>';
         }
-        return '<div class="sk-pkgs">' + boxes + bonus + '</div>';
+        return '<div class="sk-pkgs">' + boxes + bonus + (extra ? extraHtml(extra) : '') + '</div>';
     }
 
     function eventHtml(ev, status, open) {
@@ -383,6 +412,10 @@
             if (el && el.tagName === 'DETAILS') { el.open = true; el.scrollIntoView({ block: 'start' }); }
         });
         setInterval(tickCountdowns, 1000);
+        // Ảnh quà lỗi thì bỏ đi, còn lại icon hộp quà bên dưới
+        document.addEventListener('error', function (e) {
+            if (e.target.closest && e.target.closest('.sk-loot-pic')) e.target.remove();
+        }, true);
         load();
     });
 })();
